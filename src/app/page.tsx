@@ -491,79 +491,14 @@ export default async function Home() {
         </p>
       </div>
 
-      {/* 섹션 6 지속 가능한 영어 학습 시스템 */}
+      {/* 섹션 6 포인트 1·2·3 */}
       <>
-        {/* 포인트 1 */}
+        {/* 포인트 1: 수업 노트 (대표 11/28 순서 변경) */}
         <div className="bg-[#F3F6F8] px-4.5 pb-[140px] pt-[100px] max-md:py-15">
-          <h3 className="pb-24 text-center text-4xl font-bold text-[#140F33] max-md:text-[32px]">
-            지속 가능한{' '}
-            <span className="md:hidden">
-              <br />
-            </span>
-            영어 학습 시스템
-          </h3>
-
           <div className="mx-auto max-w-[1080px] justify-between gap-16 md:flex">
             <div className="flex-1">
               <span className="block w-fit rounded-full border-none bg-edge-yellow px-4 py-3 font-bold leading-none text-[#333] max-md:px-4 max-md:py-2">
                 포인트1
-              </span>
-              <h4 className="pt-4 text-3xl font-bold leading-[120%] text-[#140F33] max-lg:text-4xl max-md:text-2xl">
-                고정제 수업으로 만드는 영어 루틴
-              </h4>
-              <p className="mt-8 text-lg leading-[140%] text-edge-gray max-lg:text-xl max-md:mt-6 max-md:text-base">
-                정해진 요일과 시간에 꾸준히 진행되는 고정제 수업은 바쁜 일상 속에서도
-                영어를 포기하지 않도록 강력한 동기부여가 됩니다.
-              </p>
-            </div>
-
-            <div className="flex-center flex-1 max-md:mt-10">
-              <img
-                src={'/images/main/point01.png'}
-                alt="point 01"
-                width={580}
-                height={400}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* 포인트 2 */}
-        <div className="px-4.5 pb-[140px] pt-[100px] max-md:py-15">
-          <div className="mx-auto max-w-[1080px] flex-row-reverse justify-between gap-16 md:flex">
-            <div className="flex-1">
-              <span className="block w-fit rounded-full border-none bg-edge-yellow px-4 py-3 font-bold leading-none text-[#333] max-md:px-4 max-md:py-2">
-                포인트2
-              </span>
-              <h4 className="pt-4 text-3xl font-bold leading-[120%] text-[#140F33] max-lg:text-4xl max-md:text-2xl">
-                다양한 주제의 고퀄리티 교재 완비
-              </h4>
-              <p className="mt-8 text-lg leading-[140%] text-edge-gray max-lg:text-xl max-md:mt-6 max-md:text-base">
-                비즈니스, 여행, 일상 등 다양한 상황의 영어를 연습할 수 있도록 세계적으로
-                인정받은 교재를 사용합니다.
-              </p>
-              <p className="mt-2 text-lg text-[#a4a4a4] max-lg:text-xl max-md:mt-2 max-md:text-base">
-                * 대부분 옥스퍼드 출판 교재 사용
-              </p>
-            </div>
-
-            <div className="flex-center flex-1 max-md:mt-10">
-              <img
-                src={'/images/main/point02.png'}
-                alt="point 02"
-                width={580}
-                height={400}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* 포인트 3 */}
-        <div className="bg-[#F3F6F8] px-4.5 pb-[140px] pt-[100px] max-md:py-15">
-          <div className="mx-auto max-w-[1080px] justify-between gap-16 md:flex">
-            <div className="flex-1">
-              <span className="block w-fit rounded-full border-none bg-edge-yellow px-4 py-3 font-bold leading-none text-[#333] max-md:px-4 max-md:py-2">
-                포인트3
               </span>
               <h4 className="pt-4 text-3xl font-bold leading-[120%] text-[#140F33] max-lg:text-4xl max-md:text-2xl">
                 매 수업, 강사가 노트를 적어 드려요
@@ -593,6 +528,63 @@ export default async function Home() {
                 <div className="border-l-2 border-[#E2E0EE] pl-3 text-[#D2414B] line-through">I went to there.</div>
                 <div className="border-l-2 border-[#E2E0EE] pl-3 font-bold text-[#1F8A5B]">I went there.<span className="ml-2 text-[0.85em] font-normal text-[#6B6880]">거기 갔어</span></div>
               </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 포인트 2: 교재 */}
+        <div className="px-4.5 pb-[140px] pt-[100px] max-md:py-15">
+          <div className="mx-auto max-w-[1080px] flex-row-reverse justify-between gap-16 md:flex">
+            <div className="flex-1">
+              <span className="block w-fit rounded-full border-none bg-edge-yellow px-4 py-3 font-bold leading-none text-[#333] max-md:px-4 max-md:py-2">
+                포인트2
+              </span>
+              <h4 className="pt-4 text-3xl font-bold leading-[120%] text-[#140F33] max-lg:text-4xl max-md:text-2xl">
+                다양한 주제의 고퀄리티 교재 완비
+              </h4>
+              <p className="mt-8 text-lg leading-[140%] text-edge-gray max-lg:text-xl max-md:mt-6 max-md:text-base">
+                비즈니스, 여행, 일상 등 다양한 상황의 영어를 연습할 수 있도록 세계적으로
+                인정받은 교재를 사용합니다.
+              </p>
+              <p className="mt-2 text-lg text-[#a4a4a4] max-lg:text-xl max-md:mt-2 max-md:text-base">
+                * 대부분 옥스퍼드 출판 교재 사용
+              </p>
+            </div>
+
+            <div className="flex-center flex-1 max-md:mt-10">
+              <img
+                src={'/images/main/point02.png'}
+                alt="point 02"
+                width={580}
+                height={400}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* 포인트 3: 고정제 수업 */}
+        <div className="bg-[#F3F6F8] px-4.5 pb-[140px] pt-[100px] max-md:py-15">
+          <div className="mx-auto max-w-[1080px] justify-between gap-16 md:flex">
+            <div className="flex-1">
+              <span className="block w-fit rounded-full border-none bg-edge-yellow px-4 py-3 font-bold leading-none text-[#333] max-md:px-4 max-md:py-2">
+                포인트3
+              </span>
+              <h4 className="pt-4 text-3xl font-bold leading-[120%] text-[#140F33] max-lg:text-4xl max-md:text-2xl">
+                고정제 수업으로 만드는 영어 루틴
+              </h4>
+              <p className="mt-8 text-lg leading-[140%] text-edge-gray max-lg:text-xl max-md:mt-6 max-md:text-base">
+                정해진 요일과 시간에 꾸준히 진행되는 고정제 수업은 바쁜 일상 속에서도
+                영어를 포기하지 않도록 강력한 동기부여가 됩니다.
+              </p>
+            </div>
+
+            <div className="flex-center flex-1 max-md:mt-10">
+              <img
+                src={'/images/main/point01.png'}
+                alt="point 01"
+                width={580}
+                height={400}
+              />
             </div>
           </div>
         </div>
