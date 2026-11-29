@@ -608,7 +608,7 @@ function AnswersSheet({ ko, ...p }: { ko: Record<string, string>; student: Stude
   // 학생이 직접 쓴 칸은 제목 아래 한국어 원문 → 영어로 옮겨 적기 (20261129120000)
   const fields = ANSWER_FIELDS.map((f) => (ko[f.key] ? { ...f, hint: `학생: ${ko[f.key]}` } : f));
   return <FieldsSheet title="자기소개 · 수업 선호 (수강생 답 입력)" fields={fields} {...p}
-    foot={<p className="mt-3 text-[12px] text-[#6b6880]">첫 수업 전 카톡으로 받은 답을 그대로 적어요. 받지 않은 항목은 비워 두면 ‘미응답’으로 저장돼요 (추측해서 적지 않기). 기존 시트 자기소개는 원문 그대로 따로 보관돼요.</p>} />;
+    foot={Object.keys(ko).length > 0 ? undefined : <p className="mt-3 text-[12px] text-[#6b6880]">첫 수업 전 카톡으로 받은 답을 그대로 적어요. 받지 않은 항목은 비워 두면 ‘미응답’으로 저장돼요 (추측해서 적지 않기). 기존 시트 자기소개는 원문 그대로 따로 보관돼요.</p>} />;
 }
 
 // 학생 재등록 신청 줄 (대표 11/21): 결제 상태는 '입금 확인 전', [입금 확인됨] = 지금 재등록 창을 신청대로 채워 엶, [신청 닫기] = 재등록 안 함(기록 남음, 적립금 예약 되돌림)

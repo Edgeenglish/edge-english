@@ -423,7 +423,7 @@ type ItemBase = Omit<BoardItem, 'category' | 'error' | 'studentCode' | 'searchTe
 function briefOf(t: TaskSource, now: Date): string {
   switch (t.kind) {
     case 'student_intro':
-      return t.mode === 'translate' ? `${t.studentName} 자기소개 번역` : `${t.studentName} 자기소개 아직`;
+      return t.mode === 'translate' ? '번역 전' : t.firstAt ? `첫 수업 ${kstLabel(t.firstAt)} 한국 시간` : '자기소개 아직';
     case 'new_student_matching':
       if (t.plan?.state === 'proposed' && t.plan.proposalSentAt) return `강사 문의 후 ${waitText(t.plan.proposalSentAt, now)}`;
       if (t.plan) { const first = firstLessonAt(t.plan); return first ? `첫 수업 ${kstDay(first)}` : '안내 전'; }
