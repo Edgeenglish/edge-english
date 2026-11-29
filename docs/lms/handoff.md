@@ -1,3 +1,175 @@
+## ✅ 11/26 홈페이지 방문 통계 GA4 + Microsoft Clarity — **운영 반영 끝: 업계처럼 배너 없이 처리방침 안내 + /privacy [방문 통계 끄기/켜기]** (대표 11/26, lms-prod 718a8a4a, DB·메일 없음, 브랜치 claude/intelligent-feynman-go5w78)
+- 계정(support@): GA4 G-09WZ0EWZ51(대한민국·KRW·데이터 공유 끔·이벤트 보관 14개월) · Clarity zjpnloox4e(Masking Strict)
+- 코드: `src/lib/tracking.ts`(운영 주소만·/lms 제외·?notrack=1/0·[방문 통계 끄기]=localStorage edge_stats_consent 'no'·시험 사이트는 ?debugtrack=1 일 때 GA4 디버그만) · `src/components/SiteAnalytics.tsx`(페이지 보기, 수강신청(forms.gle)·카톡 링크 누름) · 레벨테스트 이벤트 level_test_start/question/complete · `src/components/legal/TrackingOptOut.tsx` · 처리방침 6번(Google 애널리틱스·Microsoft Clarity 국외 이전, 거부 = 9번 버튼)·9번(legal.ts) · 공지 '개인정보 처리방침 변경 안내'(운영 notices.json index 3)
+- 경과(11/26): 처음 동의 없이 켬 → ChatGPT 의견으로 되돌림 → 동의 배너로 운영 → 업계 조사(화상영어 11곳 배너 없음) 뒤 배너 없앰. 정책 근거는 추정(법률 검토 아님)
+- 확인: 운영에서 배너 없음·GA4·Clarity 요청됨·/privacy 버튼·공지 새 문구·check-public-pages 통과. 실제 수신은 GA4 실시간·Clarity Recordings 에서 대표 확인
+
+## ✅ 11/25 홈 첫 화면 교체(운영진 사진)·후기 문구·'직접 심사하고' — **운영 반영 끝(lms-prod e78a56f2)** (브랜치 claude/sleepy-hypatia-yvxi5w)
+- 대표 확정 시안: 배지(미국·캐나다·호주 원어민 강사진) + 제목 '영어를 가르치는 사람들이 직접 만든 화상영어.' + 사진(///표시, 캡션 '엣지영어를 만든 사람들 시에나 & 탠저린') + 실제 숫자 3개 + 레벨테스트 카드(숫자 아래, 대표 11/25)(13년+·800만+·5단계 검증). 노란 고정 버튼은 그대로
+- 코드: `src/components/main/HomeHero.tsx`(새) · `src/app/page.tsx`(섹션 1 교체) · 사진 `public/images/main/founders.webp`(대표가 보낸 원본을 4:3으로 잘라 1400px). 운영 반영은 대표 '운영 반영해' 뒤에만(lms-prod 위에 이 3개 파일만)
+- H26 기록은 아직 안 함(첫 화면 결정·강사 영상 결정)
+
+## ⏳ 11/25 홈 '강사 영상 6개' 섹션 — **코드 완료·시험 사이트 올림, 대표 설정 대기 (환경변수 없으면 섹션 숨김)** (브랜치 claude/sleepy-hypatia-yvxi5w)
+- 대표 확정(11/25, 정책 원본 H26 기록은 아직 안 함): 유튜브 '홈 전용 재생목록'에서 대표가 영상·순서를 직접 관리 → **재생 가능한 영상 중 재생목록 순서대로 위 6개**(최신순 자동 아님), 공식 YouTube Data API(키는 서버 환경변수만), 1시간마다 갱신, 실패하면 마지막 정상 페이지 유지(후기 연동과 같은 방식), 카드는 썸네일+영상 제목(선생님 이름 안 씀), 눌러야 그 영상만 불러와 홈페이지 팝업(youtube-nocookie)에서 재생, 인스타 링크 없음(바닥글 아이콘만), 위치 = 채용 과정 5단계 바로 위. Kai·Grace 영상은 안 씀(현재 강사 Benny·Maria·Olivia 영상 위주)
+- 코드: `src/lib/teacher-videos.ts`(API 2번 호출: playlistItems + videos.status, 비공개·삭제·외부 재생 제한·처리 중 제외 `pickPlayableVideos`) · `src/components/main/TutorVideos.tsx`(PC 3×2·휴대폰 옆 스크롤·팝업) · `src/app/page.tsx` · 시험 `src/lib/teacher-videos.test.ts`(6개) · 로컬 가짜 서버(`YOUTUBE_API_BASE`)로 6개 표시·팝업 열기·Esc 닫기·스크롤 유지 확인
+- **대표 설정 대기**: ① 유튜브 재생목록 만들기(공개/일부 공개) ② 구글 클라우드 API 키(YouTube Data API v3만 허용) ③ Vercel 환경변수 `YOUTUBE_API_KEY`·`YOUTUBE_PLAYLIST_ID` — **Preview 에만 먼저**, 시험 사이트에서 확인한 뒤 Production 추가. 실제 유튜브 연동·모바일 재생은 아직 못 해 봄(이 환경은 유튜브 접속 막힘)
+- 알아 둘 것: 쇼츠 썸네일은 가로 그림 가운데에 세로 화면이 있어 CSS 로 키워 양옆 검은 띠를 잘라 냄(실제 썸네일로 확인 필요)
+
+## ✅ 12~1월 겨울 특별 혜택 — **운영 반영 끝 (대표 11/25 '운영 반영 찬성', 운영 DB 백업 snapshots 96 → migration 20261125120000, lms-prod c2596aed = lms-prod 위에 이 기능 파일만, 운영 공지 11/25~1/31 게시, 메일 없음)** (H26(220)·(220) 보충·(221)·(222))
+- 정책은 H26(220)에만. 브랜치 claude/beautiful-wozniak-knztzy → lms-test
+- migration **20261125120000_lms_winter_benefit** (시험 DB 적용, 운영 DB 미적용): 표 `season_benefits`('winter_2026' 12/1~1/31·2회·7일) · `season_extension_marks`(연장 높이, 줄이지 않기) · `lms_change_core` 패치(공휴일 → 겨울 무료 → 일반 변경권, 상태 'Student canceled in advance' + decision.season, 변경권 장부 안 씀, 학생별 advisory lock) · 사용 수 = applied 학생 취소 중 decision.season (운영진 되돌리면 자동 반환) · 보강 기한 `lms_makeup_until(e, 원래수업)` = 겨울이면 greatest(이어진 마지막 종료일, 원래 종료일(기본+운영진 연장)+7, 다음 수강권 시작 전날까지) — 보강 날짜 찾기·신청·확정·시간 확인·운영자 옮기기 6곳 · 연장 `lms_season_sync_student`(트리거 lessons_zzz_, auto_source 'season'·사유 'season_benefit') · 강사 귀책 연장은 겨울 연장·겨울 보강 빼고 계산(겹치면 늦은 날 하나) · `student_season_credits` · 변경권 내역 'winter' 줄
+- 화면(대표 11/25 수정): 학생 홈 '수업 변경·취소' 카드 기존 줄 아래 '❄️ 겨울 특별 변경권 n개 / 총 2개' + 작은 글씨 '12/1~1/31 수업', 단위 '개' 통일(공지 포함)(시즌과 수강기간이 겹치는 학생만, 시즌 끝나면 사라짐) · 취소 목록·확인창 '겨울 특별 변경권 1회 · 보강 가능' · 변경권 내역 '사용 안 됨 (겨울 특별 변경권 사용)'
+- 시험 DB(되돌림 시험): 공휴일 12/3 → 공휴일 무료(겨울 2회 그대로) · 12/1·12/24 겨울 → 남은 0 · 12/29 일반 변경권 · 겨울 보강 기한 2/22(종료 2/15+7) · 2/20 보강 → 종료일 2/20 · 그 보강 취소해도 2/20 유지 · 되돌리면 1회 반환 · 노쇼 3회 겹침 → 2/23 하나만(중복 없음). 시험 DB 공휴일 6개(운영과 같게)·공지 1건 넣음
+- 메일: 새 메일 없음(공지는 메일 안 감). 취소·보강 메일은 기존 그대로
+- 운영 확인(11/25): 함수 md5 = 시험 DB(lms_fault_sync_extension 은 운영 원래 정의가 달라 패치 문자열만 확인) · anon 실행 불가 · 학생 13·수업 219·연장 18 그대로 · 12/1 수업 미리 판정 = 겨울 무료(남은 1), 11/30 = 일반 변경권 · edgeenglish.kr JS 반영 · check-public-pages 통과. 추가 시험(시험 DB): 6시간 미만 취소는 겨울 차감 없음 · 2/2 수업은 일반 변경권 · 1/28 수업은 겨울
+- 11/28(H26(223)): 학생 10명 안내 메일 1통(support@ 받는 사람·학생 숨은참조) · 운영 공지 본문 메일과 같게 · 카드 작은 글씨 '12/1~1/31 수업용 · 지금 바로 사용 가능' + (?) 설명 → lms-prod 86eca96d. 시험 DB STU-0018 전 과정 시험(일반 변경권 0개 → 12/3 겨울 취소 → 보강 2/17 신청·확정 → 종료일 2/15→2/17 연장), 시험 데이터 그대로 둠
+- 되돌리기: DB = snapshots 96 `_functions_before` 9개 정의 실행 + 트리거 lessons_zzz_season_extension 삭제(새 표·함수는 남겨도 영향 없음) / 코드 = lms-prod 를 2fe71cbb 로
+
+## ✅ 11/25 홈 '강사 채용 과정 5단계' 새 섹션 — **운영 반영 끝 (대표 '운영 반영해', lms-prod 2fe71cbb = 파일 4개: 홈·레벨테스트 카드·운영자 머리글 [홈페이지] 버튼·TutorHiring)** (브랜치 claude/sleepy-hypatia-yvxi5w)
+- 대표 11/25 확정(시안 2개의 좋은 점 합침): 리스트 5줄 + 아이콘 + 5단계 강조, 제목 '운영진 둘이 직접 면접 보고 골라요'. 멘트는 대표가 쓴 그대로(2·3·4단계 교체). 자리 = 홈 '화상영어 수강생들의 흔한 고민' 말풍선 섹션 바로 아래(위치는 대표 답 없이 Claude 판단 — 바꾸라면 이동)
+- 코드: `src/components/main/TutorHiring.tsx`(새) · `src/app/page.tsx`(import + `<TutorHiring />` 한 줄). tsc 0건·eslint 통과·로컬 홈 PC·휴대폰 화면 확인. 홈 탭 '5단계 검증 완료'(DetailPointTab)는 안 바꿈
+- 운영 확인: edgeenglish.kr 홈·/level-test 에 새 문구, check-public-pages 6곳 통과. 5단계 끝 마침표 모두 뺌(대표 답). 되돌리기 = lms-prod 를 34707e80 으로
+- 확인 필요(Claude 가 확인 못 함): '서면 인터뷰·2:1 면접·2개월 집중 모니터링·탈락' 문구가 실제 운영과 같은지는 대표 책임
+
+## ⏭ 강사 임시 근무 지역 변경 → 새 수업 시간 고르기 — **시안 확정, 시험 개발 대기 (새 세션)** (브랜치 claude/sleepy-knuth-86ksdz)
+- 시안(확정 11/23): `docs/lms/previews/tutor-temp-location-new-times.html` · https://claude.ai/artifact/GD22H6mgUnd1Ke5JbwicZN (가상 데이터, 강사·학생 Home To do, PC·휴대폰)
+- 대표 결정(11/23, 정책 원본 **H26(218)** 참고): ① D-43 예외 = **강사 임시 근무 지역 변경으로 생긴 재배정에만**: 학생이 강사 등록 가능 시간 중 직접 고르면 확정 직전 충돌 검사 통과 시 자동 확정(강사 승인 없음) ② 강사 경로 = 수업 중 학생과 합의한 시간을 강사가 **본인 등록 가능 시간 안에서만** 골라 [Submit agreed class times] → 학생 [이 일정에 동의하기](영어 대화 착오 확인용) → 충돌 검사 → 자동 확정. 강사 신청만으로는 확정 안 됨. 등록 안 한 시간으로 합의했으면 강사가 먼저 Availability 에서 열어야 함 ③ 충돌 회차만 운영진 처리, 정상 회차는 확정 ④ 수강 종료일 자동 연장 안 함 — 종료일 안에 못 넣는 회차는 운영진 ⑤ 확정 메일은 한 번 처리 결과를 1통으로 ⑥ 정규 시간 변경(admin_regular_change) 재사용 안 함 — 정규 시간은 DB 그대로, 임시 기간 회차만 개별 재배정(재등록 때 임시 시간 복사·주 중간 경계·'정규 변경' 메일 오해 피함) ⑦ 변경권 차감 없음, 기존 회차·시작/종료일·결제 보존 ⑧ 회차별 처리 상태(강사 신청·확정·운영진 확인·나중에) 저장, To do 는 상태 없는 미처리 회차만 새로 찾음(확정 회차 재등장 금지) ⑨ 자동 배정은 같은 주(월~일, 한국 날짜) 안에서만, 다음 주로 넘기지 않음 ⑩ 강사 To do 에 안내문 추가 안 함
+- 재사용 후보(개발 첫 단계에서 안전성 확인): 임시 근무 지역 `tutor_locations`·`lms_tutor_weekly_ok`·`lms_tutor_tz_at`(20261114120000~) · 충돌 검사 `lms_plan_conflicts`('tutor_travel_hours' 포함) · 수업 이동 핵심 함수(변경권 미차감 경로 새로) · 메일 `lms_notice_mail`
+- 개발 때 대표에게 물을 것: 확정 뒤 강사가 임시 지역 가능 시간을 바꿔 확정 회차가 시간 밖이 되면 To do 재등장 vs 운영진 알림 · 메일 문구(영·한)는 '시스템에 넣어' 전까지 대화창에만 · 강사·학생 To do 메일 간격(H26(172))
+- 검증 항목: 자동 확정·변경권 미차감·기존 수업 보존·메일 중복 없음·같은 회차 중복 신청/확정 방지·학생 정규 시간 변경 대기 신청과 동시 진행 막기
+
+## ✅ 11/25 강사 교육 영상 'How to Write Class Notes' 다시 만들기 — **끝** (대표 11/25 미리 보기 확인 뒤 올림)
+- 새 영상: Drive 폴더 1sX3klkkqTPq-jMakmDS2--wzUFbqIyS9 'How_to_Write_Class_Notes.mp4'(1IETRBFX51vWI_WcH63QekKy9N7znF1oe, 2분 1초, 1920x1080, veryslow crf25·소리 64k, 3.09MB — 한도에 거의 닿음, 더 길어지면 crf26). 옛 파일·중간판 모두 휴지통(대표 11/25 '기존거 삭제') — 폴더엔 새 영상 1개만. ChatGPT 가 만든 'How_to_Write_Class_Notes_review.mp4'(1SJL…, 소리 없음·옛 화면)는 커넥터로 못 지움 → 대표가 삭제. 데모 노트(1ZOcnbpc…) 링크 = 새 id
+- 내용(대표 11/25): 한 페이지 이어 쓰기(마지막에 완성 노트 한 장) · 날짜 Wed, 11/25/2026 · Why it matters 2줄(after every class / 'Our class notes are one of our biggest selling points. Students really love them.') · 0번 설명 = 'Open the Doc in LMS > Students > Class notes. Don't make your own.' + 화면 공유 줄 + 날짜 줄 · 5번 rephrase → type · Two important rules 2줄(Never use AI… / Only use the Doc in LMS > Students > Class notes. Don't make your own notes.) · 밑줄 1.8초씩 차례로 긋고 다 그은 뒤 왼쪽 타이핑 시작(장면 시각은 tl.js 가 자동 계산) · 부드러운 타이핑 소리 · 끝에 Thanks for watching · 배경음악(직접 합성, music.py)
+- 편집 소스: `docs/lms/training-video/class-notes/`(video.html·tl.js 타임라인·render.js·audio.py·music.py). 다시 만들기 = `node render.js`(약 4분, silent.mp4) → `python3 audio.py blip.wav`(blip = 옛 영상 4.0초 0.1초 클릭음) → `python3 music.py` → amix(소리 크기는 그대로 — 대표 11/25 '딱 괜찮았어', 키우지 않음) → **화질은 항상 최상(대표 11/25 '항상')**: render.js 는 무손실 master.mp4 를 만들고, 최종은 veryslow·stillimage 로 가장 좋은 화질이 커넥터 한도(약 3.1MB) 안에 들게 인코딩. 한도 안에 못 넣으면 화질을 낮추지 말고 대표에게 알림
+
+## ⏭ 11/25 홈페이지 무료 레벨테스트 `/level-test` — **✅ 운영 반영 끝 (대표 11/25 '운영 반영해', lms-prod 83f1dfa3 = lms-prod 위에 이 기능 파일만, 운영 DB 백업 snapshots 95(표별 줄 수, 새 표·함수만) → migration 20261125100000, 메일 없음)** (H26(219), 개발 브랜치 claude/intelligent-feynman-go5w78) (시에나 11/25, 브랜치 claude/optimistic-fermat-w0uzc8, 시안 https://claude.ai/artifact/GFk9awD8Y65kc4PQMfqTmH)
+- 개발(11/25): `src/app/level-test/`(page·LevelTest.tsx·level-test.css — 사이트 daisyUI 와 겹치지 않게 클래스 lt-*) · `src/lib/level-test/`(data.ts 문제·레벨 = 시안 그대로, logic.ts + test 5개, saved.ts 브라우저 보관·계정 붙이기) · 음성 = 시안에 든 Kokoro mp3 를 그대로 꺼내 `public/level-test/q01~q20.mp3`(다시 만들 필요 없음) · 강사 사진 = public/images/tutor/data/*_main
+- 저장: migration **20261125100000_level_test_results**(시험 DB 적용, 운영 미적용) — 표 level_test_results(auth 계정 기준, 문제 20개 답·점수·레벨·taken_at, 같은 결과 1건) · level_test_save(로그인 본인) · level_test_mine(p_student = 운영자 보기). 가입 전 결과는 localStorage `edge_level_test_last` → 로그인 때(LoginFlow routeAfterLogin) 계정에 붙임, 학생·강사 아닌 회원은 /level-test 로 이동. 학생 홈 '내 레벨테스트 결과' 카드(있을 때만, 운영자 보기 = /level-test?student=) · 수강생 아닌 회원은 로그인 뒤 회원 화면에 [내 레벨테스트 결과 보기](결과 있을 때만). 로그인 화면 `?signup=1` = 회원가입 단계로 바로
+- 결과 카드에 '내가 부족한 부분 n개'(틀린 문제 유형 목록, 누르면 그 문제 복습으로 — 대표 11/25 요청) · 입구 문구(대표 11/25): 메뉴 '무료 레벨테스트', 첫 화면 카드 '무료 레벨테스트하면 / 부족한 부분만 콕 짚어 드려요' + [지금 시작하기]
+- 틀린 문제 복습 ✓ 정답 아래 한국어 뜻(data.ts ko) · 연습 문제는 답을 고른 뒤 한국어 뜻(k) · 홍보 수업 노트 예시 = 홈페이지 포인트3과 같게 (대표 11/25)
+- 11/25 대표 '그렇게 해': 홈페이지 입구 = 머리글 '무료 레벨테스트'(PC 메뉴 맨 앞·휴대폰 머리글·☰ 메뉴) + 첫 화면 카드(Header.tsx·page.tsx), 아래 고정 버튼은 안 넣음 · 첫 화면 '흔한 고민' 뒤에 강사 선발 5단계 · 보유 기간 = 회원 탈퇴 때까지(1년 거르기 뺌, 처리방침 1번에 '레벨테스트 결과 저장(회원만): 문제 답·점수·레벨' 추가 legal.ts) · 첫 화면 포인트3 '원어민 강사진' → '매 수업, 강사가 노트를 적어 드려요'(노트 예시 그림, point03.png 안 씀) · 간편 로그인 새 계정 고르기 뒤에 결과 붙임(버려질 계정 방지)
+- 시안과 다른 점: 시작 화면 6번째 '결과지 메일' → '결과 저장 · 가입하면 언제든 다시 보며 복습'(⑨에 맞춤) · 맨 아래 [테스트 다시 하기](다시 열면 지난 결과가 보이므로)
+- 시험(11/25): 로컬 PC·휴대폰 20문제 끝까지(10개 맞힘 → 초급), 복습 10개·홍보 3장 끼움·연습 문제·듣기(q11.mp3)·가로 밀림 0·화면 오류 0. 시험 DB: 같은 결과 두 번 저장 = 1건, 본인 목록 1건(되돌림) · 시험 사이트 끝-끝(11/25): 결과 낸 브라우저에서 이메일 가입(support+leveltest1125b@, 코드 메일 도착) → /level-test 로 이동·초급 결과 보임·DB 1건. 시험 데이터: STU-0018 계정에 초급 10/20 결과 1건(학생 홈 카드 확인용, 되돌리기 = level_test_results 그 줄 삭제)
+- 운영 확인(11/25): edgeenglish.kr 첫 화면 카드·머리글·강사 선발 5단계·포인트3·/privacy 새 줄·/level-test·mp3 200, check-public-pages·internal-marks 통과. 되돌리기 = lms-prod 를 5d132fdd 로 (DB 새 표·함수는 남겨도 영향 없음)
+- 11/25 대표 '1 권장대로': 결과 화면 = 결과(보라 테두리) → 카톡 카드(노랑, [카톡 채널 추가하고 상담받기] pf.kakao.com/_blxgib/friend; 대표 11/25 회원가입 유도 뺌, 카드 문구 '{레벨}, 부족한 부분 n개 / 영붙캠이 좋을지…(중급·고급은 프리토킹…) 1:1 상담으로 나에게 딱 맞는 걸 찾아 드릴게요' + [카톡으로 상담받기] = 누르면 결과 글 복사 + pf.kakao.com/_blxgib/chat 열기, 아래 '결과를 복사했어요. 카톡 입력칸에 붙여 넣어 주세요.') → 추천(연보라) → 복습, 복습 끝에 홍보 + 카톡 카드 한 번 더. 가입 버튼 3개 카드 뺌 (11/25 운영 반영 lms-prod 34707e80, 화면 코드만)
+- 처리방침 변경 공지: 홈페이지 공지사항 '개인정보 처리방침 변경 안내'(src/data/notices.json index 2, 11/25 대표 '올려', 메일 없음)
+- 남은 일: 처리방침 수집 항목('레벨테스트 결과') 확인 · 카카오·네이버 버튼은 로그인 화면으로만 감(한 번 더 누름) · 운영 반영
+- 시안 원본: `docs/homepage/level-test/sian-v1.html`(1차) · `sian-speaking-2nd.html`(말하기 AI 채점 포함 — 2차 참고용, 1차에서 뺌)
+- 정책 원본 H26(219)에 기록함(11/25)
+- 확정 내용(대표 11/25): ① 위치 `edgeenglish.kr/level-test`(홈페이지 안), 시험 사이트 먼저 ② 목적 = 등록 유도 ③ 글 20문제·약 10분, 무료(시작 화면 제목 '내 영어 레벨, 무료로 테스트하고 부족한 부분만 콕 짚어 드려요' + '끝나면 이걸 다 드려요' 6가지) ④ 문제는 수업 대화에서 막히는 것 위주, 필수: 과거/현재형·주어에 따른 -s·do/does/did vs was/were·don't/didn't vs wasn't/weren't (I wish·If I were you·used to·Would you mind·since/for 등은 대표가 뺌) ⑤ 레벨 점수: 0~6 입문·7~12 초급·13~16 중급·17~20 고급 ⑥ 추천: 입문·초급 = 영붙캠(영어가 입에 붙는 캠프) 초급반 + 링크 https://tangerineenglish.imweb.me/?idx=13 + '가벼운 문법부터 배우는 교재', 중급·고급 = '화상영어에서 프리토킹해도 충분' (중급반 영붙캠은 운영 안 함 → 추천 금지), 교재는 /books 목록에서 여러 권 ⑦ 결과는 가입 없이 바로 보여 줌. 틀린 문제 복습 = 한 번에 1문제, 쉬운 설명 2줄 + 구어체 연습 3개('연습 문제 3개 풀고 기억에 콕 박아 두세요') + '소리 내어 읽어 보세요'(정답 문장 1개만 ▶ 듣기) + 문제마다 응원 문구(살짝 흔들림, 폭 2px) ⑧ 홍보 카드 3장(실제 강사 6명 사진·수업 노트·운영진 2:1 면접/데모 레슨/채용 후 교육·2개월 모니터링, 이 기간에도 탈락 가능)은 복습 2·4·6번째 뒤에 끼워 넣고, 못 본 것만 맨 끝에 ⑨ 결과지 메일 대신 **회원가입하면 결과·복습을 사이트에서 언제든 다시 보기**(카카오·네이버·이메일, 가입 전 결과를 가입 뒤 계정에 붙이기 + 학생 화면 '내 레벨테스트 결과') ⑩ 맨 끝 카톡 상담 '내 결과로 1:1 상담받기 / 결과 화면을 캡처해서 카톡으로 보내 주시면… / [결과 보내고 상담받기]' (pf.kakao.com/_blxgib) ⑪ 개인정보 보유 1년(가입으로 바뀌어 처리방침 수집 항목에 '레벨테스트 결과' 추가 필요한지 확인) ⑫ 듣기 음성 = 무료 공개 AI 음성 Kokoro(af_heart, 여자 A, Apache-2.0) — 미리 만든 mp3(문장 21개: 20문제 정답 + 말하기 질문) ⑬ 말하기 AI 채점은 1차에서 뺌(인스타·카톡 앱 안 마이크 미확인, 유료 서비스 필요). 2차 후보: 질문 1개 'So, what do you usually do on weekends?', 학생에게 받아 적은 글 안 보임, 결과 = 질문 이해·어휘·문법(좋아요/보통/연습 필요)·말하기 레벨·원어민 문장+▶·한국어 피드백 2줄
+- 음성 다시 만들기: 모델 github.com/thewh1teagle/kokoro-onnx releases `model-files-v1.0`(kokoro-v1.0.onnx·voices-v1.0.bin, huggingface 는 네트워크 막힘) + `pip install kokoro-onnx soundfile` → `docs/homepage/level-test/genall.py`(문장 목록 lines.json) → ffmpeg mp3 → `public/` 에 파일로 둔다(시안은 base64 로 넣어 둠). 받은 프로그램 실행은 자동 안전장치가 막을 수 있음 → 대표 허락 받고 실행
+- 남은 개발 일: 시험 사이트에서 **가장 잘 보이는 곳**에 레벨테스트 입구 배치(대표 11/25: '누구든 해 볼 수 있게') → 위치 시안(PC·휴대폰) 먼저 / 결과 저장 DB(가입 계정 연결) / 학생 화면 결과 보기 / 처리방침 확인
+
+## ⏭ 11/25 대체 강사 수업 노트 자동 만들기 — **시험 DB·lms-test 반영, 운영 미반영 · Apps Script 1회 연결 대표 대기** (시에나 11/24 결정, 브랜치 claude/substitute-tutor-notes-auto-r8uass)
+- migration `20261125090000_lms_substitute_notes.sql`: substitute_notes(학생+대체강사 1줄, 다시 씀) · lessons 지연 트리거(예정 수업 강사 ≠ 그 날짜 담당 강사(regular_schedules, 없으면 original_tutor_id) → 작업 넣기) · tutor_screen·tutor_students_list 노트 = lms_tutor_note_url(담당이면 학생 노트, 아니면 본인 대체 노트) · student_my_info.sub_notes · anon RPC lms_note_jobs/lms_note_job_result(금고 notes_script_token)
+- Apps Script `apps-script/substitute-notes/Code.gs`(저장소엔 토큰 자리만, 실제 토큰은 vault·Drive 프로젝트): support@ 가 1분마다 시험·운영 둘 다 가져가 문서 만들기·대체 강사 편집·링크 보기·원래 노트 보기(이미 권한 있으면 그대로), 공유 알림 메일 없음. 시험 노트 폴더 'LMS 시험 사이트 대체 강사 노트'(1cddboJq…), 운영은 내 드라이브 맨 위(기존 노트와 같은 곳)
+- 학생 화면 '나의 학습 정보 > 수업 노트'에 '대체 수업 노트 열기 · 강사 ↗' + 담당 강사 바뀌며 교체된 예전 노트 → 대표 11/25 확정: 버튼 2개 [수업 노트 열기](지금 노트 바로) · [이전·대체 수업 노트 열기 ▾](시간순 '강사_학생' 목록, 예전 담당 노트(11/16 밤 회사 노트 전환 뒤 교체분)+대체 노트). 강사 Students 에 대체 수업 중 'Main tutor notes'(담당 노트 보기, 마지막 대체 수업 끝나면 사라짐 — tutor_main_notes), 원래 노트 개별 보기 권한은 안 줌(이미 링크 보기). 강사 노트 버튼 3곳(대표 11/25 '응 넣어'): Students 목록 · 학생 프로필 이름 아래(맨 아래 Google Docs 줄 뺌, tutor_student_profile 에 class_note_url 덮어쓰기+main_note_url) · Class Record 수업 줄 펼친 곳(tutor_screen main_note_url) · Home '오늘 수업' 줄(NoteButtons). 시험 데이터: STU-0009 11/25 21:00 KST Alex 대체(Blair 담당, 되돌리기 = tutor_id Blair·original null). Apps Script 대표 연결 11/25 — 시험 작업 10분 안 처리 확인. Apps Script 간격 10분(대표 11/25) (StudentHome.tsx·student/live.ts·fake-data.ts)
+- 시험 데이터: STU-0018 12/1·12/8 수업 Sienna QA 대체(노트 커넥터로 만듦), STU-0030 11/27 Alex 대체(커넥터로 만듦), STU-0031 11/27 Sienna QA 대체(**Apps Script 끝-끝 시험용으로 pending 남김**), STU-0018 예전 노트 시험(Jiho Yoon_Emma → 지금 Jiho Yoon_Alex, student_profile_edits via claude_test_prev_note). 되돌리기: 그 수업 tutor_id 를 original_tutor_id 로, original_tutor_id null
+- 11/25 운영 Drive: 오O수_Benny(1PojEPTE…)에서 Maria 11/20 'Naps notes' 단락을 새 문서 오O수_Maria(1EWhRPf8…, support@ 소유, 아직 공유 없음)로 옮기고 Benny 노트에서 삭제(대표 지시). 운영 반영 때 substitute_notes(STU-0010, Maria)에 이 문서를 done 으로 넣고 공유는 Apps Script 로(알림 없음). Apps Script 코드 사본: support@ Drive '대체 강사 노트 자동 만들기 - Apps Script 코드 (붙여넣기용)'(19DOQIxM…)
+- 남은 일: 대표 Apps Script 1회 연결 → STU-0031 작업 done·siennabwg 편집 공유 확인 · 운영 반영(대표 승인, 운영 vault notes_script_token 넣기) · 오O수 11/20 Maria 노트는 지난 수업이라 자동으로 안 생김
+
+## ✅ 11/24 첫 수업 확인 창 'Create a new Google Doc' 버튼 삭제 · 영어 화면 가입 메일 영어 — **운영 반영 끝 (대표 11/24 '어', lms-prod 5d132fd = lms-prod 위에 이 파일 2개만, 운영 Supabase Confirm sign up 템플릿도 같게 바꿈, 메일 발송 없음)** (브랜치 claude/tutor-followup-signup-mail-en)
+- 대표 11/24: 새 구글 문서 만들기 버튼은 없는 정책 → `FirstLessonFollowup.tsx` 버튼 줄 삭제
+- 가입 때 `signUp` data 에 `lang`(화면 언어) 저장 → 시험용 Supabase Confirm sign up 템플릿(제목·본문)을 `{{ if eq (print .Data.lang) "en" }}` 영어 / 그 밖 = 기존 한국어(그대로)로 바꿈. 영어 문구 대표 11/24 확인
+- 시험(11/24): 영어 화면 가입 support+signupen@ → 'Edge English sign-up code' 영어 메일 도착 · 한국어 화면 가입 support+signupko@ → 기존 한국어 메일 도착. tsc 0
+- 운영 확인: 운영 JS 에 lang 저장 반영, 공개 화면 6곳 내부용 글 없음. 되돌리기 = lms-prod 를 3b3b570 로 + 템플릿 제목·본문을 한국어 원문으로
+- 코드 로그인(Magic Link) 메일 영어판도 반영(대표 11/24 '넣어'): 시험·운영 템플릿 제목·본문 `.Data.lang` 분기, 운영 강사 계정 4개·시험 강사 5개 user_metadata lang=en 추가(메일 발송 없음). 시험: support+tutorvideo@ 코드 요청 → 'Edge English login code' 도착. 되돌리기 = 템플릿 한국어 원문 + `raw_user_meta_data - 'lang'`
+
+## ⏭ 강사 임시 근무 지역 변경 → 새 수업 시간 고르기 — **시험 DB·lms-test 반영, 운영 미반영** (H26(218), 브랜치 claude/serene-mccarthy-r1wvk6 → 이어서 claude/compassionate-gauss-iafm0s)
+- 시안 `docs/lms/previews/tutor-temp-location-new-times.html` · 결정 = 정책 원본 H26(218) (①~⑩)
+- 재사용 안전성 확인(11/23): lms_tutor_location_at·lms_tutor_tz_at·lms_tutor_weekly_ok·lms_tutor_available·lms_makeup_conflict(p_ignore)·lms_slot_hold_hits·lms_rc_monday = 읽기 전용, 그대로 씀. lms_plan_conflicts 는 요일 반복용이라 옮기는 수업 자신을 못 빼서 안 씀. admin_prestart_move(운영자만·첫 수업 전만·회차 번호 전체 다시 매김 → 협의 필요 회차 번호와 충돌)·admin_regular_change(⑥) 안 씀
+- 수업 시각을 바꾸면 도는 트리거: 캘린더 동기화·휴무/귀책 연장 계산·**lms_first_class_check**(첫 수업 안내를 이미 보낸 수강권의 첫 수업이 옮겨지면 '첫 수업 변경' 메일이 감) — 메일 문구 정할 때 같이 정리(⑤ 1통)
+- migration **20261123140000_lms_temp_location_new_times** (시험 DB 적용): 표 temp_location_moves(회차마다 1줄: proposed·returned·later·confirmed·admin·admin_done, 지우기 금지) · lms_ttl_rows(대상 = ① 임시 지역 기간 안인데 그 지역 가능 시간 아닌 예정 정규 수업(휴무·막은 시간·휴무 처리 중·대체 수업 제외) ② plan_pending_lessons 미해결) · lms_ttl_conflict/cands(같은 주·수강 종료일 안·30분 간격) · lms_ttl_confirm_one(기존 수업은 시각만 옮김, 협의 필요 회차는 수업 만들고 resolved) · lms_ttl_reseq(그 주 안에서만 회차 번호 날짜순) · tutor_/student_ttl_items·options·submit · student_ttl_answer · admin_ttl_rows·admin_ttl_resolve. 정규 시간 변경 신청 대기 중이면 막음. 메일 없음
+- 화면: `src/lms/ttl.ts`(+test 5개) · `src/app/lms/TtlSheet.tsx`(고르기 3단계·학생 확인 창) · 강사 Home To do 'New class times needed' · 학생 할 일 '수업 시간 변경이 필요해요'/'선생님이 신청한 수업 시간을 확인해 주세요' · 운영자 학생 상세 '임시 근무 지역 변경 · 운영진 확인 n회'
+- 시험 DB 통과(되돌림 시험): 학생 직접 7확정·1운영진·3나중에, 수강권·정규 시간·변경권 그대로, 메일 0 · 같은 신청 두 번 막힘 · 강사 신청 뒤 학생 직접 막힘 · 다른 학생 신청 시간은 후보에서 빠짐 · 동의 직전 겹침 → 그 회차만 운영진 · 기존 수업 옮김 + 회차 번호 날짜순
+- 시험 데이터: 강사 Noah(Buenos Aires 1/5~3/22) · STU-0129 Jiwoo Han = 강사 신청 11회(학생 확인 대기) · STU-0132 Jiho Seo = 2확정·1운영진·8미선택 · STU-0133 Harin Namgung = 11회 미선택. Alex·Blair 기존 수업도 대상으로 잡힘
+- 운영 반영 때 바로 대상(11/23 운영 DB 읽기): 기존 수업 9회(학생 1명, 1/4~3/1) + 협의 필요 11회(STU-0010)
+- 화면 확인(11/23, 운영자 보기 휴대폰): 강사 To do '새 수업 시간 필요' 카드 3건·상태 표시 정상, 오류 없음
+- **속도 고침(11/23, 브랜치 claude/compassionate-gauss-iafm0s)**: migration **20261123150000_lms_ttl_options_speed** (시험 DB 적용) — lms_ttl_week_slots(주마다 가능 시간 칸 한 번만, 표 조인) + lms_ttl_options 다시 씀(휴무·겹침·다른 학생 신청·재등록 대기 고정 시간을 표 조인으로, lms_ttl_conflict 와 같은 규칙). 시험 DB 14쌍 결과 전과 완전히 같음, 11회 학생 8.3초 → 0.14초, 화면에서 창 열림 약 0.6초. 확정 때는 그대로 lms_ttl_conflict 로 다시 검사. 강사 패널 [Choose new class times] → 패널 닫고 창 열기. 강사 창 맨 위 배지 'All times: Buenos Aires Time / KST'(현지 시각에 기준 이름이 없었음)
+- 화면 확인(11/23, 시험 사이트 Alex·STU-0018 메일 코드 로그인): 강사 고르기 1·2·3단계·신청(휴대폰·PC) · 학생 확인 창(휴대폰·PC) 정상, 메일·알림 0
+- 시험 데이터(11/23 추가): Alex Buenos Aires(12/1~12/20) 화·목 가능 시간 시작 06:00 → 07:30 으로 바꿔 STU-0018 12/1~12/17 화·목 19:00(KST) 6회가 대상 → Alex 가 화·목 20:00(KST)로 신청해 둠(학생 확인 대기). 되돌리기 = tutor_availability 57561cf2·6c8e9bec start_local 06:00
+- **추가 개발(H26(218) 보충, 대표 11/25 확정)**: 같은 주에 새 시간이 없는 회차에만 학생 '대체강사와 수업' 선택 → 운영진이 기존 강사 휴무 대체 수업 요청 절차로 대체강사 고름(새 절차 없음, 회차 수 기준 없음). 대표 질문 3개 답 받은 뒤 같이 개발
+- 대표 답(11/25, H26(218) 보충2): 확정 뒤 강사가 그 시간을 빼면 다시 학생 고르기 대상 · 확정 메일 문구 확정('넣어' 전) · 학생 '새로 골라 주세요' 바로 1통 + 첫 대상 수업 7일 전 1통(이미 7일 안이면 24시간 뒤) · 강사 신청 뒤 학생 확인 메일 바로 1통만 · 강사 메일 없음
+- 새 메일 3종 문구 확정(11/25, H26(218) 보충2 ④, 시스템엔 '넣어' 뒤)
+- **11/25 시험 DB 적용**: migration **20261125100000_lms_ttl_retarget_mails** (확정 회차가 다시 근무 시간 밖이면 다시 대상 · 메일 5종 · 표 temp_location_mails · 예약 작업 lms-ttl-mail 15분마다). 되돌림 시험 통과: 동의 4회 확정 → 학생·강사 확정 메일 / 화요일 8시 빼면 12/15 다시 대상 → '골라 주세요' 메일 / 강사 신청 → 확인 메일 / 2일 지난 pick → 다시 알림 2통, 같은 실행 두 번 = 0통. 남은 것: 대체강사 경로 = **A+ 확정(H26(218) 보충3)** — 학생 '대체강사와 수업' 선택 시 그 수업 시각만 tutor_time_off 를 새 종류(임시 근무 지역)로 만들고 leave_items(학생 선택 = 대체강사)로 기존 운영진 휴무 화면에 올림. 착수 전 할 일: leave_items·tutor_time_off 쓰는 함수(약 49개 migration, time_off 조인 약 23곳, kind='leave' 거르는 곳 약 14곳)·화면(TutorSchedule 등) 전수 확인 → 실제 휴무 목록·통계·수강기간 연장·급여·학생 휴무 안내 메일에서 빠지는지, 다른 수업 영향·중복 요청 막힘, 기존 휴무 절차 회귀 시험. 학생 화면: 같은 주 새 시간 없는 회차에만 [대체강사와 수업할게요]. 예약 작업 lms-ttl-mail 은 시험 DB 에만 있음(운영 반영 때 migration 에 포함, 운영 STU-0010 묶음에 바로 '골라 주세요' 메일 감 — 반영 전 대표에게 알릴 것)
+- **11/25 대체강사 경로 A+ 시험 DB·lms-test 반영** (H26(218) 보충3·보충4, 브랜치 claude/great-archimedes-e4hwxp): migration **20261126100000_lms_ttl_substitute** (시험 DB 적용) — tutor_time_off kind 'temp_location' · temp_location_moves state 'substitute'(+leave_item_id·time_off_id) · lms_ttl_to_sub · lms_ttl_submit {key, sub:true}(학생만, 같은 주 후보 0개만) · admin_ttl_sub_back(운영진 확인으로 돌리기) · 기존 함수는 DB 정의에 끼워 넣기(tutor_screen·student_screen ttl_cover/off_kind, tutor_schedule 기록 안 그림, lms_cover_mail_run 'unavailable at this time', admin_leave_choose·lms_leave_choose_core·student_leave_answer 보강 막음). 화면: TtlSheet 칩 '대체강사와 수업할게요' · StudentHome 할 일 '대체강사 수업을 확인해 주세요'·TtlCoverSheet·'🕒 대체강사 배정 중' · 강사 'Cover needed/Cover confirmed' · 운영진 휴무 화면 '임시 근무 지역' 칩·버튼 '대체 강사 없음 → 운영진 확인'·학생 카톡 글
+- 시험(되돌림): 학생 sub 2회 → 기록 2개(40분, kind temp_location)·학생 안내 0·휴무 목록 영향 없음 / 강사 sub 막힘 / 같은 회차 두 번 막힘 / 요청 메일 'unavailable at this time' / 보강(wait) 운영진·학생 모두 막힘 / 운영진 확인으로 돌리기 → 기록 철회·'운영진 확인' 줄 / 확정 → 대체강사 수업·원래 강사 'Cover confirmed'·노트 자동 생성 대상(lms_lesson_is_substitute)·수강기간 연장 0. 회귀: 실제 휴무 → leave_options 안내 생성·'on leave'·보강 → Tutor long-term leave 그대로
+- 시험 데이터(11/25, 대표 확인용): Alex Buenos Aires 가능 시간 14줄 effective_to 12/12(되돌리기 = effective_to null) · STU-0018 Alex 신청 4회 '다시 조정'으로 · 12/15 회차 대체강사(Emma, 메일 주소 없음) 가능 답 상태 · 12/17 회차 후보 0개
+- 11/25 추가(H26(218) 보충4·5): 학생 홈 할 일 세 줄에 이유 작은 글 '○○ 강사님의 임시 근무 지역 변경' · 대체 확인 창·고르기 1단계 안내 · [맞는 시간이 없어요] → 다른 수업 방법(대체강사·운영진·나중에) · 학생은 어느 회차든 대체강사 가능 = migration **20261126110000_lms_ttl_substitute_any**(시험 DB 적용). QA: 회차마다 다른 시간+대체강사 섞어 신청 통과(되돌림), 화면 STU-0018 휴대폰 확인
+- **남은 일**: 학생·강사 일정 목록에 '새 시간 선택 전' 표시(시안에 있음, 아직 안 넣음) · **운영 반영 = 기능 전체 처음**(migration 20261123140000·20261123150000·20261125100000·20261126100000·20261126110000 + 화면 파일만 골라서, lms-test 에 다른 세션 미승인 변경(대체 노트 등) 섞여 있음). 반영 전 운영 DB 로 메일 대상(ttl_pick 학생) 확인해 대표에게 알릴 것
+
+## ✅ 11/23 학생 '담당 강사님 휴무 안내' 문구 개편 — **운영 반영 끝 (대표 '운영 반영해', lms-prod 3b3b5702 = lms-prod 위에 이 파일 3개만, 운영 DB 변경 없음)** (브랜치 claude/sleepy-hypatia-yvxi5w)
+- 대표 11/23 확정(시안 5차, 정책 원본 H26 기록은 아직 안 함): 맨 위 사과 문구 = 휴무 기간이 11월~1월과 겹치면 연말연초 문구('연말연초를 맞아 담당 강사님이 잠시 쉬어가실 예정이에요. 이 기간에는 기존 일정대로 수업을 진행하기 어렵습니다. 불편을 드려 죄송합니다. 🙇', 대표 11/23 최종), 아니면 일반 문구 — 학생 시간대 날짜로 자동(운영진 설정 없음) · 답변 필요 카드 제목('대체강사 수업 · 답변 필요')·'답변 필요 n회' 줄 뺌 · 그 카드 맨 위 ⭐추천 상자(원래 시간에 대체강사님과 수업해 보세요 / 평소 일정 유지 / 인기 강사님 중 한 분인 ○○ 선생님 / 강사 변경 사례 + 작은 회색 괄호) · 버튼 '대체강사님과 n회 수업할게요' / '기존 강사님과 n회 보강할게요'. 이미 확정된 카드에는 추천 상자 없음
+- 코드: `src/lms/student/leave-notice.ts`(문구·날짜 판정) + `leave-notice.test.ts`(7개) · `src/app/lms/student/StudentHome.tsx` LeaveSheet. 카톡 안내 글(`proposalText`)은 안 바꿈
+- 검증: vitest 새 7개 통과·tsc 0건. **실제 화면(PC·휴대폰)은 아직 못 봄** · `test-bundle.test.ts` 2개 실패는 이번 변경과 무관(lms-test 머리글에서도 실패: 묶음 SQL 최신 아님 → `node scripts/lms-test-bundle.mjs`)
+- 운영 확인: 운영 JS 에 새 문구 있음(옛 '이대로 할게요' 없음) · check-public-pages 6곳 통과 · 로컬 가상 화면(PC·휴대폰) 확인. 되돌리기 = lms-prod 를 e2fccd2f 로. lms-prod 에만 있는 커밋(44개)이 있어 lms-test 를 합치지 않고 파일만 얹음
+- 남은 일: 정책 원본 H26 기록(Docs 연결 끊겨 못 적음)
+
+## ✅ 11/22 일정 일부만 먼저 확정 — **운영 반영 끝 (대표 '보내')** (브랜치 claude/zen-sagan-cx7lwj)
+- 운영(11/22): 백업 snapshots **86** → migration 20261122100000·110000·130000 (함수 md5 = 시험 DB) → 오O수 STU-0010 24회 확정(수업 13 = 정상 9 + 휴무 4, 협의 11, 회차 1~24, 남은 24) · Benny 메일 발송(본문 support@ 보낸편지함 대조 일치) · 재등록 카드 자동 닫힘 · lms-prod **b8092e73**(lms-prod 위에 이 기능 파일만) · check-public-pages 통과. 되돌리기: DB = snapshots 86 `_functions_before` 정의 실행 / 코드 = lms-prod 를 d35fe3f6 로
+- 정규 시간 닫기 버그 수정(대표 '1번 응'): migration **20261122140000** `lms_close_dropped_slots` — 확정 때 새 일정에 없는 요일의 열린 정규 시간을 새 수강권 시작 전날로 닫음(3→2·2→1 시험 통과, 다른 학생 그대로). 운영: 백업 snapshots **87** → 적용 → STU-0010 수·금 17:00 두 줄 11/22로 닫음(정규 = 월·목 19:00)
+- 11/22 추가 운영 반영(메일 0통 확인): 'Renewed' 줄 기간 끝=수강권 종료일(snapshots 88, 20261122150000) · 강사 New student 줄은 취소되지 않은 실제 첫 수업, 실제 첫 수업 끝까지 보임(20261122160000) · 학생 이름 '영문 이름 (별명)' 통일 — 강사 화면 4곳(20261122170000)·강사 메일 lms_student_en(20261122180000)·운영진 학생 상세/목록/수업 변경·강사 프로필(src/lms/student-name.ts), 한국 이름 그대로(snapshots 89) · 강사 Home '새 시간 필요' 카드는 뺌(대표 허락 없이 넣었던 칸) · lms-prod 668a2e02
+- 대표 결정(11/22): 강사 Schedule 탭에 협의 11회 안 넣음 · To do 아님(Home 카드 유지, 강사 시간 입력 기능 생기면 To do 검토)
+- 원칙 (대표 11/22): 오O수 한 건용 예외가 아니라 모든 경우(신규·재등록 × 휴무만/근무 시간 변경만/둘 다 × 강사 먼저 설정/수업 확정 뒤 설정 + 수정·철회)에 같게 도는 시스템. 9·4·11·날짜·이름은 코드에 고정하지 않음
+- migration: `20261122100000_lms_partial_plan_confirm`(schedule_plans.partial, plan_pending_lessons, lms_partial_kind/split, lms_new_plan_partial, lms_confirm_plan_partial, lms_confirm_plan 분기, admin_partial_preview, admin_confirm_partial_schedule) · `20261122110000_lms_partial_plan_mail`(강사 메일 틀, 대표 11/22 '넣어') · `20261122130000_lms_pending_times_screens`(student_/tutor_pending_times, lms_renewal_remaining 에 협의 필요 회차 포함)
+- 화면: 학생 일정 목록 '⚠️ 강사님 근무 시간 변경으로 시간 협의 중 (기존 일정 기준)' + 남은 수업 수 포함 · 강사 Home 'New times needed' 카드 · 운영자 학생 상세 '시간 협의 필요 n회' · 운영자 일정 확정(assign) '가능한 회차만 확정'
+- **완료(시험 DB)**: 판정 9/4/11(2/8 포함) · 24회 보존(수업 13 + 협의 11, 회차 1~24) · 휴무 회차 = 수업 + leave_items + leave_options(메일 없음) · 학생·강사 수업 알림 제외(leave_items 기준) · 다른 수업 겹침 막힘 · 두 번 확정해도 중복 없음 · 일반 등록(lms_new_plan_lessons) 그대로, 메일 예전 문구 · 휴무 철회 → leave_items 철회·안내 not_needed · 휴무 다시 넣기 → 4회 다시 붙음 · 메일 본문 확인
+- **미검증**: 화면 실제 확인(PC·휴대폰, 로그인 필요) · 휴무 처리 뒤 확정된 대체수업·보강 보존(기존 함수, 이번에 안 바꿈) · 신규 등록 화면에서 '가능한 회차만 확정'
+- **남은 작업**: 운영 반영(백업 → migration 3개 → 오O수 확정) · 협의 필요 회차를 실제 수업으로 바꾸는 기능(학생 시간 선택·강사 확정, 운영진 예외 입력) · 확정 뒤 강사가 근무 시간을 바꾼 경우 기존 처리 경로 확인 후 보완 · 회차별 날짜 일정안(lesson_dates)도 지원
+- 11/22 추가 확인: 운영자 assign 화면 [회차별로 나눠 보기]→[가능한 13회 확정] 클릭 통과(시험 학생 남궁O린 STU-0133, 13+4휴무+11) · 신규 등록도 같은 함수로 통과(서O호 STU-0132) · 화면 휴대폰·PC 확인
+- ⚠️ 따로 할 일(이번 범위 밖, 기존 기능): 휴무 취소(admin_leave_withdraw)는 대체수업·기다림을 원래대로 되돌리지만(대표 11/22 유지 결정) 학생·대체강사에게 바뀐 사실을 알리는 메일이 없음(대기 안내만 not_needed) → 알림 추가 필요
+- 시험 데이터(시험 DB): 강사 Noah(휴무 12/22~1/4 · 1/5~3/22 Buenos Aires 월 8:30·목 9:00~) · 학생 한O우 STU-0129(24회, 일부 확정) · 윤O아(8회 일반 등록)
+
+## ✅ 11/22 학생 재등록 신청 — **운영 반영 끝 (대표 '응')** (H26(217), 브랜치 claude/wizardly-feynman-k6w7tb, 시안 https://claude.ai/artifact/SnN71zMF8AzWNrJEYgdV7F `docs/lms/previews/student-renewal-apply-drafts.html`)
+- migration **20261121100000_lms_student_renewal_request** (시험 DB 적용): 표 `renewal_requests`(draft→submitted→paid/closed, 수강권당 열린 신청 1건) · `student_renewal_info/save/submit`(학생·운영자 보기) · `admin_renewal_requests/close/confirm`(confirm = admin_renew 또는 no_schedule 이면 admin_register_renewal → 적립금 확정/되돌림) · `lms_renewal_target`·`lms_last_lesson_at`·`lms_renewal_price` · `reward_redemption_check` 확정 조건에 '다음 수강권 결제' 허용 · `lms_renewal_mail_due`(submitted·paid 제외)·`lms_renewal_mail`(이모지 뺌·신청 링크·종료일 = 마지막 수업일) 교체
+- 화면: 학생 `src/app/lms/student/RenewalApply.tsx`(창) · `renew/page.tsx`(/lms/student/renew = 메일 링크) · `StudentHome.tsx`(홈 카드 문구·버튼, overlay 'renew') · `src/lms/student/renewal-apply.ts` / 운영자 `StudentDetail.tsx` RequestRow([입금 확인됨]·[신청 닫기]) · `Renewal.tsx` RenewSheet request(미리 채움·'일정 미정') · `AdminDashboard.tsx` '재등록 신청 · 입금 확인 전' 칸 · `src/lms/admin/renewal-requests.ts`
+- 시험(시험 DB, 롤백): 저장 2번 = 1건 · 적립금 최대 초과 막힘 · 입금자명 빈칸 막힘 · 제출 2번 = 1번 · 제출 뒤 기간 변경 막힘 · 예약 1건(잔액 0) · 메일 대상에서 빠짐 · 운영자 [입금 확인됨] → 새 수강권·결제 822,500원·적립금 확정·학생 '재등록 완료' · 다시 눌러도 1번 · 닫기 = 예약 되돌림 · 카드 확인 = 예약 되돌림 · 일정 미정 = 수업 0·재등록 업무 열림 · 다른 학생 정보 못 봄 · 학생은 운영자 목록 못 봄. 화면: 학생 창 PC·iPhone 13 3단계(가짜 데이터, 가로 밀림 0). 메일: STU-0018 '2회 남음' 새 문구 support@ 도착
+- 시험 데이터: STU-0015(한OO, 40분 주2회, 남은 1회, 수강권 끝 11/30)에 적립금 4,000원. STU-0018 은 11/24 시작 다음 수강권이 있어 '재등록 완료' 화면
+- 11/22 운영자 화면 실제 클릭(시험 사이트, support@ 메일 코드 + 대표 인증 앱): STU-0023 학생 신청(운영자 보기) → 대시보드 '재등록 신청 · 입금 확인 전 1건' → 학생 상세 [입금 확인됨] → 창에 3개월·계좌이체 1,011,750원·입금자명 미리 채움, 정규 시간 겹침 경고(12/15) → '일정 미정' 저장 → 2차 수강권·결제 기록·재등록 업무 열림·수업 0 → 학생 '재등록 완료' 확인
+- 기간 칸 모양(대표 11/22): 고르지 않은 칸은 모두 같은 흰 칸, 고른 칸만 보라 테두리 + 연보라 바탕
+- 운영 반영(11/22): 운영 DB 백업 **snapshots 84**(전체 표 + 바꾼 함수 3개 reward_redemption_check·lms_renewal_mail·lms_renewal_mail_due 이전 정의 `_functions_before`) → migration 20261121100000 → 확인: 학생 13·수업 202·수강권 18 그대로, 신청 0, 새 함수 anon 실행 불가, 지금 보낼 재등록 메일 0 · lms-prod **d35fe3f6**(origin/lms-prod 위에 이 기능 파일만, 운영에 없는 로그인 계정 만들기 줄은 뺌) · edgeenglish.kr JS 반영·/lms/student/renew 200·check-public-pages·vitest 537 통과
+- 11/22 운영 반영 뒤 시험 사이트만(lms-test 1ac713e7, 운영 미반영): 문의 줄은 신청 완료 화면에만('수업 횟수나 일정 변경을 원하시면 엣지영어 카카오톡으로 문의해 주세요.') · 단계 흐름 선(수강 기간 고르기 — 입금하기 — 신청 완료) · 1단계에 홈페이지 수업료 문구(LongTermPrice.tsx 와 같은 글)·6개월 혜택 상자 · 현재 수업 칸 아래 '기존 수업 일정으로 이어서 등록됩니다.' · 1단계 안내 상자 뺌 · '‹ 이전 단계' · 완료 화면 '입금이 확인되면 재등록이 완료돼요.' · 운영진 건수 '입금 확인 전 n · 신청 전 n'(대시보드 칸 이름 '재등록 신청', 학생 상세 표시도 신청 전이면 '신청 전'). 시험 데이터: STU-0014 신청 완료·STU-0024 신청 전(1단계 저장만). 대표 확인 대기
+- 되돌리기: DB = snapshots 84 `_functions_before` 정의 실행(새 표·새 함수는 남겨도 영향 없음) / 코드 = lms-prod 를 f2027275 로
+
+
+## 🔧 11/22 이월된 보강 날짜 0개 버그 — 운영 적용 끝 (브랜치 claude/peaceful-hypatia-o42kvh)
+- 증상: 이O옥(STU-0003) 화면 '이월된 수업'(11/9·11/16 취소분) 기한 12/20 표시인데 날짜 찾기는 지난 수강권 종료일 11/17까지 → 날짜 0개(Olivia·Benny 모두)
+- migration **20261122120000_lms_makeup_carry_in_until**: `lms_makeup_until(수강권)` = 이어지는 재등록을 종료일까지 결제(POL-RN-01)했으면 재등록 종료일. 보강 날짜 찾기 2·신청·확정·시간 확인·운영자 보강 옮기기 함수 6개의 종료일 검사만 교체
+- 시험 DB: 12/7 뒤 날짜 0→333, 12/20 신청·강사 확정 됨, 새 종료일 뒤는 막힘, 늦게 결제한 학생은 안 늘어남 (모두 되돌림)
+- 운영 DB(대표 '응'): 백업 **lms_backup.snapshots id 85**(함수 6개 이전 정의 `_functions_before`) → 적용 → 이O옥 11/9분 Olivia 433칸·Benny 484칸, 11/16분 Olivia 433칸, 모두 12/20까지. anon 실행 불가. 되돌리기 = snapshots 85 정의 실행 + `drop function lms_makeup_until(uuid)`
+- 11/23 Benny 수업 취소분은 기존 규칙대로 Benny 만(대표 11/22: 이전 강사로 풀지 않음, 새 규칙 없음)
+- lms-prod 에 migration 파일 기록은 다음 운영 배포 때 함께 (화면 코드 변경 없음)
+
+## ✅ 11/18 로그인 화면 비밀번호 안내 강화 — 운영 반영 (lms-prod 841bdd36, 대표 '운영 반영해')
+- 한국어 첫 안내 '한 번도 비밀번호를 만든 적 없거나/기억나지 않으면👇'(영어 첫 안내도 👇), 👇 3번만 까딱 · 비밀번호 틀리면 빨간 '비밀번호를 만든 적 없으면 아래 [비밀번호 만들기·찾기] 버튼을 눌러 주세요'+보라 채운 버튼 흔들림(틀릴 때마다) · 동작 줄이기 설정이면 안 움직임
+- 수정: login-flow.ts(badLogin·noPwHint·noPwArrow) · LoginFlow.tsx(badTick·failLogin) · globals.css(lms-shake·lms-bob). 나중에 안내 지우기 = noPwHint·noPwArrow 두 줄만 삭제(한·영 동시)
+- 운영에는 이 커밋 2개만 골라 담음(lms-test 의 다른 미반영 로그인 변경은 그대로 둠). 되돌리기 = lms-prod 를 20da527b 로. 점검: vitest 536·tsc·internal-marks·check-public-pages 통과
+
+## ✅ 11/18 학생 변경권 내역 + 처리 내역 줄 정리 — **운영 반영 끝 (대표 '시험반영 후 운영반영해')** (브랜치 claude/friendly-rubin-d7ftqh, 시안 https://claude.ai/artifact/SCERAK1za5rBF4bkYCWZ3m `docs/lms/previews/student-credit-history-drafts.html`)
+- 홈 카드 규칙: 요청 없이 바꿨다가 되돌린 뒤 대표 시안 확정 문구로 반영(https://claude.ai/artifact/5eFCzRLSaMq6tKBzSTGWNE) · '사용 안 됨'으로 통일 · 내 정보 › 변경권도 새 창(B) · 운영진 조정 사유 숨김(B) (대표 11/18, 비교 https://claude.ai/artifact/SgXa4eavSC14XvfGGjzuKw)
+- 정책 원본: 문서 끝 'H26 (11/18 학생 변경권 내역 — 번호는 대표가 정리)' 줄 (끝 번호 확인 못 함)
+- 대표 확정(ChatGPT 검토 반영): B안(홈 카드 [내역 ›] → 변경권 내역 창) · 변경권 안 쓴 취소도 표시 · 문구 '6시간 이상/미만 남기고 취소' · '처리 후 변경권 n개' · 처리 시각 최신순 · 창 '변경권 적용 기간 / 남은 n개 / 기본 제공 n개'
+- migration **20261118100000_lms_student_credit_history** (읽기 전용 함수 `student_credit_history`, 시험 DB 적용): 기간별 지급·남은 수·줄(use·late·holiday·no_credit·return·admin_add/remove·migrated), 줄의 after = 취소 판정 기록(change_requests.decision.credits_after) 또는 지급량+그 시각까지 credit_ledger 합. 운영진 조정 사유(note)는 학생에게 안 줌
+- 코드: `src/lms/student/credit-history.ts`(+test) · `processing-history.ts` historyLines(credit) · `ProcessingHistory.tsx`(수강생 취소 줄 = 수업 시각·남은 시간·결과·처리 후, 상태 줄 없음 / 되돌림 = 1개 반환) · `StudentHome.tsx` 홈 카드·Credits 창(옛 DB 면 CreditsOld) · `live.ts` 로드 · authz-probe 목록
+- 시험: vitest src/lms/student 62 · tsc 0 · 시험 DB 점검 `supabase/tests/student-credit-history.sql` 학생 44명 통과(left=credit_balance·최신순·칸 목록·기록 수·권한 5종)
+- 고침: 되돌린 취소는 '수업 1회 차감' 대신 '나중에 취소 되돌림'(함수 칸 reverted), 남은 변경권 없을 때 이유 표시
+- 시험 데이터: STU-0018 지금 기간(10/20~11/16) = 사용 2(처리 후 1·0) + '남은 변경권 없음 · 수업 1회 차감' 2. '6시간 미만' 사례는 STU-0018 에 열린 보강권·수업이 없어 안 만듦(다른 세션 지각 시험 수업 11/18·11/19 은 건드리지 않음)
+- 처리 내역 줄(대표 11/18 시안 https://claude.ai/artifact/VrFHjbDsD2icJEF9HAWFK6): 제목 → 수업 시각 → 취소·신청·확정·제안·요청·만료·처리 일시 → (취소만) 6시간 이상/미만 · 수강생/강사 취소 · 강사 휴무·사정 → 상태 → (수강생 취소·되돌림만) 변경권 '1개 사용 · 2개 → 1개'·'사용 안 됨 · 수업 1회 차감'·'남은 0개 · 수업 1회 차감'·'1개 반환'. migration **20261118110000** student_processing_history 에 cancel_at·timing (`processing-history.ts` historyRow)
+- 운영 반영: 운영 DB 백업 **snapshots 79**(student_processing_history 이전 정의) → migration 20261118100000·20261118110000 → 학생 13·수업 200·변경권 기록 22 그대로, 비로그인 실행 없음, STU-0013 계정으로 두 함수 정상. 코드 lms-prod **0b680bf2**(이 기능 커밋만 골라 담음), edgeenglish.kr JS 반영·공개 화면 점검 통과. 되돌리기: DB = snapshots 79 정의 실행 + drop function student_credit_history(uuid) / 코드 = lms-prod 를 de925749 로
+- 운영 화면 실제 클릭은 미확인(STU-0013 메일 코드가 support@ 가 아니라 Claude 가 못 읽음)
+- 11/18 추가 운영 반영: 카드 규칙 '6시간 이상/미만 남았을 때'(lms-prod 851cb3f0) · 변경권 내역 창 2차(처리 내역과 같은 항목명·순서, 흰 박스 없이 구분선, 14px, 목록만 스크롤, '처리 내역 전체 보기 ›') · 과거 취소는 그때 결과 그대로('수업 1회 차감' 유지) · 변경권 안 쓴 취소의 되돌림 줄('수업 취소 되돌림 · 수업 일정 복구 완료', 변경권 줄 없음) — migration **20261118140000**(운영 백업 snapshots 80 = student_credit_history 이전 정의), lms-prod **20da527b**. 시안 https://claude.ai/artifact/Wn6qmbEPo4awsp9y6kKFdy
+
+## ✅ 11/17 머리글 [내 수업]·학생 화면 진입 정리 — **운영 반영 끝** (H26(212), lms-prod cfb254d, DB 변경 없음, 브랜치 claude/quirky-bell-j29fzz)
+- 운영 반영 방법: lms-prod 위에 이 작업 커밋만 cherry-pick. 운영엔 '정규 시간 변경'(H26(208)) 이 아직 없어 `loadStudentBundle` 에서 changeRequests 를 뺀 판으로 맞춤 — 정규 시간 변경을 운영에 올릴 때 lms-test 판(changeReqs 포함) 그대로 가면 됨. 운영 공개 화면 점검(check-public-pages) 통과
+- 수정: `src/lms/auth/home.ts`(새, 역할→홈 주소 한 곳 — 지금 학생만) · `components/Header.tsx`([내 수업] href) · `app/lms/page.tsx`+`LmsIndexGo.tsx`(/lms 메일 링크도 같게, ?next= 등 있으면 예전처럼 로그인 화면) · `student/StudentLive.tsx`(역할 확인과 학생 자료를 함께 불러옴) · `student/StudentHome.tsx`(교재 둘러보기 next/link)
+- 시험(시험 사이트, STU-0018 메일 코드 로그인 — 비밀번호 안 건드림, 끝나고 세션 로그아웃): PC·iPhone 13 [내 수업] 경로 / → /lms/student(로그인 화면 0번), /lms → /lms/student, 로그아웃 상태 [로그인]·/lms → /lms/login, 풀린 세션 → /lms/login 모두 통과
+- 11/17 보충('불러오는 중'도 찰나에 보임): `lms/student/prefetch.ts`(새) — 머리글이 로그인 확인과 함께 학생 화면 자료를 미리 불러 둠(학생 아니면 버림), StudentLive 는 그것을 바로 보여 주고 새로 불러 바꿈(`StudentHome` refreshed). 시험: PC·휴대폰 홈 열자마자/1초 뒤/교재에서 [내 수업] 6번 모두 '불러오는 중' 0번, 0.2~0.6초. 메일 링크처럼 처음 여는 주소는 미리 불러 둘 수 없어 그대로
+- 11/17 보충 2: 자료를 받는 중에 누르면 머리글이 지금 화면을 두고 다 받은 뒤 넘김(`Header.tsx` openAccount). 시험: 학생 자료 응답을 2초 늦춘 느린 망 흉내로 PC·휴대폰 6번 모두 '불러오는 중' 0번
+- 11/17 보충 3 (한 번에 정리): `live.ts` loadStudentBundle(홈 자료+시간대·누적 학습·공지·결제·알림·정규 시간·처리 내역 순서를 한 번에) → `prefetch.ts`·`StudentLive`·`StudentHome`(preloaded 로 처음부터 그림)·`ProcessingHistory`(prefs) · `LoginFlow`(학생은 자료 받은 뒤 router.push, 버튼 누른 채 유지) · `LmsIndexGo`+`SiteChrome`(/lms 도 머리글 틀 안, 빈 틀 보이며 받은 뒤 넘김) · `StudentHomeSkeleton`('불러오는 중' 글 대신 메뉴 그대로 빈 틀). 시험(자료 응답 1.5초 늦춘 느린 망, PC·iPhone 13): 머리글 [내 수업]·/lms·새로고침·로그인 뒤 4길 모두 학생 홈이 시간대 '변경'·누적 학습 시간과 한 프레임에 나옴, 머리글 계속 보임, '불러오는 중' 0번. 로그인 버튼 누른 길은 비밀번호가 없어 화면 시험 못 함(코드만)
+- 11/17 보충 4: 머리글이 로그인·로그아웃 알림(onAuthStateChange)으로 바로 [로그인]↔[내 수업] (전엔 로그인 뒤 새로고침 전까지 '로그인'), 역할 확인 전 눌러도 기다렸다 바로, 홈 자료 못 읽으면 한 번 더, 시간대 '변경' 항상. 시험: [로그인] 버튼 길은 비밀번호 로그인 응답을 실제 학생 세션으로 바꿔 끼워(비밀번호 안 바뀜) PC·휴대폰 느린 망 — 로그인 칸 → (머리글 '내 수업'으로 바뀜) → 학생 홈 한 번에, 공지사항 → [내 수업] 로그인 화면 0번
+- 11/17 대표 '1번': 강사 → /lms/tutor, 운영자(aal2) → /lms/admin, 아니면 로그인 화면 (`homeForRole`)
+
 ## 11/17 학생 정상 취소 대체수업의 보강 강사 선택 — 시험 후 운영 반영 완료
 - 대표 승인: 학생이 미리 취소한 대체수업(공휴일 정상 취소 포함)도 원래 강사/대체강사 중 선택. 학생 직전 취소·결석의 보강 불가 및 무료 노쇼 보상수업의 강사 고정·무급 정책 유지.
 - migration 20261117123711_lms_student_canceled_cover_tutor_choice. 시험 DB 68항목 통과 후 운영 적용. 운영 함수 백업 snapshots 73, 복구는 저장된 lms_makeup_tutors 정의 재실행. 학생·수업 데이터 변경 없음. 화면 코드 변경 없음.
@@ -44,7 +216,7 @@
 - ✅ 운영 반영(11/16): 백업 `lms_backup.snapshots` **66**(cron 이전 명령 `_cron_before` + 개수) → 201 migration → 202 migration. 함수 6개 md5 = 시험 DB, anon·authenticated 실행 불가, cron 명령 4개 실행. 운영 첫 대상 STU-0011 세 번째 4주(오늘 시작). 되돌리기 = cron 명령을 snapshots 66 `_cron_before` 로
 - (기록) 적용 순서 = **H26(201) migration 먼저, 그다음 이 migration** (201 을 나중에 적용하면 cron 명령에서 이 실행이 빠짐). 데이터 안 바뀜. 되돌리기: cron 명령에서 `select lms_period_start_run(); ` 빼기
 
-## ✅ 11/17 학생 홈 [정규 시간 변경]·[강사 변경 상담] — 시험 DB·lms-test 반영, 운영 미반영 (H26(208)·보충·보충 2·보충 3, 브랜치 claude/pensive-davinci-7uksza)
+## ✅ 11/17~18 학생 홈 [정규 시간 변경]·[강사 변경 상담] — 운영 반영 끝 (11/18, H26(208) 보충 6) (H26(208)·보충·보충 2·보충 3, 브랜치 claude/pensive-davinci-7uksza)
 - 시안 `docs/lms/previews/student-regular-tutor-change-drafts.html` · https://claude.ai/artifact/X5VctaggcpPUgj58qZsb6N
 - migration **20261117140000_lms_student_regular_tutor_change_requests** (시험 DB 적용): 표 regular_change_requests(학생당 대기 1건)·tutor_change_requests(열린 것 1건), 둘 다 지우기 금지 · lms_rc_monday/day/first/free/week/context · student_regular_change_options·request·withdraw · student_tutor_change_request · student_change_requests · admin_change_requests · admin_regular_change_request_decide(확정 = admin_regular_change 미리 보기 → 저장, 막히면 problems·shifted_to) · admin_tutor_change_done
 - 화면: 학생 `src/app/lms/student/ChangeRequests.tsx`(신청 창·상담 창·처리 내역 줄) + StudentHome 버튼 2개 / 계산 `src/lms/student/regular-change.ts`(+test, DB lms_rc_week 와 같은 규칙) / 운영자 홈 할 일 `board.ts` kind regular_change_request·tutor_change_request, `RegularChangeDecide.tsx`, `live.ts decideRegularChange·tutorChangeDone`
@@ -52,7 +224,17 @@
 - 대표 확인용 시험 데이터: STU-0041 대기 신청 1건(목 → 1순위 금 오후 8:00 / 2순위 목 오후 8:00 한국 시간) + 강사 변경 상담 1건. 되돌리기 = 운영자 홈에서 [반려]·[상담 완료]
 - 관찰: Blair 처럼 수강기간 중 강사 해외 이동·휴무가 있으면 그 시간대는 '매주 비어 있음'에서 빠져 고를 시간이 거의 없을 수 있음 (확정 때 admin_regular_change 도 같은 이유로 막으므로 규칙과 일치)
 - 11/17 보충 4: migration **20261117160000_lms_regular_change_start_week** (시험 DB 적용: lms_rc_fits_end·week_ok·week, options(p_from)·request(p_start) 인자 바뀜 / decide 는 Work 가 시험 DB 에 고친 것과 같은 내용) — 변경 시작 주·두 요일 확정 오류(Work QA)·종료일 뒤 밀림 후보 빼기. 시험 데이터 STU-0041 정리함(신청 취소·상담 완료로 남음)
-- 남은 것: 학생·운영자 화면 클릭 QA(Work 브라우저 시간 초과로 미완료) → 대표 '응' → 운영 DB 백업·migration 2개(140000→160000)·lms-prod
+- 11/18 Work 클릭 QA 3흐름 통과(PC·휴대폰). 보충 5(H26(208)): 160000 파일에 lms_rc_context(끝난 수강권 → 다음 확정 수강권)·lms_rc_free 빠르게(5.8→1초) 추가, 시험 DB 적용
+- 시험 계정 데이터(대표 11/18): STU-0018 윤O호 → Alex 12주 재등록(11/24~2/15, 화·목 19:00 KST), Alex 예전 시험 휴무 3건 [휴무 취소](12/7 건은 보강 확정 있어 남김), Alex Buenos Aires 임시 근무 시간 현지 06:00~09:30 추가
+- 운영 배포 준비: 골라 담은 판 = 로컬 브랜치 deploy-rc(origin/lms-prod + 이 기능 커밋만, 94a9633, 시험 526 통과). lms-test 를 통째로 올리지 말 것(Google 로그인 11/24 대기 섞여 있음)
+- ✅ 11/18 운영 반영: 백업 snapshots 77 → migration 140000·160000 → lms-prod 9fd5210(586fcf8 위에 이 기능만). 운영 JS 반영·check-public-pages 통과·실제 학생 4명 options 정상(읽기만). 되돌리기 = 백업 77 + lms-prod 586fcf8
+- 11/18 보충 7·8(같은 시간 규칙): migration **20261118160000_lms_regular_change_same_time** 시험 DB 적용(lms_rc_first2·fits2·week_ok2·week2·slots_of, request·decide 교체 — items = [{c1:{days,time,week,first},c2}], 재등록 직후 확정은 새 수강기간 시작부터) · 화면 ChangeRequests.tsx 다시 씀 · lms-test ebbdacf. ✅ 11/18 운영 반영: 백업 snapshots 82 → migration 20261118160000 → lms-prod ca4d7c0 (보충 9)
+- 11/23 보충 10: migration **20261123100000_lms_regular_change_free_only_moved_weeks** 시험 DB 적용(lms_rc_free = 옮겨질 수업 있는 주만 검사) + 막힌 이유 문구 둘. 시험: STU-0018 Alex 휴무 1주 넣으면 11→0, 그 주 수업 휴무 처리 중이면 11 그대로(되돌림 트랜잭션). 운영 STU-0007 같은 계산(읽기만) 시간 약 40개. **운영 미반영(대표 '응' 대기)**
+- 11/23 보충 11: migration **20261123110000_lms_regular_change_into_leave** 시험 DB 적용(admin_regular_change 본문 3곳 교체: 휴무(kind leave)는 문제 아님 + 옮긴 수업을 그 휴무 leave_items·학생 알림에 넣음 / lms_rc_free 휴무 날짜는 검사 안 함). 시험: STU-0018 Alex 12/16 휴무 → 화·목→수·목 저장, 12/15 수업이 12/16 휴무 항목(undecided)+알림 1건(되돌림 트랜잭션). **운영 미반영**. 운영 STU-0007 처리 순서 = Benny 12/11 block 풀기(tutor_schedule_save 'unblock') → 수·금 19:00 11/30부터 저장(12/21→12/23 휴무 처리) → Benny 가 12/11 Cancel class
+- 11/23 보충 10·11 **운영 반영 완료**: 백업 snapshots 90 → 20261123100000·110000 적용, lms-prod e2fccd2 (H26(208) 보충 12)
+- 11/23 보충 13: migration **20261123120000_lms_regular_change_into_block** — 강사가 막아 둔 시간(kind block, 1회 휴무)도 정규 변경을 막지 않음. 옮긴 수업이 막아 둔 시간에 들어가면 저장 뒤 lms_change_core(tutor, admin_on_behalf)로 '강사 정상 취소'(보강권, 학생·강사 알림). lms_rc_free 도 block 날짜 검사 안 함. 시험 DB 적용·시험(STU-0018 Alex 12/11 block → 수·금 저장, 12/11 Tutor canceled in advance, 알림 2건, 되돌림). **운영 적용 완료**(백업 snapshots 93). 운영 STU-0007 11/30부터 수·금 19:00 저장: 12/11 강사 정상 취소, 12/21→12/23 휴무 처리. Benny block 그대로. 화면 코드 변경 없음
+- 11/23 보충 14: migration **20261123130000_lms_regular_change_moves_leave_lessons** — 학생 답 전(undecided·대체강사 진행 전) 휴무 수업도 정규 변경으로 옮김(새 시각이 휴무 안이면 leave_items 시각·time_off 맞춤, 밖이면 lesson_gone_at), 휴무 안 새 시각은 근무시간·겹침 검사 안 함, 같은 일정이라도 어긋난 수업 있으면 저장 가능(A-03 effective_to null 처리). 시험 DB 시험(STU-0018 Alex 휴무 안/밖 두 경우, 같은 일정 거부) 후 **운영 적용**(백업 snapshots 94). 운영 STU-0007 12/22부터 같은 일정 저장: 12/28→12/25(금)·12/30→12/30·1/4→1/1(금) 오후 7시, 셋 다 휴무 항목 undecided 유지, 회차 14·16·17·18 중복 없음, 정규 일정 줄 그대로
+- Benny 노트 13개 회사 드라이브 복사 완료(이름_Benny). Benny 공유(읽기)는 Benny 안내 문구 확정('넣어') 뒤에 같이
 
 ## ✅ 11/13 학생 지각 알림 — **시험 DB·lms-test 반영, 운영 미반영** (브랜치 claude/admiring-ritchie-u27l8j, 정책 원본 **H26(162)** 참고)
 
@@ -68,7 +250,7 @@
 - 운영 DB 띠: 11/17 긴급 수정 운영 반영(71dfc69 학생·로그인에서 숨김, 운영자 화면·운영자 보기에만 ProdBand/ProdChip). 자동 점검 = src/lms/auth/internal-marks.test.ts + scripts/check-public-pages.sh (CLAUDE.md)
 - 시험(11/17): vitest 51파일 507개 통과, next build 통과, 로컬 320·360·390·1280px 가로 넘침 0·말풍선 4종(한국어·영어), 시험 사이트 학생 윤지호 STU-0018(메일 코드, support@ 수신) PC·iPhone 13: 홈페이지 → [로그인] → 학생 화면([내 수업]) → 수업료 → [내 수업] 다시 학생 화면, 화면에 내부용 글 없음, 최근 로그인 code 저장
 - (운영 배포 끝 — 골라 담은 커밋: db4613e·8a9fad2·9b55982·91b9b9e·4f5a072·e5a99b4 + 시험 경로 맞춤. lms-test 의 a54f329 Google 로그인(다른 곳에서 올림)은 운영에 안 넣음) 다음 배포 때도: `git log origin/lms-test..origin/lms-prod` 먼저(운영에만 있는 커밋 많음 — lms-test 통째 배포 금지, 이 묶음만 골라 담기: db4613e 의 코드 파일) → push → `bash scripts/check-public-pages.sh` → 대표 본인 학생 계정으로 확인
-- 11/17 추가(시험 사이트만): 시험 띠 한 줄로, 머리글 오른쪽 위 [로그아웃](학생 왼쪽 메뉴·내 정보 탭 로그아웃 없앰), 카카오톡·맨 위로 버튼 학생·로그인 화면에도(휴대폰은 아래 메뉴 위로). 운영자 보기(학생) PC·휴대폰 확인: 머리글 아래 시험 띠 → 운영자 보기 막대, 겹침·넘침 없음. 운영 띠 색 빠짐(ProdBand 가 Tailwind content 밖 src/lms 에 있었음) → src/components 로 옮겨 운영 반영(11/17)
+- 11/17 추가(11/25 운영 반영 lms-prod 34707e80, 화면 코드만): 시험 띠 한 줄로, 머리글 오른쪽 위 [로그아웃](학생 왼쪽 메뉴·내 정보 탭 로그아웃 없앰), 카카오톡·맨 위로 버튼 학생·로그인 화면에도(휴대폰은 아래 메뉴 위로). 운영자 보기(학생) PC·휴대폰 확인: 머리글 아래 시험 띠 → 운영자 보기 막대, 겹침·넘침 없음. 운영 띠 색 빠짐(ProdBand 가 Tailwind content 밖 src/lms 에 있었음) → src/components 로 옮겨 운영 반영(11/17)
 - 11/17 운영 추가 반영: 머리글 1024px 아래 ☰ 메뉴·1280px 아래 간격 줄임(로그인 상태 768~1023px 머리글 넘침 고침, 대표 '그렇게 해' 로 유지) · 운영자 보기 막대의 빨간 '운영 DB' 표시 뺌(대표 요청 — 운영자 홈 맨 위 빨간 띠만 남음, ProdChip 없앰)
 - **대표 확인용 시험 계정 (11/17 대표 '지우지 말고 계속 둬')**: 시험 사이트 학생 윤지호 STU-0018 `support+stu0018@edgeenglish.kr`, 강사 Alex `support+alex@edgeenglish.kr` — 둘 다 11/17 비밀번호 만들어 대표에게 줌(값은 기록 안 함). 지우거나 비밀번호 바꾸지 말 것. 메일 코드는 support@ 로 옴
 - 시안: https://claude.ai/artifact/WhqQQQtR5VXM54wkmgtSVg (6판 — 말풍선은 꽉 찬 모양으로 남아 있음, 실제 화면이 기준)
@@ -252,6 +434,21 @@
 - 운영 반영 때 추가: 카카오 앱 Redirect URI 에 운영 Supabase callback · 운영 Supabase 카카오·custom:naver(Userinfo = https://edgeenglish.kr/api/auth/naver-userinfo) · 대표 운영 계정 연결은 반드시 [이미 회원이에요]
 - 기록 끊김·다른 계정 연결 위험: **발견 안 됨**(위 대조). 네이버를 이메일로 자동 연결하면 남의 계정에 붙을 수 있어 막아 둠
 - H26(128)·11/15 할 일: H26(150) 으로 공개·주소 이전 보류. 11/9 카카오 시안 '첫 연결은 내 정보에서만'은 H26(150) 으로 바뀜
+
+## ⏭ 메일 [강사님께 늦는다고 알리기] 버튼 — **개발 중(11/18, 브랜치 claude/vibrant-ptolemy-par1q9)**, 정책 원본 H26(214)(215) 기록함
+- 11/18 한 것: 학생 홈 `?late=수업id` → 지금 알릴 수 있으면 '늦게 참여해요' 창 바로 열고 화면 가운데로, 아니면 맨 위 한 줄(LATE_LINK_NOTE: 링크 없음·취소·끝남·이미 알림·2시간 전 아님). page.tsx·StudentLive·StudentDemo·StudentHome. 중복 발송은 DB student_late_notice 가 막음(그대로)
+- ✅ 11/18 '시스템에 넣어'(H26(215) 보충): migration **20261118120000_lms_mail_late_notice_button** 시험 DB 적용(lms_lesson_reminder_mail 2h 만·tutor_contact_student 1·2차), lms-test 반영. QA 통과: 메일 3종 support@ 도착(24h 는 버튼 없음), STU-0018 휴대폰·PC 창 바로 열림 → 보냄 → 다시 열면 '이미…'(student_late_notices 1줄), 끝남·취소·이름·잘못된 링크, 로그아웃이면 /lms/login?next=…late= 유지. 고친 것: 창이 화면 그린 뒤에도 열리게(autoOpen effect)
+- 11/18 추가(대표 '시스템에 넣어', H26(216)): 학생 지각 알림 강사 메일에 `Class:` 줄(강사 시간 / KST, lms_mail_en_at) — migration **20261118150000_lms_student_late_mail_class_time** 시험 DB 적용, Alex(Sydney) 메일 support@ 도착 확인. ✅ 운영 반영(대표 '응'): 백업 snapshots **81**(이전 정의) → migration 운영 적용, 함수 md5 = 시험(1c8ba81b…), anon 실행 불가. lms-prod 4db1e104 = migration 파일·묶음 SQL 기록만(화면 코드 변경 없음). 되돌리기 = snapshots 81 정의 실행
+- 대표 시험 사이트 확인용(11/18 밤): STU-0018 정규 리마인더 켬(remind_regular true, 원래 false) + 11/19 수업 7개(seq 110~116: 09:00·11:00·13:00·15:00·17:00·19:30·21:00 한국, Mia 40분) → 예약 작업이 2시간 전 메일을 support@ 로 자동 발송. 끝나면 remind_regular false 로 되돌리기
+- 대표 확인용 데이터: STU-0018 11/18 20:00~20:40 한국 수업(seq 107) + 2시간 전 메일. QA 수업 seq 101·106 은 하루 전으로 옮김, 102~105 그대로(지난 수업·11/19 수업)
+- 🚀 운영(대표 11/18 '1 응'): 뒤 수업 창 이름표 뺌(noLabel) → 운영 DB 백업 snapshots **78**(두 함수 이전 정의 `_functions_before`, 운영 이전 md5 = 시험 이전과 같음) → migration 20261118120000 운영 적용(두 함수 md5 = 시험, anon 실행 불가) → lms-prod **586fcf87**(lms-prod 835603ba 위에 이 기능 파일만, 로컬 next build 통과). ⚠️ 586fcf87 에는 cherry-pick 실패로 수정 3개(autoOpen·뒤 수업 창·이름표)와 '이미…늦는다고' 문구가 빠졌었음(Vercel·Domains 는 정상이었음, Work 확인) → lms-prod **de925749** 로 보완, 로컬 next build·internal-marks 통과, 23:27(한국) 운영 JS 에 새 문구·late 확인, check-public-pages 통과. ✅ 운영 반영 완료. 되돌리기: DB = snapshots 78 정의 실행, 코드 = lms-prod 835603ba. (Work QA 11/18 중간 오류 고침: 앞 수업 진행 중에 뒤 수업 링크 → 뒤 수업 창을 따로 엶(overlay 'late'), 저장도 뒤 수업. 재시험 통과: seq 108 진행 중 + 109 21:00 → 109 에만 1줄, 다시 열면 '이미…', 108 링크는 홈 카드에서 바로)
+- 대표 11/18: 학생 메일에 버튼 `강사님께 늦는다고 알리기` → 누르면 학생 홈에서 그 수업의 기존 '늦게 참여해요' 창(지각 시간·이유 고르기)이 바로 열림. 로그인 안 됐으면 로그인 뒤 그 창(기존 `?next=` 흐름). 학생이 직접 보내기는 그대로. 학생 홈 버튼 이름 `늦게 참여해요`는 유지. 이미지 안내는 안 넣음
+- 넣는 메일: **2시간 전 수업 리마인더**(정규·보강·이월·보상 모두, `lms_student_lesson_reminder_mail`, [수업 입장하기] 아래) + **강사 Contact student 학생 메일 1·2차**(migration 20261116140000, [수업 들어가기] 아래). 24시간 전 리마인더는 제외(지각 알림은 시작 2시간 전부터라 못 보냄)
+- 확인됨: 학생 지각 알림은 수업 끝날 때까지 보낼 수 있음(student_late_notice) → Contact student(시작 뒤) 메일도 됨. 2시간 전 리마인더는 2시간 전~1시간 전 사이 발송 → 창 열림
+- 참고 구현: 보강 메일 `/student?makeup=` 열기(StudentHome `searchParams.delete('makeup')`), 로그인 `?next=`(StudentLive toLogin, LoginFlow)
+- 개발 전 대표 확인: 메일에 버튼 위·아래 문장을 넣을지(기본 = 버튼만), 수업이 이미 끝났거나 이미 알린 뒤 링크를 누르면 무엇을 보일지. 문구는 '시스템에 넣어' 뒤에만 코드·DB 에 넣음
+- QA 에 꼭 포함(대표 11/18): 메일을 늦게 열어 수업이 이미 끝났거나 이미 지각 알림을 보낸 뒤 버튼을 누르면 중복 발송 없이 알맞게 안내되는지
+- 같이 할 일(대표 11/18 '응'): 정책 원본 H26 에 11/14 강사 '늦어요' 알림 확정 문구 기록(이유 버튼 5개·? 팝업·학생 메일·운영진 메일·학생 홈 노란 띠·한 수업 1번·Schedule+Home) + 11/14 운영 반영(snapshots 57, lms-prod 032224c) + 11/18 메일 버튼 방향
 
 ## ✅ 11/14 강사 '늦어요' 알림 — **운영 반영 완료** (대표 11/14 승인, 운영 DB 백업 snapshots 57, migration 20261114200000, lms-prod 032224c = 이 기능 커밋 3개만 lms-prod 0a7159e 위에 골라 얹음, 시안 https://claude.ai/artifact/7YmptmNwBiGWEjWjNGReDM)
 - 되돌리기: 코드 = lms-prod 를 0a7159e 로. DB = 함수 tutor_late_notice·tutor_late_notices·student_tutor_late_notices·lms_kst_short 만 drop, **tutor_late_notices 표는 기록이 있으면 보존**(대표 11/14)

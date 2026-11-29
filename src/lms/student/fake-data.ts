@@ -4,7 +4,7 @@
 import { addDays, instantToKstDate, kstToInstant, type KstDate, type KstTime } from '../rules/dates';
 import type { PaymentSummary, PointsEvent, StudentLesson, StudentRequest } from './home';
 import type { ChangeRequests, StudentActions, StudentView } from './live';
-import { weekFor, type KstSlot } from './regular-change';
+import { slotsOf, weekFor2 } from './regular-change';
 
 const H = 60 * 60 * 1000;
 
@@ -153,6 +153,7 @@ export function fakeStore(now: Date): { view: StudentView; extras: PreviewExtras
       { id: 'x3', startsAt: at(11, '20:00'), choice: 'wait', stage: null, subTutor: null, subMeetUrl: null, lessonId: 'lv2', itemId: null, offFrom, offTo },
     ],
     holidays: [],
+    season: { key: 'winter_2026', name: '겨울 특별 변경권', startsOn: '2026-12-01', endsOn: '2027-01-31', granted: 2, used: 0, left: 2 },
     creditPeriod: { start: s.periodStart, end: addDays(s.periodStart, 27) },
     creditPeriods: [{ start: s.periodStart, end: addDays(s.periodStart, 27), granted: s.creditsPerPeriod, left: s.creditsLeft }],
     creditUses: [{ at: s.lessons[4].startsAt, reason: 'student_change', delta: -1, lessonAt: s.lessons[4].startsAt }],
@@ -183,6 +184,8 @@ export function fakeStore(now: Date): { view: StudentView; extras: PreviewExtras
   const changeReqs: ChangeRequests = { regular: [], tutor: [] };
   const actions: StudentActions = {
     reload: async () => ({ ...view, timezone: tz.timezone }),
+    ttl: { items: async () => [], options: async () => ({ rows: [], weekly: [], need: 0, rcPending: false, proposed: false }), submit: async () => { throw new Error('미리보기'); } },
+    renewal: { info: async () => null, save: async () => { throw new Error('미리보기'); }, submit: async () => { throw new Error('미리보기'); } },
     prefs: async () => ({}),
     savePref: null,
     reminders: async (change) => (reminders = { ...reminders, ...change }),
@@ -201,7 +204,8 @@ export function fakeStore(now: Date): { view: StudentView; extras: PreviewExtras
     notices: async () => notices.map((n) => ({ ...n })),
     noticeRead: async (id: string) => { const n = notices.find((x) => x.id === id); if (n) n.read = true; },
     history: async () => s.payments.map((p) => ({ ...p, paid: !!p.confirmedOn })),
-    myInfo: async () => ({ level: 'Intermediate', goal: 'Speak more confidently at work and improve fluency.', style: '교재 중심 · Speak Now 2', noteUrl: 'https://docs.google.com/document/d/example-preview-doc', learnedMin: 2540 }),
+    myInfo: async () => ({ level: 'Intermediate', goal: 'Speak more confidently at work and improve fluency.', style: '교재 중심 · Speak Now 2', noteUrl: 'https://docs.google.com/document/d/example-preview-doc', learnedMin: 2540, subNotes: [] }),
+    levelTest: async () => null,
     regularSlots: async () => [{ weekday: 1, timeKst: '20:00', minutes: 50, tutor: '가상강사 Alex' }, { weekday: 4, timeKst: '20:00', minutes: 50, tutor: '가상강사 Alex' }],
     noTimeRights: async () => {
       const m = view.makeupRights.find((x) => x.lessonId && !x.compId && !x.tutorLeave && !x.tutorNoShow);
@@ -223,9 +227,14 @@ export function fakeStore(now: Date): { view: StudentView; extras: PreviewExtras
     },
     regularRequest: async (items, reason, start) => {
       const o = await actions.regularOptions();
-      const wk = (old: KstSlot, c: KstSlot) => (start ? start : o.state === 'ok' ? weekFor({ today: o.today, finalEnd: o.finalEnd, periods: o.periods }, [{ old, new: c }]) ?? '' : '') as KstDate;
-      changeReqs.regular = [{ id: `rc${Date.now()}`, status: 'pending', createdAt: new Date(), oldSlots: items.map((i) => i.old), reason: reason || null, chosen: null, effectiveFrom: null,
-        items: items.map((i) => ({ old: i.old, c1: { ...i.c1, week: wk(i.old, i.c1), first: '' as KstDate }, c2: i.c2 ? { ...i.c2, week: wk(i.old, i.c2), first: '' as KstDate } : null })) }, ...changeReqs.regular];
+      if (o.state !== 'ok') return;
+      const cand = (c: { days: number[]; time: string } | null) => {
+        if (!c) return null;
+        const week = (start ?? weekFor2({ today: o.today, finalEnd: o.finalEnd, periods: o.periods }, o.slots, slotsOf(c.days, c.time)) ?? '') as KstDate;
+        return { days: c.days, time: c.time, week, first: '' as KstDate };
+      };
+      changeReqs.regular = [{ id: `rc${Date.now()}`, status: 'pending', createdAt: new Date(), oldSlots: o.slots, reason: reason || null, chosen: null, effectiveFrom: null,
+        items: items.map((i) => ({ c1: cand(i.c1)!, c2: cand(i.c2) })) }, ...changeReqs.regular];
     },
     regularWithdraw: async (id) => { changeReqs.regular = changeReqs.regular.map((r) => (r.id === id ? { ...r, status: 'withdrawn' } : r)); },
     tutorChangeRequest: async (reasons, note) => { changeReqs.tutor = [{ id: `tc${Date.now()}`, status: 'open', createdAt: new Date(), reasons, note: note || null }, ...changeReqs.tutor]; },

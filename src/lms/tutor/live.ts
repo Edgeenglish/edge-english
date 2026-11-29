@@ -23,12 +23,13 @@ function check<T>(r: { data: T | null; error: { code?: string; message: string }
 
 /** tutorId: 운영자가 고른 강사 (강사 본인은 비움) */
 export async function loadTutorScreen(sb: SupabaseClient, tutorId: string | null, kstFrom: string, kstTo: string): Promise<TutorScreen> {
-  const [screen, sug, travel, late, contact] = await Promise.all([
+  const [screen, sug, travel, late, contact, pending] = await Promise.all([
     sb.rpc('tutor_screen', { p_tutor: tutorId, p_from: kstFrom, p_to: kstTo }),
     sb.rpc('tutor_makeup_suggestions', { p_tutor: tutorId }),
     sb.rpc('tutor_travel_periods', { p_tutor: tutorId }),
     sb.rpc('tutor_late_notices', { p_tutor: tutorId }),
     sb.rpc('tutor_contact_notices', { p_tutor: tutorId }),
+    sb.rpc('tutor_pending_times', { p_tutor: tutorId }),
   ]);
   const s = parseScreen(check(screen));
   // 강사 '늦어요' 알림 (20261114200000). 함수 없는 옛 DB 면 표시만 없음
@@ -42,6 +43,9 @@ export async function loadTutorScreen(sb: SupabaseClient, tutorId: string | null
     const by = contactsByLesson(contact.data);
     s.lessons = s.lessons.map((l) => (by.has(l.id) ? { ...l, contacts: by.get(l.id)! } : l));
   }
+  // 시간 협의 필요 회차 (20261122130000). 함수 없는 옛 DB 면 표시만 없음
+  s.pendingTimes = pending.error ? [] : ((pending.data ?? []) as { student: string; student_id: string; seq: number; starts_at: string; minutes: number }[])
+    .map((x) => ({ student: x.student, studentId: x.student_id, seq: x.seq, startsAt: new Date(x.starts_at), minutes: x.minutes }));
   // 이동 기간 (H26(176)): 수업 시각을 그 수업 날짜의 지역 시간으로. 함수 없는 옛 DB 면 평소 시간대 그대로
   if (!travel.error) s.locations = ((travel.data as unknown[]) ?? []).map(parsePeriod);
   // 강사 시간 제안 (H26(134), 20261111160000). 함수 없는 옛 DB 면 제안 표시만 없음
@@ -171,7 +175,10 @@ export async function updateStudentProfile(sb: SupabaseClient, studentId: string
 /** Students 메뉴 (4402 tutor_students_list): 정규 담당 수강생 + 확정된 대체수업 수강생(수업 끝 24시간까지). 누가 보이는지는 DB 가 정함. tutorId: 운영자가 고른 강사 (강사 본인은 비움) */
 export async function loadMyStudents(sb: SupabaseClient, tutorId: string | null): Promise<TutorStudentRow[]> {
   const rows = check(await sb.rpc('tutor_students_list', { p_tutor: tutorId })) as { student_id: string; display_name: string; level: string | null; class_type: string | null; timezone: string | null; class_note_url: string | null }[];
-  return rows.map((r) => ({ id: r.student_id, name: r.display_name, level: r.level, classType: r.class_type, timezone: r.timezone, noteUrl: r.class_note_url }));
+  // 대체 수업을 맡은 학생: 담당 강사 노트(보기만) — 마지막 대체 수업이 끝나면 DB 가 빼서 줌 (migration 20261125090000). 함수 없는 옛 DB 면 없음
+  const main = await sb.rpc('tutor_main_notes', { p_tutor: tutorId });
+  const mainNotes = (main.error ? {} : (main.data ?? {})) as Record<string, string>;
+  return rows.map((r) => ({ id: r.student_id, name: r.display_name, level: r.level, classType: r.class_type, timezone: r.timezone, noteUrl: r.class_note_url, mainNoteUrl: mainNotes[r.student_id] ?? null }));
 }
 
 /** 취소된 수업 To-do (migration 20261108140000): 수강생이 취소한 앞으로의 수업. 옛 DB 면 빈 목록 */

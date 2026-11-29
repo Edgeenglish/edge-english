@@ -1,6 +1,10 @@
+import HomeHero from '@/components/main/HomeHero';
 import MainReviews from '@/components/main/MainReviews';
 import PointsTab from '@/components/main/DetailPointTab';
 import MobileShortsSwiper from '@/components/main/MobileShortsSwiper';
+import TutorHiring from '@/components/main/TutorHiring';
+import TutorVideos from '@/components/main/TutorVideos';
+import { getTeacherVideos } from '@/lib/teacher-videos';
 import Link from 'next/link';
 import Bubble from '@/components/common/bubble/Bubble';
 import { getReviews } from '@/lib/reviews';
@@ -10,70 +14,12 @@ export const revalidate = 300;
 
 export default async function Home() {
   const reviews = (await getReviews()).slice(0, 6);
+  const teacherVideos = await getTeacherVideos();
 
   return (
     <div>
-      {/* 섹션 1 */}
-      <div className="mx-auto mb-[120px] mt-15 w-fit self-center px-4.5 max-md:mb-20 max-md:mt-10">
-        <img
-          src="/images/main/memoji.png"
-          alt="memoji"
-          width={304}
-          height={168}
-          className="mx-auto justify-self-center max-lg:mb-4 max-lg:w-[240px]"
-        />
-        <p
-          className="mx-auto w-fit text-[32px] font-extrabold max-md:text-2xl"
-          style={{
-            background: 'linear-gradient(90deg, #FCB045, #FD1D1D, #833AB4)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-          }}
-        >
-          시에나
-          <span className="font-normal"> X </span>
-          탠저린
-        </p>
-
-        {/* 타이틀 */}
-        <>
-          <h1 className="mt-[26px] text-center text-4xl font-bold leading-[120%] max-lg:text-4xl max-md:mt-5 max-md:text-[28px]">
-            엣지영어는{' '}
-            <span className="hidden max-md:inline">
-              <br />
-            </span>
-            영어 교육 전문가들이 만든
-          </h1>
-
-          <div className="mx-auto mt-2 flex w-fit justify-center gap-4 max-md:mt-0 max-md:block">
-            <div className="flex gap-4 max-md:items-end max-md:gap-1">
-              <h1 className="content-center text-4xl font-bold max-lg:text-4xl max-md:text-[28px]">
-                1:1 미국 · 캐나다 · 호주{' '}
-              </h1>
-              <div className="aspect-[109/57] w-[109px] max-lg:w-[70px]">
-                <img
-                  src="/images/main/flag.png"
-                  alt="usa and canaga flags"
-                  width={109}
-                  height={57}
-                />
-              </div>
-            </div>
-
-            <h1 className="content-center text-4xl font-bold leading-[120%] max-lg:text-4xl max-md:text-[28px]">
-              화상영어 브랜드입니다.
-            </h1>
-          </div>
-
-          <h2 className="mt-8 text-center text-xl max-md:mt-6 max-md:text-base">
-            13년 차 영어 튜터 시에나 & 누적 조회수 300만+
-            <span className="md:hidden">
-              <br />
-            </span>
-            영어 콘텐츠 제작자 탠저린이 직접 운영해요.
-          </h2>
-        </>
-      </div>
+      {/* 섹션 1 첫 화면 (대표 11/25 시안) */}
+      <HomeHero />
 
       {/* 수강생 후기 (최신 6개) */}
       <MainReviews reviews={reviews} />
@@ -490,6 +436,11 @@ export default async function Home() {
         </div>
       </div>
 
+      {/* 강사 채용 과정 5단계 (대표 11/25) — 위 '철저한 5단계 검증' 말풍선의 근거 */}
+      {/* 강사 영상 6개 (대표 11/25) — 유튜브 재생목록 순서 그대로, 채용 과정 바로 위. 환경변수가 없으면 숨김 */}
+      <TutorVideos videos={teacherVideos} />
+      <TutorHiring />
+
       {/* 섹션 5 pc 매번 작심삼일로 끝났다면? */}
       <div
         className="relative w-full bg-cover bg-center bg-no-repeat px-4.5 py-32 max-md:hidden"
@@ -540,44 +491,48 @@ export default async function Home() {
         </p>
       </div>
 
-      {/* 섹션 6 지속 가능한 영어 학습 시스템 */}
+      {/* 섹션 6 포인트 1·2·3 */}
       <>
-        {/* 포인트 1 */}
+        {/* 포인트 1: 수업 노트 (대표 11/28 순서 변경) */}
         <div className="bg-[#F3F6F8] px-4.5 pb-[140px] pt-[100px] max-md:py-15">
-          <h3 className="pb-24 text-center text-4xl font-bold text-[#140F33] max-md:text-[32px]">
-            지속 가능한{' '}
-            <span className="md:hidden">
-              <br />
-            </span>
-            영어 학습 시스템
-          </h3>
-
           <div className="mx-auto max-w-[1080px] justify-between gap-16 md:flex">
             <div className="flex-1">
               <span className="block w-fit rounded-full border-none bg-edge-yellow px-4 py-3 font-bold leading-none text-[#333] max-md:px-4 max-md:py-2">
                 포인트1
               </span>
               <h4 className="pt-4 text-3xl font-bold leading-[120%] text-[#140F33] max-lg:text-4xl max-md:text-2xl">
-                고정제 수업으로 만드는 영어 루틴
+                매 수업, 강사가 노트를 적어 드려요
               </h4>
               <p className="mt-8 text-lg leading-[140%] text-edge-gray max-lg:text-xl max-md:mt-6 max-md:text-base">
-                정해진 요일과 시간에 꾸준히 진행되는 고정제 수업은 바쁜 일상 속에서도
-                영어를 포기하지 않도록 강력한 동기부여가 됩니다.
+                새로 배운 표현과 고친 문장이 내 수업 노트에 계속 쌓여요.
+                수업이 끝나도 언제든 다시 보며 복습할 수 있어요.
               </p>
             </div>
 
+            {/* 수업 노트 예시 (대표 11/25: 포인트3 원어민 → 수업 노트, 레벨테스트 홍보 카드와 같은 그림) */}
             <div className="flex-center flex-1 max-md:mt-10">
-              <img
-                src={'/images/main/point01.png'}
-                alt="point 01"
-                width={580}
-                height={400}
-              />
+              <div aria-hidden="true" className="w-full max-w-[460px] rounded-2xl border border-[#E2E0EE] bg-white p-6 text-[17px] leading-[1.6] shadow-[0_10px_30px_-14px_rgba(20,15,51,0.35)] max-md:p-4 max-md:text-[15px]">
+                <div className="mb-3 flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#E2E0EE]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#E2E0EE]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#E2E0EE]" />
+                  <span className="ml-2 text-sm font-bold text-[#140F33]">Class Notes</span>
+                </div>
+                <div className="mb-2 text-sm text-[#6B6880]">Nov 25 · Free Talking</div>
+                <div className="mt-2 text-sm font-bold text-[#5b3df0]">New expressions</div>
+                <div className="border-l-2 border-[#E2E0EE] pl-3">I&apos;m down!<span className="ml-2 text-[0.85em] font-normal text-[#6B6880]">나도 콜!</span></div>
+                <div className="border-l-2 border-[#E2E0EE] pl-3">It&apos;s on me.<span className="ml-2 text-[0.85em] font-normal text-[#6B6880]">이건 내가 쏠게.</span></div>
+                <div className="mt-2 text-sm font-bold text-[#5b3df0]">Let&apos;s fix this</div>
+                <div className="border-l-2 border-[#E2E0EE] pl-3 text-[#D2414B] line-through">I&apos;m so boring.</div>
+                <div className="border-l-2 border-[#E2E0EE] pl-3 font-bold text-[#1F8A5B]">I&apos;m so bored.<span className="ml-2 text-[0.85em] font-normal text-[#6B6880]">나 너무 심심해</span></div>
+                <div className="border-l-2 border-[#E2E0EE] pl-3 text-[#D2414B] line-through">I went to there.</div>
+                <div className="border-l-2 border-[#E2E0EE] pl-3 font-bold text-[#1F8A5B]">I went there.<span className="ml-2 text-[0.85em] font-normal text-[#6B6880]">거기 갔어</span></div>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* 포인트 2 */}
+        {/* 포인트 2: 교재 */}
         <div className="px-4.5 pb-[140px] pt-[100px] max-md:py-15">
           <div className="mx-auto max-w-[1080px] flex-row-reverse justify-between gap-16 md:flex">
             <div className="flex-1">
@@ -607,7 +562,7 @@ export default async function Home() {
           </div>
         </div>
 
-        {/* 포인트 3 */}
+        {/* 포인트 3: 고정제 수업 */}
         <div className="bg-[#F3F6F8] px-4.5 pb-[140px] pt-[100px] max-md:py-15">
           <div className="mx-auto max-w-[1080px] justify-between gap-16 md:flex">
             <div className="flex-1">
@@ -615,18 +570,18 @@ export default async function Home() {
                 포인트3
               </span>
               <h4 className="pt-4 text-3xl font-bold leading-[120%] text-[#140F33] max-lg:text-4xl max-md:text-2xl">
-                전원 미국·캐나다·호주 원어민 강사진
+                고정제 수업으로 만드는 영어 루틴
               </h4>
               <p className="mt-8 text-lg leading-[140%] text-edge-gray max-lg:text-xl max-md:mt-6 max-md:text-base">
-                영어에는 다양한 억양이 있지만, 한국 학습자에게 가장 익숙한 북미·호주 발음을
-                사용하는 튜터만으로 구성되어 있어요.
+                정해진 요일과 시간에 꾸준히 진행되는 고정제 수업은 바쁜 일상 속에서도
+                영어를 포기하지 않도록 강력한 동기부여가 됩니다.
               </p>
             </div>
 
             <div className="flex-center flex-1 max-md:mt-10">
               <img
-                src={'/images/main/point03.png'}
-                alt="point 03"
+                src={'/images/main/point01.png'}
+                alt="point 01"
                 width={580}
                 height={400}
               />

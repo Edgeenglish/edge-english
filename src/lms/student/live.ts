@@ -1,13 +1,16 @@
+import { parseCreditHistory, type CreditPeriodHistory } from './credit-history';
 import type { KstSlot, RcPeriod } from './regular-change';
 // 수강생 화면 실제 데이터 (migration 2800). 읽기·쓰기 모두 DB 함수 — 본인 확인·검사·이력은 DB
 import { asClassType } from '../class-type';
-import { loadScreenPrefs, saveScreenPref, type PrefKey } from '../screen-prefs';
+import { loadScreenPrefs, saveScreenPref, type PrefKey, type ScreenPrefs } from '../screen-prefs';
 // 수강생 본인은 student_ 함수, 운영자(TOTP 완료)가 ?student= 로 열면 운영진 화면과 같은 admin_ 함수(이력에 운영자로 남음)
 
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { studentTtl } from '../ttl';
 import type { KstDate } from '../rules/dates';
 import type { CreditPeriod, LateReason, PaymentSummary, PointsEvent, StudentLesson, StudentRequest } from './home';
 import { processingEvents, type ProcessingEvent } from './processing-history';
+import { renewalActions } from './renewal-apply';
 
 const NOT_APPLIED = '수강생 화면이 이 DB에 아직 없어요 (migration 2800).';
 
@@ -54,6 +57,8 @@ export type LeaveRow = {
   itemId: string | null;
   offFrom: Date;
   offTo: Date;
+  /** 강사 임시 근무 지역 변경으로 생긴 대체 수업 (H26(218) 보충3) — 휴무 안내와 따로, [좋아요]만 */
+  ttl?: boolean;
 };
 
 export type StudentView = {
@@ -78,7 +83,7 @@ export type StudentView = {
   /** 강사가 정한 교재 이름 (QA C-04). 없거나 수업 방식에 교재가 없으면 null */
   textbook?: string | null;
   /** leavePostponed = 강사 장기휴무로 못 들은 수업의 보강 (DB 구분용, 수강생 화면 표시는 '보강'으로 같음) */
-  lessons: (StudentLesson & { meetUrl: string | null; leavePostponed: boolean; substitute: boolean; /** 휴무 처리 확정 전 (3300): 일정 조율 중 */ leaveOpen?: boolean; /** 강사 노쇼 (4000) */ tutorNoShow?: boolean; /** 수강생 노쇼 — 학생 화면 '결석' */ studentNoShow?: boolean })[];
+  lessons: (StudentLesson & { meetUrl: string | null; leavePostponed: boolean; substitute: boolean; /** 휴무 처리 확정 전 (3300): 일정 조율 중 */ leaveOpen?: boolean; /** 임시 근무 지역 대체 수업 (H26(218) 보충3): '🕒 대체강사 배정 중' */ ttlCover?: boolean; /** 강사 노쇼 (4000) */ tutorNoShow?: boolean; /** 수강생 노쇼 — 학생 화면 '결석' */ studentNoShow?: boolean })[];
   makeupRights: MakeupRight[];
   requests: StudentRequest[];
   /** 지각을 알린 수업 (migration 20261113120000). 옛 DB 면 빈 배열 */
@@ -87,9 +92,15 @@ export type StudentView = {
   tutorLateNotices?: { lessonId: string; minutes: number; reason: string | null }[];
   processingHistory?: ProcessingEvent[];
   processingHistoryError?: boolean;
+  /** 변경권 내역 (student_credit_history, 20261118100000). 함수 없는 옛 DB 면 undefined → 예전 변경권 화면 */
+  creditHistory?: CreditPeriodHistory[];
+  /** 시즌 무료 변경 (겨울 특별 변경권, H26(220), migration 20261125120000). 시즌·함수가 없으면 null */
+  season?: SeasonCredits | null;
   leave: LeaveRow[];
   /** 휴무 처리 중인데 수업 줄이 아직 없는 수업 → 일정에 '일정 조율 중' (3700) */
   leavePending?: { id: string; startsAt: Date; endsAt: Date }[];
+  /** 시간 협의 필요 회차 (기존 일정 기준, 수업 아님 — migration 20261122130000). 함수 없는 옛 DB 면 [] */
+  pendingTimes?: { seq: number; startsAt: Date; minutes: number }[];
   holidays: KstDate[];
   points: PointsEvent[];
   /** 지금 변경권 기간과 쓴·돌려받은 기록 */
@@ -107,7 +118,7 @@ type Raw = {
     lessons_total: number; credits_left: number; credits_granted: number; confirmed_on: KstDate | null; renewal_paid: boolean;
     next_regular_from: KstDate | null;
   };
-  lessons: { id: string; kind: string; starts_at: string; ends_at: string; state: string; tutor: string; meet_url: string | null; leave_postponed: boolean; substitute: boolean; leave_open?: boolean; class_status?: string | null; type?: string; lesson_final_end_date?: KstDate | null }[];
+  lessons: { id: string; kind: string; starts_at: string; ends_at: string; state: string; tutor: string; meet_url: string | null; leave_postponed: boolean; substitute: boolean; leave_open?: boolean; ttl_cover?: boolean; class_status?: string | null; type?: string; lesson_final_end_date?: KstDate | null }[];
   makeup_rights: { lesson_id: string | null; item_id: string | null; comp_id?: string | null; use_until?: KstDate | null; tutor?: string | null; tutor_choices?: MakeupTutor[]; original_at: string; time_known?: boolean; tutor_leave: boolean; carry_in?: boolean }[];
   leave_pending?: { id: string; starts_at: string; ends_at: string }[];
   makeup_requests: {
@@ -121,7 +132,7 @@ type Raw = {
     confirmed_state?: string | null;
     original_at?: string | null; original_time_known?: boolean; original_tutor?: string | null; tutor?: string | null; confirmed_at?: string | null;
   }[];
-  leave: { id: string; starts_at: string; choice: 'substitute' | 'wait'; stage: 'tutor_ok' | 'confirmed' | null; sub_tutor: string | null; sub_meet_url: string | null; lesson_id: string | null; item_id: string | null; off_from: string; off_to: string }[];
+  leave: { id: string; starts_at: string; choice: 'substitute' | 'wait'; stage: 'tutor_ok' | 'confirmed' | null; sub_tutor: string | null; sub_meet_url: string | null; lesson_id: string | null; item_id: string | null; off_from: string; off_to: string; off_kind?: string }[];
   holidays: KstDate[];
   credit_period: { start: KstDate; end: KstDate } | null;
   credit_periods?: { idx: number; start: KstDate; end: KstDate; granted: number; left: number }[];
@@ -194,6 +205,7 @@ export function parseStudentView(r: Raw): StudentView {
       leavePostponed: l.leave_postponed,
       substitute: l.substitute,
       leaveOpen: !!l.leave_open,
+      ttlCover: !!l.ttl_cover,
       tutorNoShow: l.class_status === 'Tutor no-show',
       studentNoShow: l.class_status === 'Student no-show',
     })),
@@ -245,7 +257,7 @@ export function parseStudentView(r: Raw): StudentView {
     }),
     leave: r.leave.map((x) => ({
       id: x.id, startsAt: new Date(x.starts_at), choice: x.choice, stage: x.stage, subTutor: x.sub_tutor, subMeetUrl: x.sub_meet_url,
-      lessonId: x.lesson_id, itemId: x.item_id, offFrom: new Date(x.off_from), offTo: new Date(x.off_to),
+      lessonId: x.lesson_id, itemId: x.item_id, offFrom: new Date(x.off_from), offTo: new Date(x.off_to), ttl: x.off_kind === 'temp_location',
     })),
     leavePending: (r.leave_pending ?? []).map((x) => ({ id: x.id, startsAt: new Date(x.starts_at), endsAt: new Date(x.ends_at) })),
     holidays: r.holidays,
@@ -270,17 +282,29 @@ export function withSuggestions(v: StudentView, rows: SuggestionRow[]): StudentV
   };
 }
 
+/** 시즌 무료 변경 남은 횟수 (student_season_credits) */
+export type SeasonCredits = { key: string; name: string; startsOn: KstDate; endsOn: KstDate; granted: number; used: number; left: number };
+function parseSeason(x: unknown): SeasonCredits | null {
+  if (!x || typeof x !== 'object') return null;
+  const r = x as { key: string; name: string; starts_on: KstDate; ends_on: KstDate; granted: number; used: number; left: number };
+  return { key: r.key, name: r.name, startsOn: r.starts_on, endsOn: r.ends_on, granted: r.granted, used: r.used, left: r.left };
+}
+
 /** studentId: 운영자가 고른 수강생 (수강생 본인은 비움) */
 export async function loadStudentView(sb: SupabaseClient, studentId: string | null): Promise<StudentView> {
-  const [screen, book, sug, history, late, tutorLate] = await Promise.all([
+  const [screen, book, sug, history, late, tutorLate, credits, pending, season] = await Promise.all([
     sb.rpc('student_screen', { p_student: studentId }), loadTextbook(sb, studentId), sb.rpc('student_makeup_suggestions', { p_student: studentId }),
     sb.rpc('student_processing_history', { p_student: studentId }), sb.rpc('student_late_notices', { p_student: studentId }),
-    sb.rpc('student_tutor_late_notices', { p_student: studentId })]);
+    sb.rpc('student_tutor_late_notices', { p_student: studentId }), sb.rpc('student_credit_history', { p_student: studentId }),
+    sb.rpc('student_pending_times', { p_student: studentId }), sb.rpc('student_season_credits', { p_student: studentId })]);
   const v = parseStudentView(check(screen));
   // 강사가 제안한 시간 (H26(134), 20261111160000). 함수 없는 옛 DB 면 예전 그대로
   return { ...(sug.error ? v : withSuggestions(v, (sug.data as SuggestionRow[]) ?? [])), textbook: book,
     processingHistory: history.error ? [] : processingEvents((history.data as ProcessingEvent[]) ?? []),
     processingHistoryError: !!history.error,
+    pendingTimes: pending.error ? [] : ((pending.data ?? []) as { seq: number; starts_at: string; minutes: number }[]).map((x) => ({ seq: x.seq, startsAt: new Date(x.starts_at), minutes: x.minutes })),
+    creditHistory: credits.error ? undefined : parseCreditHistory(credits.data),
+    season: season.error ? null : parseSeason(season.data),
     lateNotices: late.error ? [] : ((late.data ?? []) as { lesson_id: string; minutes: number; reason: LateReason | null }[]).map((x) => ({ lessonId: x.lesson_id, minutes: x.minutes, reason: x.reason })),
     tutorLateNotices: tutorLate.error ? [] : ((tutorLate.data ?? []) as { lesson_id: string; minutes: number; reason: string | null }[]).map((x) => ({ lessonId: x.lesson_id, minutes: x.minutes, reason: x.reason })) };
 }
@@ -295,7 +319,7 @@ export type MakeupOption = { startsAt: Date; afterEnd: boolean };
 /** '내 정보' 학습 정보(강사 작성)·홈 누적 학습 시간 (migration 20261111010000). 값이 없으면 null */
 /** 학생 홈 공지 (migration 20261111150000): 게시 중인 공지 + 이 학생이 열어 봤는지 */
 export type StudentNotice = { id: string; title: string; body: string; startsOn: KstDate; read: boolean };
-export type MyInfo = { level: string | null; goal: string | null; style: string | null; noteUrl: string | null; learnedMin: number };
+export type MyInfo = { level: string | null; goal: string | null; style: string | null; noteUrl: string | null; learnedMin: number; /** 대체 수업 노트(sub)·담당 강사 바뀌며 교체된 예전 노트(prev) (migration 20261125090000) */ subNotes: { kind: 'sub' | 'prev'; tutor: string | null; url: string }[] };
 export type RegularSlot = { weekday: number; timeKst: string; minutes: number; tutor: string };
 /** 보상수업이면 p_comp 를 붙임 (4100). 원래 수업 보강은 예전과 같은 인자 → 4100 전 DB에서도 그대로 */
 const compArg = (right: RightRef) => (right.compId ? { p_comp: right.compId } : {});
@@ -317,10 +341,12 @@ export type TimezoneState = { timezone: string; kept: string | null };
 export type RcOptions =
   | { state: 'ok'; today: KstDate; finalEnd: KstDate; duration: number; tutor: string; slots: KstSlot[]; free: KstSlot[]; periods: RcPeriod[] }
   | { state: 'none' | 'pending' | 'scheduled' | 'ending' };
-export type RcCandidate = KstSlot & { week: KstDate; first: KstDate };
+/** 학생이 고른 일정: 한국 요일들 + 한국 시각 하나 */
+export type RcPick = { days: number[]; time: string };
+export type RcCandidate = { days: number[]; time: string; week: KstDate; first: KstDate };
 export type RegularRequest = {
   id: string; status: 'pending' | 'confirmed' | 'rejected' | 'withdrawn'; createdAt: Date; oldSlots: KstSlot[];
-  items: { old: KstSlot; c1: RcCandidate; c2: RcCandidate | null }[]; reason: string | null; chosen: KstSlot[] | null; effectiveFrom: KstDate | null;
+  items: { c1: RcCandidate; c2: RcCandidate | null }[]; reason: string | null; chosen: KstSlot[] | null; effectiveFrom: KstDate | null;
 };
 export type TutorChangeRequest = { id: string; status: 'open' | 'done'; createdAt: Date; reasons: string[]; note: string | null };
 export type ChangeRequests = { regular: RegularRequest[]; tutor: TutorChangeRequest[] };
@@ -328,10 +354,14 @@ export type ChangeRequests = { regular: RegularRequest[]; tutor: TutorChangeRequ
 export function studentActions(sb: SupabaseClient, adminStudentId: string | null) {
   const admin = adminStudentId !== null;
   return {
+    /** 새 수업 시간 고르기 (H26(218), 강사 임시 근무 지역 변경) */
+    ttl: studentTtl(sb, adminStudentId),
     /** 화면 보기 설정: 학생이 저장한 값 읽기 · 저장은 학생 본인일 때만 (운영자 보기는 저장 안 함, 대표 11/13 A안) */
     prefs: () => loadScreenPrefs(sb, { student: adminStudentId }),
     savePref: admin ? null : (key: PrefKey, value: string) => saveScreenPref(sb, key, value),
     reload: () => loadStudentView(sb, adminStudentId),
+    /** 재등록 신청 (migration 20261121100000) */
+    renewal: renewalActions(sb, adminStudentId),
     /** 알림 설정 읽기(인자 없음)·바꾸기 — 수강생·운영자 같은 함수 */
     reminders: async (change?: { regular?: boolean; makeup?: boolean }): Promise<Reminders> => {
       const r = check(await sb.rpc('student_reminders', { p_student: adminStudentId, p_regular: change?.regular ?? null, p_makeup: change?.makeup ?? null })) as {
@@ -370,18 +400,25 @@ export function studentActions(sb: SupabaseClient, adminStudentId: string | null
     history: async (): Promise<PaymentSummary[]> => {
       const r = await sb.rpc('student_enrollment_history', { p_student: adminStudentId });
       if (r.error) return [];
-      return ((r.data ?? []) as { id: string; current: boolean; status: string; duration_min: number; weekly_count: number; weeks: number | null; legacy_label: string | null; start_date: KstDate; final_end_date: KstDate; method: string | null; confirmed_on: KstDate | null }[]).map((e) => ({
+      return ((r.data ?? []) as { id: string; current: boolean; status: string; duration_min: number; weekly_count: number; weeks: number | null; legacy_label: string | null; start_date: KstDate; final_end_date: KstDate; method: string | null; confirmed_on: KstDate | null; schedule_pending?: boolean }[]).map((e) => ({
         id: e.id, product: productLabel(e), periodStart: e.start_date, periodEnd: e.final_end_date,
         method: e.method === 'bank_transfer' ? 'bank_transfer' : e.method === 'card_link' ? 'card_imweb' : null,
         confirmedOn: e.confirmed_on, current: e.current, paid: paidStatus({ status: e.status, confirmed_on: e.confirmed_on }),
+        schedulePending: e.schedule_pending === true,
       }));
     },
     /** 함수 없는 옛 DB 면 null (화면에서 해당 칸 숨김) */
     myInfo: async (): Promise<MyInfo | null> => {
       const r = await sb.rpc('student_my_info', { p_student: adminStudentId });
       if (r.error || !r.data) return null;
-      const d = r.data as { level: string | null; goal: string | null; style: string | null; note_url: string | null; learned_min: number };
-      return { level: d.level, goal: d.goal, style: d.style, noteUrl: d.note_url, learnedMin: d.learned_min ?? 0 };
+      const d = r.data as { level: string | null; goal: string | null; style: string | null; note_url: string | null; learned_min: number; sub_notes?: { kind: 'sub' | 'prev'; tutor: string | null; url: string }[] };
+      return { level: d.level, goal: d.goal, style: d.style, noteUrl: d.note_url, learnedMin: d.learned_min ?? 0, subNotes: d.sub_notes ?? [] };
+    },
+    // 내 레벨테스트 결과 (홈페이지 /level-test, H26(219)) — 가장 최근 1건만 학생 홈 카드에
+    levelTest: async (): Promise<{ score: number; level: string; takenAt: string } | null> => {
+      const r = await sb.rpc('level_test_mine', { p_student: adminStudentId });
+      const x = Array.isArray(r.data) ? (r.data[0] as { score: number; level: string; taken_at: string } | undefined) : undefined;
+      return x ? { score: x.score, level: x.level, takenAt: x.taken_at } : null;
     },
     regularSlots: async (): Promise<RegularSlot[]> => {
       const r = await sb.rpc('student_regular_slots', { p_student: adminStudentId });
@@ -404,7 +441,7 @@ export function studentActions(sb: SupabaseClient, adminStudentId: string | null
       return { state: 'ok', today: d.today as KstDate, finalEnd: d.final_end as KstDate, duration: d.duration as number, tutor: d.tutor as string,
         slots: d.slots as KstSlot[], free: d.free as KstSlot[], periods: d.periods as RcPeriod[] };
     },
-    regularRequest: async (items: { old: KstSlot; c1: KstSlot; c2: KstSlot | null }[], reason: string, start: KstDate | null = null): Promise<void> => {
+    regularRequest: async (items: { c1: RcPick; c2: RcPick | null }[], reason: string, start: KstDate | null = null): Promise<void> => {
       check(await sb.rpc('student_regular_change_request', { p_student: adminStudentId, p_items: items, p_reason: reason || null, p_start: start }));
     },
     regularWithdraw: async (id: string): Promise<void> => {
@@ -434,7 +471,7 @@ export function studentActions(sb: SupabaseClient, adminStudentId: string | null
       check(await sb.rpc('student_no_time_request', { p_student: adminStudentId, p_lesson: lessonId }));
     },
     /** 수업 취소 (판정 시각 = 지금 = 서버 시각. A-01: 브라우저 시각을 보내면 시계가 빠른 기기에서 '요청 받은 시각이 지금보다 늦습니다' 로 거절됨). 결과는 DB 판정 */
-    cancel: async (lessonId: string): Promise<{ status: string; uses_credit: boolean; makeup_allowed: boolean }> => {
+    cancel: async (lessonId: string): Promise<{ status: string; uses_credit: boolean; makeup_allowed: boolean; season?: string | null }> => {
       const id = crypto.randomUUID();
       return admin
         ? check(await sb.rpc('admin_change_lesson', { p_request_id: id, p_lesson: lessonId, p_who: 'student', p_requested_at: null, p_dry_run: false }))
@@ -488,4 +525,22 @@ export function searchStudents(list: StudentAccount[], q: string): StudentAccoun
 export async function createStudentLogin(sb: SupabaseClient, studentId: string, email: string): Promise<{ created: boolean }> {
   const rows = check(await sb.rpc('admin_student_login', { p_student: studentId, p_email: email })) as { created: boolean }[];
   return { created: rows[0]?.created ?? false };
+}
+
+/** 홈 위·아래 칸 자료 (시간대 '변경'·누적 학습 시간·공지 등). 못 읽은 것은 비워 두고 화면이 따로 다시 읽음 */
+export type StudentExtras = {
+  reminders?: Reminders | null; tz?: TimezoneState | null; slots?: RegularSlot[]; info?: MyInfo | null;
+  notices?: StudentNotice[]; history?: PaymentSummary[]; noTime?: Map<string, string | null>; changeReqs?: ChangeRequests; prefs?: ScreenPrefs;
+};
+export type StudentBundle = { view: StudentView; extras: StudentExtras };
+
+/** 학생 홈을 한 번에 그릴 자료 전부 (11/17 대표: 띠·칸이 늦게 생기며 화면이 바뀌지 않게) */
+export async function loadStudentBundle(sb: SupabaseClient, studentId: string | null): Promise<StudentBundle> {
+  const a = studentActions(sb, studentId);
+  // 못 읽으면 한 번 더 (화면이 그려진 뒤 칸이 끼어들지 않게). 그래도 못 읽으면 비워 두고 화면이 따로 다시 읽음
+  const opt = <T,>(f: () => Promise<T>): Promise<T | undefined> => f().catch(() => f()).then((v) => v, () => undefined);
+  const [view, reminders, tz, slots, info, notices, history, noTime, changeReqs, prefs] = await Promise.all([
+    loadStudentView(sb, studentId), opt(a.reminders), opt(() => a.timezone()), opt(a.regularSlots), opt(a.myInfo),
+    opt(a.notices), opt(a.history), opt(a.noTimeRights), opt(a.changeRequests), opt(a.prefs)]);
+  return { view, extras: { reminders, tz, slots, info, notices, history, noTime, changeReqs, prefs } };
 }

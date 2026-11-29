@@ -7,19 +7,24 @@
 
 import { asClassType, typeKo, typeKoLong } from '@/lms/class-type';
 import { googleCalendarUrl, icsUrl, type CalendarEvent } from '@/lms/calendar/add';
-import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { TtlPickSheet, TtlReviewSheet, type TtlView } from '@/app/lms/TtlSheet';
+import { ttlStatus, type TtlItem } from '@/lms/ttl';
 import books from '@/data/books.json';
+import Link from 'next/link';
 import ProcessingHistory from './ProcessingHistory';
+import { creditEntry, type CreditItem, type CreditPeriodHistory } from '@/lms/student/credit-history';
 import { ChangeRequestRows, RegularChangeSheet, TutorChangeSheet } from './ChangeRequests';
-import type { ChangeRequests } from '@/lms/student/live';
+import type { ChangeRequests, StudentExtras } from '@/lms/student/live';
 import { homepageProfile } from '@/lms/admin/homepage-tutor';
+import { leaveButtonOk, leaveButtonWait, leaveRecommendLines, leaveSorryText } from '@/lms/student/leave-notice';
 import { koZoneCity, ZONE_ROWS, zoneName } from '@/lms/admin/places';
 import { MAKEUP_SLOTS_MAX } from '@/lms/admin/lesson-change';
 import { CONFIRMED } from '@/lms/rules/policy';
 import { diffDays, formatInZone, hoursBetween, instantToKstDate, type KstDate } from '@/lms/rules/dates';
 import { MEET_MISSING_KO, meetRoomUrl } from '@/lms/rules/meet';
 import type { PreviewExtras } from '@/lms/student/fake-data';
-import type { LeaveRow, MakeupOption, MakeupRight, MyInfo, RegularSlot, StudentNotice, Reminders, StudentActions, StudentView, TimezoneState } from '@/lms/student/live';
+import type { LeaveRow, MakeupOption, MakeupRight, MyInfo, RegularSlot, StudentNotice, Reminders, StudentActions, StudentView, TimezoneState, SeasonCredits } from '@/lms/student/live';
 import {
   cancelManySummary,
   cancelPreview,
@@ -52,6 +57,8 @@ import {
 } from '@/lms/student/home';
 import { tutorLateBand } from '@/lms/tutor/late';
 import { makeupTutorText, type RightRef } from '@/lms/student/live';
+import { KAKAO_CHANNEL, renewalStage, type RenewalInfo } from '@/lms/student/renewal-apply';
+import RenewalApply from './RenewalApply';
 
 type Tab = 'home' | 'schedule' | 'requests' | 'materials' | 'me';
 type Right = RightRef;
@@ -65,12 +72,17 @@ type Overlay =
   | { kind: 'consent' }
   | { kind: 'cancel'; lessonId: string | null }
   | { kind: 'leave' }
-  | { kind: 'profile'; name: string }
+  /** 강사 임시 근무 지역 변경 대체 수업 확인 (H26(218) 보충3) */
+  | { kind: 'ttl_cover' }
+  | { kind: 'profile'; name: string; back?: 'leave' | 'ttl_cover' }
   | { kind: 'makeup'; right: Right | null; canceled?: boolean }
   | { kind: 'credits' }
   | { kind: 'rights' }
   | { kind: 'regular' }
-  | { kind: 'tutor_change' };
+  | { kind: 'tutor_change' }
+  | { kind: 'late'; lessonId: string }
+  | { kind: 'renew' }
+  | { kind: 'ttl'; tutorId: string; review: boolean };
 
 const TABS: { key: Tab; label: string; icon: string }[] = [
   { key: 'home', label: '홈', icon: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
@@ -184,11 +196,6 @@ const endDay = (d: KstDate) => {
   const k = kst(new Date(`${d}T23:59:00+09:00`));
   return `${k.md}(${k.wd})`;
 };
-/** 재등록 마감 날짜만 '11월 17일' (11/11 대표 콤팩트 시안: 학생 화면엔 마감 시각을 쓰지 않음, 실제 마감 기준은 그대로) */
-const endDateKo = (d: KstDate) => {
-  const [m, day] = kst(new Date(`${d}T23:59:00+09:00`)).md.split('/');
-  return `${Number(m)}월 ${Number(day)}일`;
-};
 const won = (n: number) => `${n.toLocaleString('ko-KR')}원`;
 
 function Icon({ d, className = 'h-5 w-5' }: { d: string; className?: string }) {
@@ -274,6 +281,10 @@ function untilText(now: Date, at: Date): string {
 export default function StudentHome(props: {
   nowIso: string;
   initial: StudentView;
+  /** 미리 불러 둔 자료로 먼저 보여 준 뒤 새로 불러온 자료 (StudentLive) */
+  refreshed?: StudentView;
+  /** 홈 칸 자료를 미리 읽어 둔 것 — 처음부터 한 번에 그림 (StudentLive) */
+  preloaded?: StudentExtras;
   actions: StudentActions;
   /** 미리보기에만: 교재·결제 내역·동의 할 일 (실제 데이터 연결 전 항목) */
   extras?: PreviewExtras;
@@ -282,12 +293,17 @@ export default function StudentHome(props: {
   onLogout?: () => void;
   /** 톡 바로가기 ?makeup=수업(시트 보강·보상권)id → 그 '보강 날짜 고르기'를 바로 엶 (11/8 대표 시안) */
   openMakeup?: string;
+  /** 메일 바로가기 ?late=수업id → 그 수업 '늦게 참여해요' 창을 바로 엶 (대표 11/18) */
+  openLate?: string;
+  /** 재등록 메일 링크 /lms/student/renew → 재등록 신청 창을 바로 엶 (대표 11/21) */
+  openRenew?: boolean;
   /** 메일 바로가기 ?tab=me → '내 정보' 탭으로 바로 엶 (첫 학습 정보 등록 메일) */
   openTab?: string;
 }) {
   const { actions, extras, preview } = props;
   const now = useMemo(() => new Date(props.nowIso), [props.nowIso]);
   const [s, setView] = useState<StudentView>(props.initial);
+  useEffect(() => { if (props.refreshed) setView(props.refreshed); }, [props.refreshed]);
   const studentTz = s.timezone || props.initial.timezone || 'Asia/Seoul';
   // 운영자 보기에서만 한국 시간으로 바꿔 볼 수 있음 (H26(93)). 수강생 본인 화면은 항상 수강생 시간
   const isAdminView = !!props.adminBar;
@@ -305,6 +321,10 @@ export default function StudentHome(props: {
   const [consents, setConsents] = useState(extras?.pendingConsents ?? []);
   const [tab, setTab] = useState<Tab>(props.openTab === 'me' ? 'me' : 'home');
   const [overlay, setOverlay] = useState<Overlay>(null);
+  // 새 수업 시간 고르기 (H26(218)): 강사 임시 근무 지역 변경으로 옮길 수업. 모두 확정되면 DB 가 목록에서 뺌
+  const [ttlItems, setTtlItems] = useState<TtlItem[]>([]);
+  const refreshTtl = useCallback(() => { actions.ttl.items().then(setTtlItems, () => {}); }, [actions]);
+  useEffect(() => { refreshTtl(); }, [refreshTtl, s]);
   // 창이 열리면 history 에 한 칸 → 휴대폰 뒤로가기(제스처 포함)는 창만 닫고 수강생 화면에 머묾 (Work QA 11/7: 수업 변경 창에서 뒤로가기 → 화면 이탈)
   const overlayOpen = overlay !== null;
   const mounted = useRef(true);
@@ -323,11 +343,17 @@ export default function StudentHome(props: {
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // 정규 시간 변경 신청·강사 변경 상담 (H26(208))
-  const [changeReqs, setChangeReqs] = useState<ChangeRequests>({ regular: [], tutor: [] });
+  const [changeReqs, setChangeReqs] = useState<ChangeRequests>(props.preloaded?.changeReqs ?? { regular: [], tutor: [] });
   const reloadChangeReqs = () => actions.changeRequests().then(setChangeReqs).catch(() => {});
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { void reloadChangeReqs(); }, []);
-  const [reminders, setReminders] = useState<Reminders | null>(null);
+  const [reminders, setReminders] = useState<Reminders | null>(props.preloaded?.reminders ?? null);
+  // 화면 보기 설정(처리 내역 순서 등): 미리 읽은 값을 쓰고, 바꾸면 여기에도 기억 (탭을 다시 열어도 순서가 튀지 않게)
+  const [prefs, setPrefs] = useState(props.preloaded?.prefs);
+  const savePref = actions.savePref && ((key: Parameters<NonNullable<StudentActions['savePref']>>[0], value: string) => {
+    setPrefs((p) => (p ? { ...p, [key]: value } : p));
+    return actions.savePref!(key, value);
+  });
   /** 저장은 됐는데 화면을 다시 읽지 못함 (R-02) → 위에 안내 + [다시 읽기] */
   const [stale, setStale] = useState<string | null>(null);
   /** 여러 수업 취소가 중간에 멈춤 → 남은 수업만 다시 고른 상태로 창 유지 (R-02) */
@@ -338,14 +364,22 @@ export default function StudentHome(props: {
   const openRights = s.makeupRights.filter((m) => !m.requested);
   // 휴무 처리 중인 시트 휴가 수업(수업 줄 없음)도 남은 수업 — 보강 신청 목록에서만 빠짐 (3700, 대시보드와 같은 수)
   const makeupsOwed = s.makeupRights.length + (s.leavePending?.length ?? 0);
-  const leaveAsk = s.leave.filter((x) => x.choice === 'substitute' && x.stage === 'tutor_ok');
+  // 시간 협의 필요 회차도 남은 정규 수업 (수업 줄은 아직 없음, 기존 일정 기준)
+  const pendingCount = s.pendingTimes?.length ?? 0;
+  // 임시 근무 지역 대체 수업은 휴무 안내와 따로 (H26(218) 보충3: 휴무·사과 문구 없이 [좋아요]만)
+  const leaveRows = s.leave.filter((x) => !x.ttl);
+  const leaveAsk = leaveRows.filter((x) => x.choice === 'substitute' && x.stage === 'tutor_ok');
+  const ttlCoverAsk = s.leave.filter((x) => x.ttl && x.choice === 'substitute' && x.stage === 'tutor_ok');
+  // 원래 강사 이름 (확정 전이라 수업 줄의 강사 = 원래 강사)
+  const ttlCoverTutor = s.lessons.find((l) => l.id === ttlCoverAsk[0]?.lessonId)?.tutorName ?? '';
   const todos = studentTodos({ pendingConsents: consents });
   const next = nextLesson(lessons, now);
   // 남은 수업 = 지금 수강권만 (다음 수강권 수업은 '다음 수강권' 줄로, 대표 11/13)
-  const left = lessonsLeft(currentPassLessons(lessons, s.finalEndDate), now, makeupsOwed);
+  const left0 = lessonsLeft(currentPassLessons(lessons, s.finalEndDate), now, makeupsOwed);
+  const left = { ...left0, total: left0.total + pendingCount, regular: left0.regular + pendingCount };
   // 결제 확인 전·강사 배정 전(수업이 아직 없음)에는 '수업이 0회 남았어요' 재등록 안내를 띄우지 않음 (QA-05)
   const notStarted = !s.paid || (s.enrollmentStatus != null && s.enrollmentStatus !== 'active' && lessons.length === 0);
-  const prompt = notStarted ? null : renewalPrompt(lessons, renewal, now, makeupsOwed, studentTz);
+  const prompt = notStarted ? null : renewalPrompt(lessons, renewal, now, makeupsOwed + pendingCount, studentTz);
   const endDate = s.finalEndDate;
   // 바로가기 링크: 고를 수 있으면 날짜 고르기를 바로 열고, 아니면 수강생 홈 맨 위 한 줄로 이유 (신청 중·확정·기한 지남·열 수 없음)
   const [linkNote, setLinkNote] = useState<string | null>(null);
@@ -373,6 +407,27 @@ export default function StudentHome(props: {
         : '이 수업은 지금 보강을 신청할 수 없어요. 카카오톡으로 문의해 주세요.');
     else setLinkNote('열 수 없는 링크예요. 카카오톡으로 문의해 주세요.');
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // 메일 [강사님께 늦는다고 알리기] (대표 11/18): 지금 알릴 수 있으면 창을 바로 열고, 아니면 맨 위 한 줄로 이유. 보내기 막기는 DB(student_late_notice)가 그대로 함
+  const [lateAuto, setLateAuto] = useState<string | null>(null);
+  useEffect(() => {
+    const id = props.openLate;
+    if (!id) return;
+    try {
+      const u = new URL(window.location.href);
+      u.searchParams.delete('late');
+      window.history.replaceState(window.history.state, '', u.pathname + u.search);
+    } catch { /* 주소를 못 바꿔도 화면은 그대로 */ }
+    const l = s.lessons.find((x) => x.id === id);
+    const ended = l && now.getTime() >= l.startsAt.getTime() + l.minutes * 60_000;
+    if (!l) setLinkNote(LATE_LINK_NOTE.unknown);
+    else if (l.state === 'canceled') setLinkNote(LATE_LINK_NOTE.canceled);
+    else if (ended || l.state !== 'scheduled') setLinkNote(LATE_LINK_NOTE.ended);
+    else if ((s.lateNotices ?? []).some((n) => n.lessonId === id)) setLinkNote(LATE_LINK_NOTE.sent);
+    else if (l.leaveOpen || !lateNoticeOpen(l, now)) setLinkNote(LATE_LINK_NOTE.notYet);
+    else if (next?.id === id) setLateAuto(id);
+    // 앞 수업이 진행 중이라 '다음 수업'이 다른 수업이어도, 링크의 수업 창을 따로 엶 (Work QA 11/18)
+    else setOverlay({ kind: 'late', lessonId: id });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const points = pointsHistory(s.points);
   // 가상 화면은 extras(지난 Unit 포함), 실제 화면은 강사가 정한 교재 이름만 (QA C-04)
   const textbook: { title: string; lastUnit?: number | null } | null = extras?.textbook ?? (s.textbook ? { title: s.textbook, lastUnit: null } : null);
@@ -390,15 +445,16 @@ export default function StudentHome(props: {
   }, [actions]);
 
   // 시간대 자동 확인 (H26(119)): 기기 시간대가 프로필과 다르고, 그 기기 시간대에 [그대로]를 누른 적이 없으면 맨 위에서 물음. 운영자 보기에서는 안 물음
-  const [tzState, setTzState] = useState<TimezoneState | null>(null);
-  const [deviceTz, setDeviceTz] = useState<string | null>(null);
-  useEffect(() => {
-    actions.timezone().then(setTzState, () => setTzState(null));
+  const [tzState, setTzState] = useState<TimezoneState | null>(props.preloaded?.tz ?? null);
+  const [deviceTz] = useState<string | null>(() => {
     try {
       const d = Intl.DateTimeFormat().resolvedOptions().timeZone;
       // 'UTC'·'Etc/…' 는 기기 설정이 없는 경우라 묻지 않음
-      if (d && d.includes('/') && !d.startsWith('Etc/')) setDeviceTz(d);
-    } catch { /* 시간대를 못 읽는 브라우저 */ }
+      return d && d.includes('/') && !d.startsWith('Etc/') ? d : null;
+    } catch { return null; /* 시간대를 못 읽는 브라우저 */ }
+  });
+  useEffect(() => {
+    actions.timezone().then(setTzState, () => setTzState(null));
   }, [actions]);
   const askTz = !isAdminView && tzState && deviceTz && deviceTz !== studentTz && deviceTz !== tzState.kept ? deviceTz : null;
 
@@ -468,7 +524,7 @@ export default function StudentHome(props: {
   }
 
   // 수업 시간 (H26(95) ②): 매주 정규 요일·시각 — 수강생 거주지 시간으로 (운영자 보기에서 KST 전환 시 한국 시간)
-  const [slots, setSlots] = useState<RegularSlot[]>([]);
+  const [slots, setSlots] = useState<RegularSlot[]>(props.preloaded?.slots ?? []);
   useEffect(() => {
     let alive = true;
     actions.regularSlots().then((x) => { if (alive) setSlots(x); }, () => {});
@@ -476,8 +532,36 @@ export default function StudentHome(props: {
   }, [actions, s]);
   const slotText = regularSlotText(slots, now);
 
+  // 재등록 신청 (대표 11/21, migration 20261121100000): 신청 상태로 홈 카드를 바꾸고, 메일 링크면 창을 바로 엶
+  const [rInfo, setRInfo] = useState<RenewalInfo | null>(null);
+  useEffect(() => {
+    if (preview) return;
+    let alive = true;
+    actions.renewal.info().then((x) => { if (alive) setRInfo(x); }, () => {});
+    return () => { alive = false; };
+  }, [actions, s, preview]);
+  useEffect(() => {
+    if (preview || !rInfo) return;
+    const st = renewalStage(rInfo);
+    setRenewal(props.initial.renewalPaid || st === 'renewed' ? 'payment_confirmed' : st === 'submitted' ? 'requested' : 'not_requested');
+  }, [rInfo, preview, props.initial.renewalPaid]);
+  const renewOpened = useRef(false);
+  useEffect(() => {
+    if (!props.openRenew || renewOpened.current || !rInfo) return;
+    renewOpened.current = true;
+    setOverlay({ kind: 'renew' });
+  }, [props.openRenew, rInfo]);
+
   // 나의 학습 정보(강사 작성)·누적 학습 시간 (11/11 대표 시안, migration 20261111010000)
-  const [info, setInfo] = useState<MyInfo | null>(null);
+  const [info, setInfo] = useState<MyInfo | null>(props.preloaded?.info ?? null);
+  const [otherNotesOpen, setOtherNotesOpen] = useState(false);
+  // 내 레벨테스트 결과 (홈페이지 /level-test 에서 가입·로그인 뒤 저장한 것, H26(219)) — 있을 때만 카드
+  const [levelTest, setLevelTest] = useState<{ score: number; level: string; takenAt: string } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    actions.levelTest().then((x) => { if (alive) setLevelTest(x); }, () => {});
+    return () => { alive = false; };
+  }, [actions]);
   useEffect(() => {
     let alive = true;
     actions.myInfo().then((x) => { if (alive) setInfo(x); }, () => {});
@@ -485,7 +569,7 @@ export default function StudentHome(props: {
   }, [actions, s]);
 
   // 공지 (최신 2건 + 전체보기, 학생이 열면 확인함 — 11/11 대표) · 수강권 / 결제 내역
-  const [notices, setNotices] = useState<StudentNotice[]>([]);
+  const [notices, setNotices] = useState<StudentNotice[]>(props.preloaded?.notices ?? []);
   // 강사 '늦어요' 알림 (QA 11/14): 다음 수업 2시간 전~끝날 때까지 열어 둔 홈도 새로고침 없이 노란 띠가 나오게 30초마다(+ 화면으로 돌아올 때) 다시 읽음
   const [liveTutorLate, setLiveTutorLate] = useState<{ lessonId: string; minutes: number; reason: string | null }[] | null>(null);
   const watchStart = next?.startsAt.getTime() ?? null;
@@ -503,7 +587,7 @@ export default function StudentHome(props: {
     document.addEventListener('visibilitychange', onShow);
     return () => { alive = false; clearInterval(id); document.removeEventListener('visibilitychange', onShow); };
   }, [actions, watchStart, watchEnd]);
-  const [history, setHistory] = useState<PaymentSummary[] | null>(null);
+  const [history, setHistory] = useState<PaymentSummary[] | null>(props.preloaded?.history ?? null);
   useEffect(() => {
     let alive = true;
     actions.notices().then((x) => { if (alive) setNotices(x); }, () => {});
@@ -518,7 +602,7 @@ export default function StudentHome(props: {
   }
 
   // [맞는 시간이 없어요] 보일 보강권 (H26(92) ⑤): 수업 번호 → 누른 시각. 화면을 다시 읽을 때마다 같이
-  const [noTime, setNoTime] = useState<Map<string, string | null>>(new Map());
+  const [noTime, setNoTime] = useState<Map<string, string | null>>(() => props.preloaded?.noTime ?? new Map());
   useEffect(() => {
     let alive = true;
     actions.noTimeRights().then((m) => { if (alive) setNoTime(m); }, () => {});
@@ -588,6 +672,11 @@ export default function StudentHome(props: {
     }
   }
 
+  async function answerTtlCover() {
+    const v = await run(() => actions.answerLeave(ttlCoverAsk.map((x) => x.id), 'ok'), '확정했어요.');
+    if (v) setOverlay(null);
+  }
+
   async function answerLeave(answer: 'ok' | 'makeup') {
     const ids = leaveAsk.map((x) => x.id);
     const v = await run(() => actions.answerLeave(ids, answer), answer === 'ok' ? '확정했어요.' : '기존 강사님과 수업하기로 정했어요.');
@@ -611,9 +700,11 @@ export default function StudentHome(props: {
       noteUrl={info?.noteUrl ?? null}
       substitute={nextFull?.substitute ?? false}
       leaveOpen={!!nextFull?.leaveOpen}
+      ttlCover={!!nextFull?.ttlCover}
       lateSent={(s.lateNotices ?? []).some((n) => n.lessonId === next.id)}
       tutorLate={(liveTutorLate ?? s.tutorLateNotices ?? []).find((n) => n.lessonId === next.id) ?? null}
       onLate={async (minutes, reason) => { await run(() => actions.lateNotice(next.id, minutes, reason), '강사님께 알렸어요.'); }}
+      lateAutoOpen={lateAuto === next.id}
     />
   );
 
@@ -621,30 +712,29 @@ export default function StudentHome(props: {
     <section aria-label="재등록 안내" className="grid gap-2.5 rounded-[18px] border border-[#f0d27a] bg-[#fff4d6] p-4 lg:flex lg:items-center lg:gap-4">
       <div className="lg:flex-1">
         <h2 className="text-[15px] font-bold text-[#5c3b00]">수업이 {prompt.left}회 남았어요</h2>
-        {prompt.mode === 'request' ? (
-          <p className="mt-1 text-[13px] leading-relaxed text-[#5c3b00]">
-            {endDateKo(endDate)}까지 재등록 결제하면 남은 수업을 다음 등록으로 이월할 수 있어요.
-          </p>
-        ) : (
-          <p className="mt-1 text-[13px] leading-relaxed text-[#5c3b00]">
-            <b>재등록 신청 완료 · 결제 확인 중</b>이에요. 결제는 운영자가 직접 확인하고, 확인되면 이 안내가 사라져요. 마감은 {endDateKo(endDate)}예요.
-          </p>
-        )}
+        {/* 대표 11/21: 이월 안내는 남은 수업이 있을 때만, 입금 확인 전에는 확정된 것처럼 쓰지 않음 */}
+        <p className="mt-1 text-[13px] leading-relaxed text-[#5c3b00]">
+          {prompt.mode === 'request'
+            ? prompt.left > 0
+              ? '지금 재등록하시면 남은 수업은 다음 수강 기간으로 이월되고, 기존 강사님과 수업 일정도 그대로 유지할 수 있어요.'
+              : '지금 재등록하시면 기존 강사님과 수업 일정도 그대로 유지할 수 있어요.'
+            : '재등록 신청 완료 · 입금 확인 중이에요.'}
+        </p>
       </div>
-      {/* 재등록 신청 저장은 아직 DB에 없음 → 미리보기에서만 버튼 */}
-      {preview && prompt.mode === 'request' && (
+      {(preview || (rInfo && rInfo.state !== 'none')) && (
         <button
           type="button"
           onClick={() => {
-            setRenewal('requested');
-            say('재등록을 신청했어요.');
+            if (!preview) return setOverlay({ kind: 'renew' });
+            if (prompt.mode === 'request') { setRenewal('requested'); say('재등록을 신청했어요.'); }
           }}
-          className="min-h-[46px] rounded-[12px] bg-[#1b1442] px-5 text-[15px] font-bold text-white"
+          className={prompt.mode === 'request'
+            ? 'min-h-[46px] rounded-[12px] bg-[#1b1442] px-5 text-[15px] font-bold text-white'
+            : 'min-h-[46px] rounded-[12px] border-[1.5px] border-[#5b3df0] bg-white px-5 text-[14px] font-bold text-[#5b3df0]'}
         >
-          재등록 신청
+          {prompt.mode === 'request' ? '재등록 신청하기' : '신청 내역 보기'}
         </button>
       )}
-      {prompt.mode === 'awaiting_payment' && <span className="justify-self-start rounded-full bg-white px-3 py-1.5 text-[13px] font-semibold text-[#8a5300]">결제 확인 대기</span>}
     </section>
   );
 
@@ -691,12 +781,30 @@ export default function StudentHome(props: {
         </button>
         <div className="flex flex-1 flex-col gap-1.5 px-4 pb-3.5 pt-2.5">
           <p className="relative flex flex-wrap items-center gap-x-1 text-[12.5px] text-[#55526a]">
-            <span>남은 변경권 <b className="text-[19px] font-extrabold text-[#1d1b2b]">{s.creditsLeft}개</b> / 총 {s.creditsPerPeriod}개</span>
+            {/* 누르면 변경권 내역 (대표 11/18) */}
+            <button type="button" onClick={() => setOverlay({ kind: 'credits' })}
+              className="-mx-1.5 inline-flex min-h-[36px] items-center gap-1 rounded-[8px] px-1.5 text-left hover:bg-[#f7f5fd] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#5b3df0]">
+              <span>남은 변경권 <b className="text-[19px] font-extrabold text-[#1d1b2b]">{s.creditsLeft}개</b> / 총 {s.creditsPerPeriod}개</span>
+              <span className="text-[12px] font-semibold text-[#5b3df0]">내역 ›</span>
+            </button>
             <HelpTip text="변경권은 28일마다 새로 제공돼요." />
           </p>
+          {/* 겨울 특별 혜택 (H26(220) 보충 ⑧): 추가 안내 + 남은 횟수 */}
+          {/* 대표 11/25: 기존 변경권 줄과 같은 모양 + 아래 작은 글씨로 사용 기간 */}
+          {s.season && (
+            <p className="relative -mt-1 grid text-[12.5px] text-[#55526a]">
+              <span className="inline-flex min-h-[32px] flex-wrap items-center gap-x-1">
+                <span>❄️ {s.season.name}&nbsp;<b className="text-[19px] font-extrabold text-[#1d1b2b]">{s.season.left}개</b>&nbsp;/ 총 {s.season.granted}개</span>
+                {/* 대표 11/28: 12월이 돼야 쓸 수 있다고 오해 → 지금 바로 사용 가능 + (?) 설명 */}
+                <HelpTip text={`${monthDay(s.season.startsOn)}~${monthDay(s.season.endsOn)}에 있는 수업을 바꿀 때 쓰여요. 지금 미리 바꿔도 돼요. 일반 변경권보다 먼저 쓰여요.`} />
+              </span>
+              <span className="text-[11.5px] text-[#6b6880]">{monthDay(s.season.startsOn)}~{monthDay(s.season.endsOn)} 수업용 · 지금 바로 사용 가능</span>
+            </p>
+          )}
           <p className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-[11.5px] leading-[1.45] text-[#55526a]">
-            <b className="font-bold text-[#3d3a52]">6시간 전</b><span>변경권 1개 사용 · 보강 가능</span>
-            <b className="font-bold text-[#3d3a52]">6시간 이내</b><span>변경권 유지 · 보강 불가 (수업 1회 차감)</span>
+            {/* 대표 11/18 시안 확정 (https://claude.ai/artifact/5eFCzRLSaMq6tKBzSTGWNE) */}
+            <b className="font-bold text-[#3d3a52]">6시간 이상 남았을 때</b><span>변경권 1개 사용, 보강 가능</span>
+            <b className="font-bold text-[#3d3a52]">6시간 미만 남았을 때</b><span>보강 불가<span className="whitespace-nowrap">(수업 1회 차감)</span></span>
           </p>
         </div>
       </div>
@@ -726,15 +834,26 @@ export default function StudentHome(props: {
     return { title: '엣지영어 보강 수업', start: l.startsAt, end: new Date(l.startsAt.getTime() + l.minutes * 60000), details: meetOf(l.id) };
   };
   // 할 일: 수강생이 직접 해야 하는 것만 (휴무 안내 답 · 날짜 안 잡은 보강 POL-OP-22 · 수업 안내 동의)
+  const schedulePending = history?.some((p) => p.schedulePending) ?? false;
+  // 학생이 할 수 있는 것만: 강사가 보낸 시간 확인 · 아직 안 고른 회차 (운영진 확인 중만 남으면 빠짐, 정규 시간 변경 신청 중이면 빠짐)
+  const ttlTodo = ttlItems.filter((it) => { const st = ttlStatus(it); return st.kind === 'proposed' || (st.open > 0 && !it.rcPending); });
   const todoItems = (
     <>
+      {schedulePending && <TodoBar n={0} text="수업 요일·시간을 카카오톡으로 알려주세요" onClick={() => window.open('https://pf.kakao.com/_blxgib/friend', '_blank', 'noopener,noreferrer')} />}
       {leaveAsk.length > 0 && <TodoBar n={leaveAsk.length} text="담당 강사님 휴무 안내" onClick={() => setOverlay({ kind: 'leave' })} />}
+      {ttlCoverAsk.length > 0 && <TodoBar n={ttlCoverAsk.length} text="대체강사 수업을 확정해 주세요" sub={`${ttlCoverTutor} 강사님의 임시 근무 지역 변경`} onClick={() => setOverlay({ kind: 'ttl_cover' })} />}
       {openRights.length > 0 && <TodoBar n={openRights.length} text={openRights.some((m) => m.carryIn) ? '수업 날짜 고르기' : '보강 날짜 고르기'} onClick={() => setOverlay({ kind: 'makeup', right: openRights.length === 1 ? openRights[0] : null })} />}
       {choosing.length > 0 && <TodoBar n={choosing.length} text="보강 시간 고르기" onClick={() => (choosing.length === 1 ? setOverlay({ kind: 'request', id: choosing[0].id }) : setTab('requests'))} />}
       {todos.length > 0 && <TodoBar n={todos.length} text={todos.length === 1 ? todos[0].label : `${todos.length}가지 확인이 필요해요`} onClick={() => setOverlay({ kind: 'consent' })} />}
+      {ttlTodo.map((it) => {
+        const st = ttlStatus(it);
+        return st.kind === 'proposed'
+          ? <TodoBar key={it.tutorId + it.city} n={st.proposed} text="선생님이 신청한 수업 시간을 확인해 주세요" sub={`${it.tutor} 강사님의 임시 근무 지역 변경`} onClick={() => setOverlay({ kind: 'ttl', tutorId: it.tutorId, review: true })} />
+          : <TodoBar key={it.tutorId + it.city} n={st.open} text="수업 시간 변경이 필요해요" sub={`${it.tutor} 강사님의 임시 근무 지역 변경`} onClick={() => setOverlay({ kind: 'ttl', tutorId: it.tutorId, review: false })} />;
+      })}
     </>
   );
-  const todoCount = (leaveAsk.length > 0 ? 1 : 0) + (openRights.length > 0 ? 1 : 0) + (choosing.length > 0 ? 1 : 0) + (todos.length > 0 ? 1 : 0);
+  const todoCount = (schedulePending ? 1 : 0) + (leaveAsk.length > 0 ? 1 : 0) + (ttlCoverAsk.length > 0 ? 1 : 0) + (openRights.length > 0 ? 1 : 0) + (choosing.length > 0 ? 1 : 0) + (todos.length > 0 ? 1 : 0) + ttlTodo.length;
   // 할 일: 처리할 일이 있을 때만 (11/11 대표 최신 지시), 제목 옆 전체 숫자 없음
   const todoBars = todoCount > 0 && (
     <section aria-label="할 일" className="overflow-hidden rounded-[18px] border-2 border-[#f0a33a] bg-white">
@@ -747,7 +866,7 @@ export default function StudentHome(props: {
 
   const upcoming = lessons.filter((l) => l.state === 'scheduled' && l.startsAt.getTime() > now.getTime()).sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   const canceledAhead = lessons.filter((l) => l.state === 'canceled' && l.startsAt.getTime() > now.getTime()).sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
-  const leaveVisible = s.leave.length > 0;
+  const leaveVisible = leaveRows.length > 0;
   // 휴무 처리 확정 전 수업(일정 조율 중)은 입장 링크 없음 — 휴무 강사 링크로 들어가지 않게
   // 수업 링크는 회의실 주소(meet.google.com/xxx-xxxx-xxx)일 때만 (R-05) — 홈페이지 주소는 링크로 내보내지 않음
   const meetOf = (id: string) => { const x = s.lessons.find((l) => l.id === id); return x && !x.leaveOpen ? meetRoomUrl(x.meetUrl) : null; };
@@ -799,7 +918,8 @@ export default function StudentHome(props: {
             </section>
           )}
           {/* 시간대 띠는 모든 학생·운영자 보기에서 같은 자리·같은 모양 (11/11 대표: 학생마다 화면이 달라 보이지 않게) */}
-          <ZoneBar change={tzState ? { value: studentTz, options: tzOptions(studentTz, deviceTz), disabled: busy, onChange: (z) => saveTimezone({ set: z }) } : undefined} />
+          {/* '변경'은 시간대 기억값을 못 읽어도 항상 (배지 모양이 나중에 바뀌지 않게) — 바꾸기는 그대로 저장 함수가 처리 */}
+          <ZoneBar change={{ value: studentTz, options: tzOptions(studentTz, deviceTz), disabled: busy, onChange: (z) => saveTimezone({ set: z }) }} />
           {tab === 'home' && info && <LearnedBand minutes={info.learnedMin} />}
           {linkNote && (
             <p role="status" className="flex items-start justify-between gap-2 rounded-[12px] border border-[#d9d0ff] bg-[#f3f0ff] px-3.5 py-2.5 text-[14px] font-semibold leading-relaxed text-[#3a22b0]">
@@ -895,9 +1015,17 @@ export default function StudentHome(props: {
                 </details>
               );
             })()}
-            {[...upcoming.map((l) => ({ at: l.startsAt, l, p: null })), ...(s.leavePending ?? []).map((p) => ({ at: p.startsAt, l: null, p }))]
+            {[...upcoming.map((l) => ({ at: l.startsAt, l, p: null, q: null })), ...(s.leavePending ?? []).map((p) => ({ at: p.startsAt, l: null, p, q: null })),
+              ...(s.pendingTimes ?? []).map((q) => ({ at: q.startsAt, l: null, p: null, q }))]
               .sort((a, b) => a.at.getTime() - b.at.getTime())
-              .map(({ l, p }) => p ? (
+              .map(({ l, p, q }) => q ? (
+              // 시간 협의 필요 회차 (20261122100000): 수업 아님 — 입장·변경 버튼 없음, 날짜는 기존 일정 기준
+              <div key={`pending-${q.seq}`} className={`${card} p-4`}>
+                <p className="text-[15px] font-semibold">{whenText(q.startsAt)} <span className="text-[12.5px] font-normal text-[#6b6880]">(기존 일정 기준)</span></p>
+                <p className="text-[12.5px] text-[#6b6880]">{q.minutes}분</p>
+                <p className="mt-1 text-[13px] font-bold text-[#b3261e]">⚠️ 강사님 근무 시간 변경으로 시간 협의 중</p>
+              </div>
+            ) : p ? (
               // 휴무 처리 중인데 수업 줄이 아직 없는 수업 (3700, 대표 11/2: 휴무 안내에는 보이는데 일정에 없음)
               <div key={p.id} className={`${card} p-4`}>
                 <p className="text-[15px] font-semibold">{whenText(p.startsAt)}</p>
@@ -912,8 +1040,9 @@ export default function StudentHome(props: {
                     {l.minutes}분{s.lessons.find((x) => x.id === l.id)?.leaveOpen ? '' : ` · ${l.tutorName}`} · {s.lessons.find((x) => x.id === l.id)?.substitute
                       ? <span className="font-bold text-[#b3261e]">대체강사 수업</span> : typeKo(l.type, l.kind)}
                   </p>
-                  {s.lessons.find((x) => x.id === l.id)?.leaveOpen && (
-                    <p className="mt-1 text-[13px] font-bold text-[#b3261e]">⚠️ 강사님 휴무로 일정 조율 중</p>
+                  {s.lessons.find((x) => x.id === l.id)?.leaveOpen && (s.lessons.find((x) => x.id === l.id)?.ttlCover
+                    ? <p className="mt-1 text-[13px] font-bold text-[#1d1b2b]">🕒 대체강사 배정 중</p>
+                    : <p className="mt-1 text-[13px] font-bold text-[#b3261e]">⚠️ 강사님 휴무로 일정 조율 중</p>
                   )}
                   {/* 정규 시간이 아닌, 따로 잡은 수업(보강·무료 보상수업·이월)은 모두 캘린더 추가 (대표 11/13) */}
                   {(() => {
@@ -943,8 +1072,8 @@ export default function StudentHome(props: {
           <TabPage title="처리 내역">
             <ChangeRequestRows data={changeReqs} tz={VIEW_TZ} onOpenRegular={() => setOverlay({ kind: 'regular' })} />
             {/* 정규 시간 변경·강사 변경 상담 줄이 있으면 '아직 처리 내역이 없어요' 를 띄우지 않음 */}
-            {((s.processingHistory ?? []).length > 0 || s.processingHistoryError || (changeReqs.regular.length + changeReqs.tutor.length) === 0) && <ProcessingHistory events={s.processingHistory ?? []} error={s.processingHistoryError} timezone={VIEW_TZ}
-              loadPrefs={actions.prefs} savePref={actions.savePref} />}
+            {((s.processingHistory ?? []).length > 0 || s.processingHistoryError || (changeReqs.regular.length + changeReqs.tutor.length) === 0) && <ProcessingHistory events={s.processingHistory ?? []} credits={s.creditHistory ?? []} error={s.processingHistoryError} timezone={VIEW_TZ}
+              prefs={prefs} loadPrefs={actions.prefs} savePref={savePref} />}
           </TabPage>
         )}
 
@@ -972,9 +1101,9 @@ export default function StudentHome(props: {
                 </div>
               </section>
             )}
-            <a href="/books" className={`${card} flex min-h-[52px] items-center justify-between px-4 text-[15px] font-semibold`}>
+            <Link href="/books" className={`${card} flex min-h-[52px] items-center justify-between px-4 text-[15px] font-semibold`}>
               전체 교재 둘러보기 (홈페이지 교재 소개) <span className="text-[#8b88a0]">›</span>
-            </a>
+            </Link>
           </TabPage>
         )}
 
@@ -1023,15 +1152,49 @@ export default function StudentHome(props: {
                     <InfoBlock label="영어 레벨">{info.level ? <span className="text-[17px] font-extrabold">{info.level}</span> : <NotYet />}</InfoBlock>
                     <InfoBlock label="학습 목표">{info.goal ?? <NotYet />}</InfoBlock>
                     <InfoBlock label="수업 방식 · 교재">{info.style ?? <NotYet />}</InfoBlock>
-                    {!info.noteUrl && <InfoBlock label="수업 노트"><NotYet /></InfoBlock>}
-                    {info.noteUrl && (
+                    {!info.noteUrl && !info.subNotes.length && <InfoBlock label="수업 노트"><NotYet /></InfoBlock>}
+                    {(info.noteUrl || info.subNotes.length > 0) && (
                       <InfoBlock label="수업 노트">
-                        매 수업 내용이 이 노트에 계속 쌓여요.
-                        <a href={info.noteUrl} target="_blank" rel="noreferrer" className="mt-2.5 flex min-h-[46px] items-center justify-center rounded-[10px] bg-[#5b3df0] text-[14px] font-extrabold text-white">
-                          수업 노트 열기 ↗
-                        </a>
+                        {info.noteUrl && (
+                          <>
+                            매 수업 내용이 이 노트에 계속 쌓여요.
+                            <a href={info.noteUrl} target="_blank" rel="noreferrer" className="mt-2.5 flex min-h-[46px] items-center justify-center rounded-[10px] bg-[#5b3df0] text-[14px] font-extrabold text-white">
+                              수업 노트 열기 ↗
+                            </a>
+                          </>
+                        )}
+                        {info.subNotes.length > 0 && (
+                          <>
+                            <button type="button" onClick={() => setOtherNotesOpen((x) => !x)} aria-expanded={otherNotesOpen}
+                              className="mt-2.5 flex min-h-[46px] w-full items-center justify-center rounded-[10px] bg-[#5b3df0] text-[14px] font-extrabold text-white">
+                              이전·대체 수업 노트 열기 {otherNotesOpen ? '▴' : '▾'}
+                            </button>
+                            {otherNotesOpen && (
+                              <ul className="mt-2 overflow-hidden rounded-[10px] border border-[#e6e3ef]">
+                                {info.subNotes.map((n) => (
+                                  <li key={n.url} className="border-b border-[#e6e3ef] last:border-b-0">
+                                    <a href={n.url} target="_blank" rel="noreferrer" className="flex min-h-[44px] items-center justify-between px-3 text-[14px] font-bold text-[#5b3df0]">
+                                      <span>{n.tutor ? `${n.tutor}_${s.name}` : s.name}</span><span aria-hidden>↗</span>
+                                    </a>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </>
+                        )}
                       </InfoBlock>
                     )}
+                  </section>
+                )}
+                {levelTest && (
+                  <section className={`${card} grid p-4`}>
+                    <h2 className="mb-1 text-[15px] font-bold">내 레벨테스트 결과</h2>
+                    <InfoBlock label="레벨">
+                      <span className="text-[17px] font-extrabold">{levelTest.level}</span> <span className="text-[13px] text-[#69667c]">{levelTest.score} / 20 · {new Date(levelTest.takenAt).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', timeZone: studentTz })}</span>
+                      <a href={isAdminView ? `/level-test?student=${encodeURIComponent(s.studentId)}` : '/level-test'} className="mt-2.5 flex min-h-[46px] items-center justify-center rounded-[10px] bg-[#5b3df0] text-[14px] font-extrabold text-white">
+                        결과·틀린 문제 복습 보기
+                      </a>
+                    </InfoBlock>
                   </section>
                 )}
               </div>
@@ -1096,8 +1259,43 @@ export default function StudentHome(props: {
         ))}
       </nav>
 
-      {overlay && (
-        <Sheet onClose={() => setOverlay(null)} wide={overlay.kind === 'makeup'}>
+      {overlay?.kind === 'ttl' && (() => {
+        const it = ttlItems.find((x) => x.tutorId === overlay.tutorId);
+        if (!it) return null;
+        const v: TtlView = {
+          en: false, who: `${it.tutor} 선생님`, badge: `모든 날짜·시간은 ${zoneCity()} 기준`,
+          when: whenText,
+          date: (t) => { const k = kst(t); return `${k.md}(${k.wd})`; },
+          day: (t) => { const k = kst(t); return { key: '일월화수목금토'.indexOf(k.wd), name: k.wd }; },
+          slot: (t) => ({ main: kst(t).time }),
+        };
+        const done = () => { refreshTtl(); void actions.reload().then(setView, () => {}); };
+        return overlay.review
+          ? <TtlReviewSheet item={it} actions={actions.ttl} v={v} onClose={() => setOverlay(null)} onDone={done} onPick={() => setOverlay({ kind: 'ttl', tutorId: it.tutorId, review: false })} />
+          : <TtlPickSheet item={it} actions={actions.ttl} v={v} onClose={() => setOverlay(null)} onDone={done} />;
+      })()}
+      {overlay && overlay.kind !== 'ttl' && (
+        <Sheet onClose={() => setOverlay(null)} wide={overlay.kind === 'makeup' || overlay.kind === 'renew'}>
+          {overlay.kind === 'late' && (() => {
+            const l = s.lessons.find((x) => x.id === overlay.lessonId);
+            if (!l) return null;
+            return (
+              <NextLesson
+                lesson={l}
+                now={now}
+                meetUrl={l.leaveOpen ? null : meetRoomUrl(l.meetUrl)}
+                noteUrl={info?.noteUrl ?? null}
+                substitute={l.substitute}
+                leaveOpen={!!l.leaveOpen}
+                ttlCover={!!l.ttlCover}
+                lateSent={(s.lateNotices ?? []).some((n) => n.lessonId === l.id)}
+                tutorLate={(liveTutorLate ?? s.tutorLateNotices ?? []).find((n) => n.lessonId === l.id) ?? null}
+                onLate={async (minutes, reason) => { await run(() => actions.lateNotice(l.id, minutes, reason), '강사님께 알렸어요.'); }}
+                lateAutoOpen
+                noLabel
+              />
+            );
+          })()}
           {overlay.kind === 'request' && s.requests.find((r) => r.id === overlay.id) && <RequestDetail r={s.requests.find((r) => r.id === overlay.id)!} busy={busy} calendar={calendarOf(s.requests.find((r) => r.id === overlay.id)!)}
             onWithdraw={async (id) => { await run(() => actions.withdrawMakeup(id), '신청을 취소했어요.'); }}
             onPick={pickSuggestion} onDecline={async (id) => { await run(() => actions.declineSuggestion(id), '운영진에게 다른 일정을 요청했어요.'); }} />}
@@ -1105,12 +1303,19 @@ export default function StudentHome(props: {
           {overlay.kind === 'notices' && <NoticeList notices={notices} onOpen={openNotice} />}
           {overlay.kind === 'notice' && notices.find((n) => n.id === overlay.id) && <NoticeDetail n={notices.find((n) => n.id === overlay.id)!} />}
           {overlay.kind === 'points' && <Points history={points} />}
-          {overlay.kind === 'credits' && <Credits s={s} />}
+          {overlay.kind === 'credits' && <Credits s={s} onAll={() => { setOverlay(null); setTab('requests'); }} />}
           {overlay.kind === 'regular' && (
             <RegularChangeSheet tz={VIEW_TZ} load={actions.regularOptions} busy={busy}
               pending={changeReqs.regular.find((r) => r.status === 'pending') ?? null}
               onSubmit={async (items, reason, start) => { const v = await run(() => actions.regularRequest(items, reason, start), ''); await reloadChangeReqs(); return !!v; }}
               onWithdraw={async (id) => { const v = await run(() => actions.regularWithdraw(id), ''); await reloadChangeReqs(); return !!v; }} />
+          )}
+          {overlay.kind === 'renew' && rInfo && (
+            <RenewalApply info={rInfo} actions={actions.renewal} onChanged={setRInfo}
+              slotsText={slotText ? slotText.map((x) => x.short).join(', ') : null}
+              tutors={[...new Set(slots.map((x) => x.tutor))].join(' · ')}
+              dateText={(d) => { const k = kst(d); const [m, day] = k.md.split('/'); return `${m}월 ${day}일(${k.wd})`; }}
+              kstDayText={(d) => `${fmtDate(d as KstDate)}(${wdOf(d)})`} />
           )}
           {overlay.kind === 'tutor_change' && (
             <TutorChangeSheet busy={busy} open={changeReqs.tutor.find((t) => t.status === 'open') ?? null}
@@ -1160,6 +1365,7 @@ export default function StudentHome(props: {
               finalEndDate={s.finalEndDate}
               makeupUntil={s.finalEndDate}
               holidays={holidays}
+              season={s.season ?? null}
               regularLeft={regularLessonsLeft(lessons, now)}
               totalLeft={left.total}
               busy={busy}
@@ -1170,16 +1376,19 @@ export default function StudentHome(props: {
           )}
           {overlay.kind === 'leave' && (
             <LeaveSheet
-              rows={s.leave}
+              rows={leaveRows}
               rights={s.makeupRights}
               requests={s.requests}
               busy={busy}
-              onProfile={(name) => setOverlay({ kind: 'profile', name })}
+              onProfile={(name) => setOverlay({ kind: 'profile', name, back: 'leave' })}
               onAnswer={answerLeave}
               onMakeup={(right) => setOverlay({ kind: 'makeup', right })}
             />
           )}
-          {overlay.kind === 'profile' && <Profile name={overlay.name} onBack={() => setOverlay({ kind: 'leave' })} />}
+          {overlay.kind === 'ttl_cover' && (
+            <TtlCoverSheet rows={ttlCoverAsk} tutor={ttlCoverTutor} busy={busy} onProfile={(name) => setOverlay({ kind: 'profile', name, back: 'ttl_cover' })} onAnswer={answerTtlCover} />
+          )}
+          {overlay.kind === 'profile' && <Profile name={overlay.name} onBack={() => setOverlay({ kind: overlay.back ?? 'leave' })} />}
           {overlay.kind === 'makeup' &&
             (overlay.right ? (
               <MakeupPicker
@@ -1252,13 +1461,45 @@ function RightCard({ right, withTime, endDate, onPick }: { right: MakeupRight; w
   );
 }
 
-function TodoBar({ n, text, onClick }: { n: number; text: string; onClick: () => void }) {
+function TodoBar({ n, text, sub, onClick }: { n: number; text: string; /** 이유 한 줄 (작게) */ sub?: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="flex min-h-[54px] w-full items-center gap-3 px-4 py-3 text-left">
-      <span className="flex-1 text-[15px] font-semibold leading-snug">{text}</span>
+      <span className="flex-1 text-[15px] font-semibold leading-snug">{text}{sub && <span className="block text-[13px] font-normal text-[#55526a]">{sub}</span>}</span>
       {n > 0 && <span className="whitespace-nowrap text-[13px] text-[#8a5300]">수업 {n}건</span>}
       <span className="whitespace-nowrap rounded-[10px] bg-[#5b3df0] px-3 py-1.5 text-[13px] font-bold text-white">확인 ›</span>
     </button>
+  );
+}
+
+/** 강사 임시 근무 지역 변경 대체 수업 확인 (H26(218) 보충3·보충4, 대표 11/25): 학생이 이미 대체강사를 골랐으므로 [좋아요]만 + 운영진 문의, 위에 진행 경위 */
+function TtlCoverSheet({ rows, tutor, busy, onProfile, onAnswer }: { rows: LeaveRow[]; tutor: string; busy: boolean; onProfile: (name: string) => void; onAnswer: () => void }) {
+  return (
+    <div className="grid gap-3.5">
+      <div>
+        <h2 className="text-[18px] font-bold">대체강사 수업 확인</h2>
+        <p className="mt-1.5 text-[14px] leading-relaxed text-[#1d1b2b]">{tutor} 강사님의 임시 근무 지역 변경으로 기존 시간에 수업이 어려워졌어요.</p>
+        <p className="mt-1 text-[14px] leading-relaxed text-[#1d1b2b]">이전에 요청하신 대체강사 수업에 가능한 강사님을 배정했어요. 아래 일정을 확인하고 수업을 확정해 주세요.</p>
+      </div>
+      <section className={`${card} grid gap-1 p-4`}>
+        {rows.map((x) => (
+          <div key={x.id} className="flex items-center justify-between gap-2 border-b border-[#eeecf4] py-2.5 last:border-0">
+            <span>
+              <span className="block text-[15px] font-semibold">{whenText(x.startsAt)}</span>
+              <span className="block text-[13px] text-[#55526a]">{x.subTutor} 강사님</span>
+            </span>
+            <button type="button" onClick={() => onProfile(x.subTutor ?? '')} className="min-h-[40px] rounded-[10px] border border-[#d9d5e8] px-3 text-[13px] font-semibold">
+              프로필 보기
+            </button>
+          </div>
+        ))}
+        <div className="mt-2 grid gap-2">
+          <button type="button" disabled={busy || rows.length === 0} onClick={onAnswer} className="min-h-[52px] rounded-[14px] bg-[#5b3df0] text-[16px] font-bold text-white disabled:opacity-50">
+            {leaveButtonOk(rows.length)}
+          </button>
+          <a href={KAKAO_CHANNEL} target="_blank" rel="noopener noreferrer" className="py-1 text-center text-[13.5px] font-semibold text-[#4b2fd6] underline">운영진에게 문의하기</a>
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -1285,10 +1526,14 @@ function LeaveSheet(props: {
         <h2 className="text-[18px] font-bold">담당 강사님 휴무 안내</h2>
         {offText && <p className="mt-0.5 text-[13px] text-[#55526a]">휴무 {offText}</p>}
       </div>
-      {/* 확정·답변 필요·기존 강사 보강을 따로 (대표 11/2: 확정 2회·미정 1회인데 '3회 대체수업'으로 보임) */}
-      <p className="rounded-[14px] bg-[#efeaff] px-4 py-3 text-[15px] font-semibold leading-relaxed text-[#2b1c7a]">
-        {[fixed.length && `대체강사 확정 ${fixed.length}회`, ask.length && `답변 필요 ${ask.length}회`, waits.length && `기존 강사님과 보강 ${waits.length}회`].filter(Boolean).join(' · ')}
-      </p>
+      {/* 사과 문구 (대표 11/23): 휴무가 11~1월과 겹치면 연말연초 문구, 아니면 일반 — 날짜로 자동 */}
+      {off && <p className="text-[13.5px] leading-relaxed text-[#55526a]">{leaveSorryText(off.offFrom, off.offTo, VIEW_TZ)}</p>}
+      {/* 확정·기존 강사 보강을 따로 (대표 11/2: 확정 2회·미정 1회인데 '3회 대체수업'으로 보임). 답변 필요 줄은 뺌 (대표 11/23) */}
+      {(fixed.length > 0 || waits.length > 0) && (
+        <p className="rounded-[14px] bg-[#efeaff] px-4 py-3 text-[15px] font-semibold leading-relaxed text-[#2b1c7a]">
+          {[fixed.length && `대체강사 확정 ${fixed.length}회`, waits.length && `기존 강사님과 보강 ${waits.length}회`].filter(Boolean).join(' · ')}
+        </p>
+      )}
       {fixed.length > 0 && (() => {
         // R-23: 회의실 링크가 있는 수업만 '아래 링크', 없으면 카톡으로 보냄
         const withLink = fixed.filter((x) => meetRoomUrl(x.subMeetUrl)).length;
@@ -1299,7 +1544,17 @@ function LeaveSheet(props: {
       })()}
       {[{ title: '대체강사 수업 · 확정', list: fixed }, { title: '대체강사 수업 · 답변 필요', list: ask }].filter((x) => x.list.length > 0).map(({ title, list }) => (
         <section key={title} className={`${card} grid gap-1 p-4`}>
-          <h3 className="text-[15px] font-bold">{title}</h3>
+          {list === ask ? (() => {
+            // 답변이 필요한 카드: 제목 없이 추천 상자부터 (대표 11/23)
+            const rec = leaveRecommendLines(ask.map((x) => x.subTutor ?? ''));
+            return (
+              <div className="mb-1 grid gap-1.5 rounded-[12px] bg-[#f4f1ff] px-3 py-3 text-[14px] leading-relaxed">
+                <p className="text-[15px] font-bold">{rec.title}</p>
+                {rec.lines.map((t) => <p key={t}>{t}</p>)}
+                <p className="text-[12.5px] text-[#55526a]">{rec.small}</p>
+              </div>
+            );
+          })() : <h3 className="text-[15px] font-bold">{title}</h3>}
           {list.map((x) => (
             <div key={x.id} className="flex items-center justify-between gap-2 border-b border-[#eeecf4] py-2.5 last:border-0">
               <span>
@@ -1327,10 +1582,10 @@ function LeaveSheet(props: {
           {list === ask && (
             <div className="mt-2 grid gap-2">
               <button type="button" disabled={props.busy} onClick={() => props.onAnswer('ok')} className="min-h-[52px] rounded-[14px] bg-[#5b3df0] text-[16px] font-bold text-white disabled:opacity-50">
-                {ask.length > 1 ? `좋아요, ${ask.length}회 모두 이대로 할게요` : '좋아요, 이대로 할게요'}
+                {leaveButtonOk(ask.length)}
               </button>
               <button type="button" disabled={props.busy} onClick={() => props.onAnswer('makeup')} className="min-h-[50px] rounded-[14px] border border-[#5b3df0] text-[15px] font-bold text-[#4b2fd6] disabled:opacity-50">
-                {ask.length > 1 ? `${ask.length}회 모두 기존 강사님과 보강할게요` : '기존 강사님과 보강할게요'}
+                {leaveButtonWait(ask.length)}
               </button>
             </div>
           )}
@@ -1651,7 +1906,7 @@ export function AddToCalendar({ ev, google, file }: { ev: CalendarEvent; google:
   );
 }
 
-function NextLesson({ lesson, now, meetUrl, noteUrl, substitute, leaveOpen, lateSent, tutorLate, onLate }: { lesson: StudentLesson; now: Date; meetUrl: string | null; noteUrl: string | null; substitute: boolean; leaveOpen?: boolean; lateSent: boolean; tutorLate?: { minutes: number; reason: string | null } | null; onLate: (minutes: LateMinutes, reason: LateReason | null) => Promise<void> }) {
+function NextLesson({ lesson, now, meetUrl, noteUrl, substitute, leaveOpen, ttlCover, lateSent, tutorLate, onLate, lateAutoOpen, noLabel }: { lesson: StudentLesson; now: Date; meetUrl: string | null; noteUrl: string | null; substitute: boolean; leaveOpen?: boolean; /** 임시 근무 지역 대체 수업 배정 중 (H26(218) 보충3) */ ttlCover?: boolean; lateSent: boolean; tutorLate?: { minutes: number; reason: string | null } | null; onLate: (minutes: LateMinutes, reason: LateReason | null) => Promise<void>; lateAutoOpen?: boolean; /** 메일 링크로 따로 연 뒤 수업 창: '다음 수업' 이름표 없음 (대표 11/18) */ noLabel?: boolean }) {
   // 지각 알림 버튼은 수업 시작 2시간 전부터 끝나기 전까지 (페이지를 열어 둔 채로도 때가 되면 나타나게)
   const [clock, setClock] = useState(() => Date.now());
   useEffect(() => {
@@ -1667,13 +1922,13 @@ function NextLesson({ lesson, now, meetUrl, noteUrl, substitute, leaveOpen, late
   return (
     <section aria-label="다음 수업" className="grid gap-3.5 rounded-[20px] bg-[#1b1442] p-5 text-white lg:rounded-[22px] lg:p-6">
       <div className="flex items-center justify-between">
-        <span className="text-[13px] font-semibold text-[#c9c0ff]">다음 수업</span>
+        {noLabel ? <span /> : <span className="text-[13px] font-semibold text-[#c9c0ff]">다음 수업</span>}
         <span className="rounded-full bg-[#ffd66b] px-2.5 py-1 text-[12px] font-semibold text-[#1b1442]">{badge}</span>
       </div>
       {/* 대체강사 수업은 수업 링크가 다름 — 늘 쓰던 링크로 들어가는 일이 잦음 (대표 10/29) */}
       {/* 휴무 처리 확정 전: 휴무 강사와 정상 수업처럼 보이지 않게 (대표 10/30) */}
       {leaveOpen && (
-        <p className="rounded-[12px] bg-[#ffd66b] px-3.5 py-2.5 text-[15px] font-bold leading-snug text-[#1b1442]">⚠️ 강사님 휴무로 일정 조율 중</p>
+        <p className="rounded-[12px] bg-[#ffd66b] px-3.5 py-2.5 text-[15px] font-bold leading-snug text-[#1b1442]">{ttlCover ? '🕒 대체강사 배정 중' : '⚠️ 강사님 휴무로 일정 조율 중'}</p>
       )}
       {substitute && (
         <p className="rounded-[12px] bg-[#ffd66b] px-3.5 py-2.5 text-[15px] font-bold leading-snug text-[#1b1442]">
@@ -1704,14 +1959,27 @@ function NextLesson({ lesson, now, meetUrl, noteUrl, substitute, leaveOpen, late
           수업 노트 열기 ↗
         </a>
       )}
-      {lateOpen && <LateNotice sent={lateSent} onSend={onLate} />}
+      {lateOpen && <LateNotice sent={lateSent} onSend={onLate} autoOpen={lateAutoOpen} />}
     </section>
   );
 }
 
+// 메일 [강사님께 늦는다고 알리기] 링크를 지금 쓸 수 없을 때 맨 위 한 줄 (대표 11/18)
+const LATE_LINK_NOTE = {
+  unknown: '열 수 없는 링크예요. 카카오톡으로 문의해 주세요.',
+  canceled: '이 수업은 취소됐어요.',
+  ended: '이 수업은 이미 끝났어요.',
+  sent: '이미 강사님께 늦는다고 알렸어요.',
+  notYet: '수업 시작 2시간 전부터 알릴 수 있어요.',
+} as const;
+
 // 지각 알림 (대표 11/13): 지각 시간 + 이유(선택) → [강사님께 알리기]. 보낸 뒤에는 회색 '알렸어요 ✓'
-function LateNotice({ sent, onSend }: { sent: boolean; onSend: (minutes: LateMinutes, reason: LateReason | null) => Promise<void> }) {
-  const [open, setOpen] = useState(false);
+function LateNotice({ sent, onSend, autoOpen }: { sent: boolean; onSend: (minutes: LateMinutes, reason: LateReason | null) => Promise<void>; autoOpen?: boolean }) {
+  const [open, setOpen] = useState(!!autoOpen);
+  const box = useRef<HTMLDivElement>(null);
+  // 메일 링크로 열렸으면 휴대폰에서도 창이 바로 보이게
+  useEffect(() => { if (autoOpen) setOpen(true); }, [autoOpen]);
+  useEffect(() => { if (open && autoOpen) box.current?.scrollIntoView({ block: 'center' }); }, [open, autoOpen]);
   const [minutes, setMinutes] = useState<LateMinutes | null>(null);
   const [reason, setReason] = useState<LateReason | null>(null);
   const [busy, setBusy] = useState(false);
@@ -1719,7 +1987,7 @@ function LateNotice({ sent, onSend }: { sent: boolean; onSend: (minutes: LateMin
   if (!open) return <button type="button" onClick={() => setOpen(true)} className="min-h-[46px] rounded-[14px] border border-white/35 text-[15px] font-semibold text-white">늦게 참여해요</button>;
   const chip = (on: boolean) => `min-h-[44px] rounded-[12px] px-3.5 text-[14.5px] font-semibold ${on ? 'bg-[#ffd66b] text-[#1b1442]' : 'border border-white/35 text-white'}`;
   return (
-    <div className="grid gap-3.5 rounded-[16px] bg-white/10 p-4">
+    <div ref={box} className="grid gap-3.5 rounded-[16px] bg-white/10 p-4">
       <div className="flex items-center justify-between">
         <p className="text-[16px] font-bold text-white">늦게 참여하시나요?</p>
         <button type="button" onClick={() => setOpen(false)} className="min-h-[36px] px-1 text-[14px] font-semibold text-[#c9c0ff]">닫기</button>
@@ -1757,9 +2025,60 @@ function LateNotice({ sent, onSend }: { sent: boolean; onSend: (minutes: LateMin
   );
 }
 
-// 변경권: 지금 기간과 언제 썼는지 (대표 10/29)
-// 변경권: 지금 기간과 언제 썼는지 (대표 10/29)
-function Credits({ s }: { s: StudentView }) {
+// 변경권 내역 (대표 11/18): 지금 기간 요약 + 처리 시각 최신순 줄(처리 후 남은 수), 다른 기간은 눌러서 펼침.
+// 함수 없는 옛 DB(creditHistory 없음)면 예전 목록.
+function Credits({ s, onAll }: { s: StudentView; onAll: () => void }) {
+  const [more, setMore] = useState(false);
+  if (!s.creditHistory) return <CreditsOld s={s} />;
+  const periods = s.creditHistory;
+  const current = periods.find((p) => p.current) ?? null;
+  const others = periods.filter((p) => p !== current);
+  // 기간 날짜는 날짜만 (다른 화면 '이번 기간'과 같은 날짜)
+  const day = (d: string) => fmtDate(d as KstDate);
+  // 대표 11/18 2차: 처리 내역과 같은 항목명·순서, 흰 박스 없이 얇은 구분선, 본문 14px, 왼쪽 정렬
+  const row = (i: CreditItem) => {
+    const e = creditEntry(i);
+    return (
+      <li key={i.id} className="grid gap-0.5 border-b border-[#e6e3ef] py-3 text-[14px] leading-[1.5] text-[#55526a] last:border-0">
+        {e.lessonLabel && <span>{e.lessonLabel}: <b className="font-bold text-[#1d1b2b]">{e.lessonAt ? whenText(new Date(e.lessonAt)) : '날짜 미기록'}</b></span>}
+        <span>{e.timeLabel}: {whenText(new Date(e.timeAt))}</span>
+        {e.timing && <span>{e.timing}</span>}
+        {e.note && <span>{e.note}</span>}
+        {e.result !== null && <span>변경권: {e.result}{e.bold && <b className="font-bold text-[#1d1b2b]">{e.bold}</b>}</span>}
+      </li>
+    );
+  };
+  const list = (p: CreditPeriodHistory) => p.items.length === 0
+    ? <p className="py-3 text-[14px] text-[#6b6880]">이 기간에 변경권 기록이 없어요.</p>
+    : <ul className="border-t border-[#e6e3ef]">{p.items.map(row)}</ul>;
+  return (
+    <div className="grid gap-3 text-left">
+      <h2 className="text-[18px] font-bold">변경권 내역</h2>
+      {current ? (
+        <div className="grid gap-0.5 text-[14px] text-[#55526a]">
+          <p>남은 변경권 <b className="text-[20px] font-extrabold text-[#1d1b2b]">{current.left}개</b> / 총 {current.granted}개</p>
+          <p>변경권 적용 기간: {day(current.start)}~{day(current.end)}</p>
+        </div>
+      ) : <p className="text-[14px] text-[#6b6880]">지금 변경권 적용 기간이 없어요.</p>}
+      {/* 내역이 많으면 목록만 스크롤, 적으면 내용 높이 그대로 */}
+      <div className="grid max-h-[55dvh] gap-4 overflow-y-auto">
+        {current && list(current)}
+        {others.length > 0 && (more ? others.map((p) => (
+          <section key={p.start} className="grid gap-1">
+            <p className="text-[13px] font-semibold text-[#55526a]">변경권 적용 기간: {day(p.start)}~{day(p.end)} · 남은 {p.left}개 / 총 {p.granted}개</p>
+            {list(p)}
+          </section>
+        )) : (
+          <button type="button" onClick={() => setMore(true)} className="min-h-[44px] text-left text-[14px] font-semibold text-[#5b3df0]">다른 기간 보기 ›</button>
+        ))}
+      </div>
+      <button type="button" onClick={onAll} className="min-h-[44px] text-left text-[14px] font-semibold text-[#5b3df0]">처리 내역 전체 보기 ›</button>
+    </div>
+  );
+}
+
+// 예전 변경권 목록 (student_credit_history 없는 DB)
+function CreditsOld({ s }: { s: StudentView }) {
   const text = (c: StudentView['creditUses'][number]) =>
     c.reason === 'student_change'
       ? `${c.lessonAt ? `${whenText(c.lessonAt)} 수업 취소` : '수업 취소'}`
@@ -2200,9 +2519,13 @@ function Row({ k, v }: { k: string; v: string }) {
   );
 }
 
+/** 날짜 '2026-12-01' → '12/1' */
+const monthDay = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+
 /** 수업 하나를 취소하면 어떻게 되는지 한 줄 (목록 줄 아래 · 여러 수업 요약 공통) */
-const outcomeText = (d: { ok: boolean; consumesLesson?: boolean; timing?: string; usesCredit?: boolean }) =>
+const outcomeText = (d: { ok: boolean; consumesLesson?: boolean; timing?: string; usesCredit?: boolean; usesSeason?: boolean }) =>
   !d.ok ? '취소 불가' : d.consumesLesson ? (d.timing === 'late' ? '6시간 이내 · 1회 차감 · 보강 없음' : '변경권 없음 · 1회 차감 · 보강 없음')
+    : d.usesSeason ? '겨울 특별 변경권 1개 · 보강 가능'
     : d.usesCredit ? '변경권 1개 · 보강 가능' : '변경권 그대로 · 보강 가능';
 
 function CancelSheet(props: {
@@ -2221,6 +2544,8 @@ function CancelSheet(props: {
   /** 보강 기한 = 수강 종료일 */
   makeupUntil: KstDate;
   holidays: ReadonlySet<KstDate>;
+  /** 겨울 특별 변경권 (H26(220)) — 없으면 null */
+  season: SeasonCredits | null;
   regularLeft: number;
   totalLeft: number;
   busy: boolean;
@@ -2242,8 +2567,8 @@ function CancelSheet(props: {
   if (!lesson) {
     // 여러 수업 고르기: 시간순으로, 각 수업이 속한 기간의 변경권을 차례로 차감해 미리 계산 (DB 도 같은 순서·같은 기간 규칙, R-12)
     const picked = props.lessons.filter((l) => many.has(l.id));
-    const plan = planCancelMany(picked, { now: props.now, finalEndDate: props.finalEndDate, creditsLeft: props.creditsLeft, creditPeriods: periods, holidays: props.holidays });
-    const { uses, consumes, makeups } = plan;
+    const plan = planCancelMany(picked, { now: props.now, finalEndDate: props.finalEndDate, creditsLeft: props.creditsLeft, creditPeriods: periods, holidays: props.holidays, season: props.season });
+    const { uses, seasonUses, consumes, makeups } = plan;
     const bad = plan.items.filter((x) => !x.decision.ok);
     const toggleMany = (id: string) => setMany((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
     return (
@@ -2251,7 +2576,7 @@ function CancelSheet(props: {
         <h2 className="text-[18px] font-bold">{multi ? '취소할 수업을 모두 골라 주세요' : '취소할 수업을 골라 주세요'}</h2>
         {props.lessons.map((l) => {
           const on = many.has(l.id);
-          const alone = planCancelMany([l], { now: props.now, finalEndDate: props.finalEndDate, creditsLeft: props.creditsLeft, creditPeriods: periods, holidays: props.holidays }).items[0]?.decision;
+          const alone = planCancelMany([l], { now: props.now, finalEndDate: props.finalEndDate, creditsLeft: props.creditsLeft, creditPeriods: periods, holidays: props.holidays, season: props.season }).items[0]?.decision;
           const showCheck = multi && !!props.onConfirmMany && l.kind !== 'compensation';
           return (
             <div key={l.id} className={`${card} flex min-h-[56px] items-center gap-2 pl-3 pr-4 ${on ? 'border-[#5b3df0] bg-[#f6f3ff]' : ''}`}>
@@ -2278,7 +2603,7 @@ function CancelSheet(props: {
         {props.notice && <p className="rounded-[12px] border border-[#f3c2bb] bg-[#fff1ef] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[#7a1d12]">{props.notice}</p>}
         {picked.length > 0 && props.onConfirmMany && (
           <section className={`${card} sticky bottom-0 z-10 grid gap-2 p-3.5 shadow-[0_-6px_16px_rgba(27,20,66,0.12)]`}>
-            <p className="text-[15px] font-bold">선택한 수업 {picked.length}회 · 변경권 {uses}개 사용</p>
+            <p className="text-[15px] font-bold">선택한 수업 {picked.length}회{seasonUses ? ` · 겨울 특별 변경권 ${seasonUses}개` : ''} · 변경권 {uses}개 사용</p>
             {/* 기간별 잔여 (R-12): 수업이 속한 기간마다 차감 전 → 후 */}
             <p className="text-[12.5px] text-[#55526a]">
               {plan.periods.map((p) => `${p.start && p.end ? `${fmtDate(p.start)}~${fmtDate(p.end)} 기간 ` : ''}변경권 ${p.before}개 → ${p.after}개`).join(' · ')}
@@ -2311,7 +2636,7 @@ function CancelSheet(props: {
   }
 
   const creditsNow = creditsOf(lesson);   // 그 수업 날짜가 속한 기간의 변경권 (R-12)
-  const d = cancelPreview({ lesson, now: props.now, finalEndDate: props.finalEndDate, creditsLeft: creditsNow, holidays: props.holidays }, null);
+  const d = cancelPreview({ lesson, now: props.now, finalEndDate: props.finalEndDate, creditsLeft: creditsNow, holidays: props.holidays, season: props.season }, null);
   const title = `${whenText(lesson.startsAt)} 수업을 취소할까요?`;
 
   if (!d.ok) {
@@ -2331,6 +2656,7 @@ function CancelSheet(props: {
   const rows: [string, string][] = [
     ...(d.consumesLesson ? [['수업 횟수', '1회 차감'] as [string, string]] : []),
     ...(d.usesCredit ? [['변경권', `1개 사용 (${creditsNow}개 → ${creditsNow - 1}개)`] as [string, string]] : []),
+    ...(d.usesSeason && props.season ? [['겨울 특별 변경권', `1개 사용 (${props.season.left}개 → ${props.season.left - 1}개)`] as [string, string]] : []),
     // 한국 공휴일 수업 (H26(138)): 변경권 줄이 아예 안 보이던 것 → 차감 안 된다는 한 줄
     ...(d.status === 'Student canceled in advance (public holiday)' ? [['변경권', '차감 안 됨 (공휴일 취소)'] as [string, string]] : []),
     ['보강', d.makeupAllowed ? `~${endDay(lesson.finalEndDate ?? props.makeupUntil)}까지 가능` : '불가'],
@@ -2396,5 +2722,42 @@ function HelpTip({ text }: { text: string }) {
         </span>
       )}
     </span>
+  );
+}
+
+/** 학생 화면을 처음 열 때(메일 링크·새로고침) 자료를 받는 동안: 메뉴는 그대로, 칸 자리만 빈 틀로 (11/17 대표: 화면이 단계별로 조립돼 보이지 않게) */
+export function StudentHomeSkeleton() {
+  const bar = 'animate-pulse rounded-full bg-[#ebe8f3]';
+  const box = `${card} animate-pulse`;
+  return (
+    <div aria-busy="true" className="mx-auto max-w-[1200px] text-[#1d1b2b] lg:flex lg:gap-6 lg:px-6 lg:py-8">
+      <nav aria-label="메뉴" className="hidden w-[220px] shrink-0 flex-col gap-1 lg:flex">
+        {TABS.map((t) => (
+          <span key={t.key} className={`flex min-h-[46px] items-center gap-2.5 rounded-[12px] px-3 text-left text-[15px] ${t.key === 'home' ? 'bg-[#efeaff] font-bold text-[#3a22b0]' : ''}`}>
+            <Icon d={t.icon} />
+            {t.label}
+          </span>
+        ))}
+      </nav>
+      <div className="min-w-0 flex-1 pb-6 pt-3 lg:pb-0 lg:pt-0">
+        <div className="grid gap-2 px-4 pb-3 lg:px-0 lg:pb-4 lg:pt-1">
+          <span className={`${bar} h-[32px] w-[280px] max-w-full`} />
+          <span className={`${bar} h-[30px] w-[220px] max-w-full`} />
+        </div>
+        <div className="grid gap-3 px-4 lg:px-0">
+          <div className="h-[150px] animate-pulse rounded-[22px] bg-[#e4e0f0]" />
+          <div className={`${box} h-[130px]`} />
+          <div className={`${box} h-[170px]`} />
+        </div>
+      </div>
+      <nav aria-label="아래 메뉴" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-[#e6e3ef] bg-white pb-3 pt-1.5 lg:hidden">
+        {TABS.map((t) => (
+          <span key={t.key} className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 text-[11px] ${t.key === 'home' ? 'font-bold text-[#5b3df0]' : 'text-[#55526a]'}`}>
+            <Icon d={t.icon} />
+            {t.label}
+          </span>
+        ))}
+      </nav>
+    </div>
   );
 }

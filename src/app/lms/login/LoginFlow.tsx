@@ -6,7 +6,10 @@
 // 비밀번호 만들기·찾기: 이메일 → 메일 코드 + 새 비밀번호 (기존 학생·강사는 재가입 없이 지금 계정에 비밀번호만)
 // 카카오·네이버 첫 로그인이 회원과 연결 안 되면 '처음이에요 / 이미 회원이에요' — 이미 회원이면 기존 계정 로그인 뒤에만 연결
 
+import { claimTaken } from '@/lib/level-test/saved';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { ownViewCache, prefetchOwnView } from '@/lms/student/prefetch';
 import type { Provider } from '@supabase/supabase-js';
 import { supabaseBrowser } from '@/lms/auth/client';
 import { canDiscardSocialAccount, googleAllowed, googleCallbackVerified, inAppBrowser } from '@/lms/auth/google';
@@ -119,9 +122,19 @@ export default function LoginFlow() {
   const [problems, setProblems] = useState<SignupProblem[]>([]);
   const [emailTaken, setEmailTaken] = useState(false);
   const [badLogin, setBadLogin] = useState(false);
+  const [badTick, setBadTick] = useState(0); // 틀릴 때마다 버튼이 다시 흔들리게
   const [joined, setJoined] = useState(false);
   const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusyState] = useState(false);
+  // 학생 홈으로 넘어가는 중이면 [로그인] 버튼을 누른 모양 그대로 둠 (다시 눌리거나 화면이 바뀌지 않게, 11/17 대표)
+  const leaving = useRef(false);
+  const busyNow = useRef(false);
+  const setBusy = (v: boolean) => {
+    if (!v && leaving.current) return;
+    busyNow.current = v;
+    setBusyState(v);
+  };
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
@@ -137,6 +150,7 @@ export default function LoginFlow() {
   const [socialOnly, setSocialOnly] = useState(false);
   const [memberName, setMemberName] = useState(''); // 가입 때 받은 이름(이메일 가입 입력값·카카오·네이버 이름) — 빈 회원 화면 제목
   const [recent, setRecent] = useState<Recent | null>(null);
+  const [hasLevelTest, setHasLevelTest] = useState(false);
   const [pwUsed, setPwUsed] = useState(false);
   const [googleInApp, setGoogleInApp] = useState(false);
   const t = STRINGS[lang];
@@ -148,6 +162,7 @@ export default function LoginFlow() {
   useEffect(() => {
     setLang(readLang());
     setNext(new URLSearchParams(window.location.search).get('next'));
+    if (new URLSearchParams(window.location.search).get('signup') === '1') setStep('signup'); // 홈페이지 레벨테스트 [이메일로 가입]
     setLinkFor(readPendingLink());
     setRecent(readRecent());
     setPwUsed(readPwUsed());
@@ -288,6 +303,8 @@ export default function LoginFlow() {
     if (!pendingGoogle && needsSocialChoice({ role: myRole, providers, choseNew: user?.user_metadata?.edge_new_member === true })) {
       return setStep('social_choice');
     }
+    // 홈페이지 레벨테스트 결과가 이 브라우저에 있으면 이 계정에 붙임 (H26(219) ⑨). 새 간편 로그인 계정인지 고른 뒤에(버려질 계정에 붙지 않게)
+    const levelTestSaved = await claimTaken(sb).catch(() => false);
     const verified = factors?.totp ?? [];
     const after = afterEmailCode({ role: myRole, aal: aal?.currentLevel === 'aal2' ? 'aal2' : 'aal1', verifiedTotp: verified.length });
     // POL-AC-02~05: 기존 계정을 인증한 뒤 같은 auth UUID에만 추가. 수강 전 회원도 가능, 운영자는 MFA 이후.
@@ -333,8 +350,18 @@ export default function LoginFlow() {
         setStep('login');
         return setError(t.linkFail);
       }
+      const dest = nextAfterLogin(new URLSearchParams(window.location.search).get('next'), after.to, myRole);
+      if (myRole === 'student' && dest.startsWith('/lms/student')) {
+        // 학생: 학생 홈 자료를 다 받은 뒤 한 번에 넘김 ('이동하는 중'·'불러오는 중' 화면을 거치지 않음, 11/17 대표)
+        leaving.current = true;
+        if (!busyNow.current) setStep('moving'); // 로그인 버튼을 누른 게 아니면(이미 로그인된 채 열림 등) 빈 로그인 칸 대신
+        prefetchOwnView(sb, user.id);
+        await ownViewCache()?.pending?.catch(() => undefined);
+        router.push(dest);
+        return;
+      }
       setStep('moving');
-      window.location.assign(nextAfterLogin(new URLSearchParams(window.location.search).get('next'), after.to, myRole));
+      window.location.assign(dest);
     } else if (after.kind === 'totp_verify') {
       setFactorId(verified[0].id);
       setCode('');
@@ -345,23 +372,34 @@ export default function LoginFlow() {
       setEnroll({ factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
       setCode('');
       setStep('enroll');
+    } else if (levelTestSaved) {
+      setStep('moving');
+      window.location.assign('/level-test');
     } else {
+      // 레벨테스트로 가입한 회원(아직 수강생 아님): 저장한 결과가 있으면 결과 보기 버튼 (H26(219) ⑨)
+      const lt = await sb.rpc('level_test_mine').then((r) => Array.isArray(r.data) && r.data.length > 0, () => false);
+      setHasLevelTest(lt);
       setStep('member');
     }
   }
 
   // ── 로그인
+  function failLogin() {
+    setBadLogin(true);
+    setBadTick((n) => n + 1);
+  }
+
   async function passwordLogin() {
     if (!sb) return setError(t.network);
     setError(null);
     setBadLogin(false);
-    if (!looksLikeEmail(email) || !password) return setBadLogin(true);
+    if (!looksLikeEmail(email) || !password) return failLogin();
     setBusy(true);
     const { error: e } = await sb.auth.signInWithPassword({ email: email.trim(), password });
     if (e) {
       setBusy(false);
       if (e.status === 429) return setError(t.tooMany);
-      if (e.status && e.status >= 400 && e.status < 500) return setBadLogin(true);
+      if (e.status && e.status >= 400 && e.status < 500) return failLogin();
       return setError(t.network);
     }
     saveRecent('password');
@@ -439,7 +477,7 @@ export default function LoginFlow() {
     const { data, error: e } = await sb.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { name: name.trim(), terms_agreed_at: agreedAt } },
+      options: { data: { name: name.trim(), terms_agreed_at: agreedAt, lang } }, // 가입 메일 언어 (메일 템플릿이 .Data.lang 으로 영어/한국어 선택)
     });
     setBusy(false);
     if (e) {
@@ -823,8 +861,13 @@ export default function LoginFlow() {
             {/* 11/17 대표: 기존 회원은 비밀번호를 만든 적이 없음 → 처음 화면부터 비밀번호 만들기로 이끔.
                 이메일을 넣었으면 바로 인증번호+새 비밀번호 화면, 안 넣었으면 이메일 화면 */}
             <div className="grid gap-2 pt-1">
-              {(badLogin || !pwUsed) && <span className="text-center text-[13px] text-[#55526a]">{t.noPwHint}</span>}
-              <button type="button" disabled={busy} className="min-h-[48px] rounded-[14px] border-[1.5px] border-[#5b3df0] text-[15px] font-bold text-[#5b3df0] disabled:opacity-40" onClick={() => (looksLikeEmail(email) ? sendPwCode() : go('pw_email'))}>
+              {!badLogin && !pwUsed && (
+                <span className="whitespace-pre-line text-center text-[13px] text-[#55526a]">
+                  {t.noPwHint}
+                  {t.noPwArrow && <span className="lms-bob">{t.noPwArrow}</span>}
+                </span>
+              )}
+              <button key={badLogin ? badTick : 0} type="button" disabled={busy} className={`min-h-[48px] rounded-[14px] border-[1.5px] border-[#5b3df0] text-[15px] font-bold disabled:opacity-40 ${badLogin ? 'lms-shake bg-[#5b3df0] text-white' : 'text-[#5b3df0]'}`} onClick={() => (looksLikeEmail(email) ? sendPwCode() : go('pw_email'))}>
                 {t.pwLink}
               </button>
             </div>
@@ -1077,6 +1120,11 @@ export default function LoginFlow() {
             <a href={APPLY_URL} target="_blank" rel="noreferrer" className="mx-auto flex min-h-[48px] w-full max-w-[240px] items-center justify-center rounded-[12px] bg-[#FFD401] text-[15px] font-bold text-[#333]">
               {t.apply}
             </a>
+            {hasLevelTest && (
+              <a href="/level-test" className="mx-auto flex min-h-[48px] w-full max-w-[240px] items-center justify-center rounded-[12px] bg-[#5b3df0] text-[15px] font-bold text-white">
+                {t.myLevelTest}
+              </a>
+            )}
             {socialOnly && (
               <button type="button" disabled={busy} onClick={chooseExisting} className="mx-auto flex min-h-[48px] w-full max-w-[240px] items-center justify-center rounded-[12px] border-[1.5px] border-[#5b3df0] text-[15px] font-bold text-[#5b3df0] disabled:opacity-40">
                 {t.alreadyStudent}

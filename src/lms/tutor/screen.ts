@@ -30,6 +30,8 @@ export type TutorLesson = {
   studentId?: string;
   level: string | null;
   noteUrl: string | null;
+  /** 대체 수업 중 담당 강사 노트 (보기만, 마지막 대체 수업 끝나면 없음 — migration 20261125090000) */
+  mainNoteUrl?: string | null;
   covering: boolean;
   /** 수업 종류 (H26(138), DB class_type). 없으면 kind·covering 으로 */
   type?: ClassType;
@@ -49,6 +51,8 @@ export type TutorLesson = {
   beforeLms?: boolean;
   /** 이 강사 휴무로 처리 중인 수업 (미정 · 대체강사 확정 전, 수강생 화면 '일정 조율 중'과 같은 판정, migration 3500) */
   leaveOpen?: boolean;
+  /** 강사 임시 근무 지역 변경으로 대체강사에게 넘긴 수업 (H26(218) 보충3): 'Cover needed' / 'Cover confirmed' (휴무 아님) */
+  ttlCover?: boolean;
   /** 강사 노쇼 보상 수업 상태 (4000): available·used·expired·voided */
   compensation?: string | null;
   /** 보상 수업이면 강사 노쇼였던 원래 수업 시각 (4100) */
@@ -90,6 +94,8 @@ export type TutorScreen = {
   toRecord: string[];
   makeups: TutorMakeup[];
   covers: TutorCover[];
+  /** 시간 협의 필요 회차 (기존 일정 기준, 수업 아님 — migration 20261122130000) */
+  pendingTimes?: { student: string; studentId: string; seq: number; startsAt: Date; minutes: number }[];
 };
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- DB 함수가 돌려주는 JSON 을 화면 모양으로 바꾸는 곳 */
@@ -101,13 +107,14 @@ export function parseScreen(j: any, loadedAt: Date = new Date()): TutorScreen {
     locations: (j.locations ?? []).map(parsePeriod),
     lessons: (j.lessons ?? []).map((l: any) => ({
       id: l.id, startsAt: new Date(l.starts_at), endsAt: new Date(l.ends_at), kind: l.kind, state: l.state, classStatus: l.class_status ?? null,
-      student: l.student, studentId: l.student_id ?? undefined, level: l.level ?? null, noteUrl: l.note_url ?? null, covering: !!l.covering, makeupOf: at(l.makeup_of),
+      student: l.student, studentId: l.student_id ?? undefined, level: l.level ?? null, noteUrl: l.note_url ?? null, mainNoteUrl: l.main_note_url ?? null, covering: !!l.covering, makeupOf: at(l.makeup_of),
       type: asClassType(l.type, l.kind, !!l.covering), coveredByOther: !!l.covered_by_other,
       count: l.count ? { n: Number(l.count.n), total: Number(l.count.total) } : null,
       topics: l.topics ?? null, remarks: l.remarks ?? null, studentLate: !!l.student_late,
       late: { student: !!l.student_late, studentMin: l.student_late_min ?? null, tutor: !!l.tutor_late, tutorMin: l.tutor_late_min ?? null }, recordedAt: at(l.recorded_at), locked: !!l.locked,
       beforeLms: l.state === 'scheduled' && new Date(l.starts_at) <= loadedAt && !toRecord.has(l.id),
       leaveOpen: !!l.leave_open,
+      ttlCover: !!l.ttl_cover,
       compensation: l.compensation ?? null,
       compensationOf: at(l.compensation_of),
     })),
@@ -226,9 +233,9 @@ export const TUTOR_STATUS_TEXT: Record<ClassStatus, string> = {
   'Student no-show': 'Student no-show',
   // 취소 상태는 강사 시트 Status 이름 그대로 (H26(138))
   'Student canceled in advance': 'Student canceled in advance',
-  'Student canceled in advance (public holiday)': 'Student canceled in advance (public holiday)',
+  'Student canceled in advance (public holiday)': 'Student canceled in advance',
   'Student canceled late': 'Student canceled late',
-  'No change credits left': 'No change credits left',
+  'No change credits left': 'Student canceled in advance',
   'Tutor canceled in advance': 'Tutor canceled in advance',
   'Tutor canceled late': 'Tutor canceled late',
   'Tutor no-show': 'Tutor no-show',
@@ -257,14 +264,17 @@ export function statusText(l: TutorLesson, now: Date): string {
   if (p === 'upcoming') return 'Upcoming';
   if (p === 'to_record') return 'Not recorded';
   if (p === 'before_lms') return 'Before LMS';
-  if (p === 'on_leave') return TUTOR_STATUS_TEXT['Tutor long-term leave'];
-  if (p === 'covered') return COVERED_TEXT;
+  if (p === 'on_leave') return l.ttlCover ? COVER_NEEDED_TEXT : TUTOR_STATUS_TEXT['Tutor long-term leave'];
+  if (p === 'covered') return l.ttlCover ? COVER_CONFIRMED_TEXT : COVERED_TEXT;
   if (l.classStatus === 'Tutor no-show' && l.compensation && l.compensation !== 'voided') return 'Tutor no-show · +1 Compensation';
   return l.classStatus ? TUTOR_STATUS_TEXT[l.classStatus] : '';
 }
 
 /** 원래 강사 화면의 대체된 수업 (H26(138)) */
 export const COVERED_TEXT = 'Covered by another tutor';
+/** 임시 근무 지역 변경 대체 수업 (대표 11/25): 찾는 중 · 확정 */
+export const COVER_NEEDED_TEXT = 'Cover needed';
+export const COVER_CONFIRMED_TEXT = 'Cover confirmed';
 export const COVERED_NOTE = 'Another tutor is covering this class';
 export const COVERING_NOTE = "You're covering for another tutor";
 
