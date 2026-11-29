@@ -761,7 +761,8 @@ def main():
     else:
         fc.append("[a0]anull[aout]")
 
-    mp4 = os.path.join(out, f"{ep['id']}.mp4")
+    # 파일 이름: 주제명_편집본_가로x세로.mp4 (대표 11/29). name 이 없으면 예전처럼 id
+    mp4 = os.path.join(out, f"{ep['name']}_편집본_{W}x{H}.mp4" if ep.get("name") else f"{ep['id']}.mp4")
     # 고화질 출력 기본값 (대표 11/29): H.264 High, 평균 8Mbps VBR(2패스), 원본 프레임레이트, AAC 48kHz 320kbps
     oc = {"v_bitrate": "8M", "maxrate": "12M", "bufsize": "16M", "a_bitrate": "320k", "preset": "slow"}
     oc.update(ep.get("output", {}))

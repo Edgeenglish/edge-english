@@ -29,6 +29,10 @@ python3 build.py episodes/ep02-xxx.json --src source/ep02.mp4 --out output
 - 학습 화면 글씨 배율 `outro.text_scale` (EP03 = 1.35)
 - 영어 문장 줄바꿈: 한 줄·두 줄로 고정하지 않고 길이와 의미 단위로 정한다(`en_lines`). a·the 같은 관사는 뒤 명사와 같은 줄에 둔다 (예: "This isn't" / "the room I booked.")
 
+## 🏷 파일 이름 규칙 (대표 11/29)
+- `주제명_편집본_1080x1920.mp4` / `주제명_원본_1080x1920.mp4` — 에피소드 번호(ep04 등)는 넣지 않는다. 주제명은 짧게(예: ShutUp, Nothing)
+- 편집 설정 JSON 에 `"name": "ShutUp"` 을 넣으면 편집본 이름이 자동으로 이렇게 나온다
+
 ## 📁 원본 업로드 (대표 11/29 '앞으로도 항상')
 - 매 편 '원본' = 1080p 고화질, 학습 화면 없음, 자막·제목·홍보 문구 없음(속마음 등 넣은 음성은 포함)
 - 만들 때마다 구글 드라이브 '원본' 폴더(id 1bGq_jO6pNvjAMiYikc-7OiuWWz3hWpfi)에 올린다
