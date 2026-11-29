@@ -177,6 +177,8 @@ export function fakeStore(now: Date): { view: StudentView; extras: PreviewExtras
   let reminders = { regular: false, makeup: true, hasEmail: true };
   let tz = { timezone: 'Asia/Seoul', kept: null as string | null };
   let noTimeAt: string | null = null;
+  // 미리보기: 첫 수업 전 자기소개 아직 (20261129120000)
+  let intro: import('./live').StudentIntro = { needed: true, submittedAt: null, ko: {}, correctionStyle: null, classStyle: null };
   const notices = [
     { id: 'n1', title: '크리스마스 시즌 수업 안내', body: '연말 수업 일정과 휴무 안내를 확인해 주세요.', startsOn: '2026-11-10' as KstDate, read: false },
     { id: 'n2', title: '11월 휴무 일정 안내', body: '11월 휴무 일정을 확인해 주세요.', startsOn: '2026-11-03' as KstDate, read: true },
@@ -206,6 +208,11 @@ export function fakeStore(now: Date): { view: StudentView; extras: PreviewExtras
     history: async () => s.payments.map((p) => ({ ...p, paid: !!p.confirmedOn })),
     myInfo: async () => ({ level: 'Intermediate', goal: 'Speak more confidently at work and improve fluency.', style: '교재 중심 · Speak Now 2', noteUrl: 'https://docs.google.com/document/d/example-preview-doc', learnedMin: 2540, subNotes: [] }),
     levelTest: async () => null,
+    intro: async () => intro,
+    saveIntro: async (v: import('./live').IntroInput) => {
+      const ko = Object.fromEntries(Object.entries(v).filter(([k, x]) => !['correction_style', 'class_style'].includes(k) && x?.trim()).map(([k, x]) => [k, x!.trim()]));
+      intro = { needed: false, submittedAt: new Date().toISOString(), ko, correctionStyle: v.correction_style, classStyle: v.class_style };
+    },
     regularSlots: async () => [{ weekday: 1, timeKst: '20:00', minutes: 50, tutor: '가상강사 Alex' }, { weekday: 4, timeKst: '20:00', minutes: 50, tutor: '가상강사 Alex' }],
     noTimeRights: async () => {
       const m = view.makeupRights.find((x) => x.lessonId && !x.compId && !x.tutorLeave && !x.tutorNoShow);

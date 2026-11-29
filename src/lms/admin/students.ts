@@ -175,6 +175,8 @@ export type StudentDetailData = {
   enrollments: EnrollmentShort[]; changes: RegularChangeRec[]; edits: ProfileEdit[]; recent: RecentLesson[]; loginEmail: string | null;
   /** 강사 이름 → 그 시각의 강사 시간대 (해외 이동 기간이 있는 강사만, H26(176)) */
   tutorZoneByName?: Record<string, (t: Date) => string>;
+  /** 학생이 직접 쓴 자기소개 (20261129120000): 아직 안 씀 · 번역 전 · 한국어 원문 */
+  intro?: { needed: boolean; untranslated: boolean; ko: Record<string, string> };
 };
 
 const at = (v: any): Date | null => (v ? new Date(v) : null);
