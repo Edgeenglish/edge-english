@@ -163,7 +163,10 @@ export async function loadStudentProfile(sb: SupabaseClient, studentId: string, 
   if (tutorId && r.error?.code === 'PGRST202') r = await sb.rpc('tutor_student_profile', { p_student: studentId });
   if (r.error?.code === 'PGRST202' || r.error?.code === '42883') throw new Error('Student profiles are not ready on this database yet (migration 4300).');
   if (r.error?.code === '42501') throw new Error(r.error.message || 'This student is not assigned to you.');
-  return parseTutorProfile(check(r));
+  const prof = parseTutorProfile(check(r));
+  // 학생 자기소개 번역 대기 (20261129120000). 함수 없는 옛 DB 면 그대로
+  const st = await sb.rpc('student_intro_status', { p_student: studentId });
+  return st.error ? prof : { ...prof, introPending: (st.data as { untranslated?: boolean } | null)?.untranslated === true };
 }
 /** 정규 담당 강사만: 레벨·자기소개·선호 (대체강사는 DB 가 거절) */
 export async function updateStudentProfile(sb: SupabaseClient, studentId: string, fields: Record<string, string | null>): Promise<void> {

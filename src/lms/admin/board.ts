@@ -252,7 +252,18 @@ export type TutorChangeRequestTask = {
   createdAt: Date;
 };
 
-export type TaskSource = RegularChangeRequestTask | TutorChangeRequestTask | MatchingTask | RenewalTask | LongLeaveTask | NoShowTask | EndingSoonTask | MakeupUnrequestedTask | AutoFailureTask | ImportCheckTask | LessonChangeTask | TutorLeaveTask | ClassRecordMissingTask | ExtensionReviewTask | TimeOffRequestTask;
+/** 학생 자기소개 (20261129120000): 번역할 자기소개 · 첫 수업 24시간 안인데 아직 안 씀 */
+export type StudentIntroTask = {
+  kind: 'student_intro';
+  id: string; // 학생 번호 + 종류
+  mode: 'translate' | 'missing';
+  studentCode: string;
+  studentName: string;
+  firstAt: Date | null;
+  createdAt: Date;
+};
+
+export type TaskSource = StudentIntroTask | RegularChangeRequestTask | TutorChangeRequestTask | MatchingTask | RenewalTask | LongLeaveTask | NoShowTask | EndingSoonTask | MakeupUnrequestedTask | AutoFailureTask | ImportCheckTask | LessonChangeTask | TutorLeaveTask | ClassRecordMissingTask | ExtensionReviewTask | TimeOffRequestTask;
 
 /** 요약 카드 5개 = 처리할 일을 나누는 칸. 한 업무는 정확히 한 칸에만 들어감 (중복 없음) */
 export type Category = 'matching' | 'tutor_ack' | 'time_off' | 'ending' | 'issue';
@@ -269,6 +280,7 @@ export const CATEGORY_LABEL: Record<Category, string> = {
 export function categoryOf(kind: TaskSource['kind']): Category {
   switch (kind) {
     case 'new_student_matching':
+    case 'student_intro':
       return 'matching';
     case 'renewal_tutor_notice':
       return 'tutor_ack';
@@ -410,6 +422,8 @@ type ItemBase = Omit<BoardItem, 'category' | 'error' | 'studentCode' | 'searchTe
 /** 요약 칸 한 줄: 그 칸에서 가장 급한 일의 실제 정보 */
 function briefOf(t: TaskSource, now: Date): string {
   switch (t.kind) {
+    case 'student_intro':
+      return t.mode === 'translate' ? `${t.studentName} 자기소개 번역` : `${t.studentName} 자기소개 아직`;
     case 'new_student_matching':
       if (t.plan?.state === 'proposed' && t.plan.proposalSentAt) return `강사 문의 후 ${waitText(t.plan.proposalSentAt, now)}`;
       if (t.plan) { const first = firstLessonAt(t.plan); return first ? `첫 수업 ${kstDay(first)}` : '안내 전'; }
@@ -448,6 +462,18 @@ function briefOf(t: TaskSource, now: Date): string {
 
 function toItem(t: TaskSource, now: Date): ItemBase {
   switch (t.kind) {
+    case 'student_intro':
+      return {
+        id: t.id,
+        kind: t.kind,
+        severity: t.mode === 'missing' ? 'due_soon' : 'open',
+        tag: t.mode === 'translate' ? '자기소개 번역' : '자기소개 아직',
+        title: t.studentName,
+        detail: t.firstAt ? `첫 수업 ${kstLabel(t.firstAt)} 한국 시간` : '',
+        due: null,
+        steps: [],
+        actions: [{ key: 'open_student', label: t.mode === 'translate' ? '번역' : '학생 상세', primary: true, href: `/lms/admin/students/${encodeURIComponent(t.studentCode)}` }],
+      };
     case 'new_student_matching': {
       if (t.plan) return planItem(t, t.plan, now);
       // 할 일 목록(○ 강사 배정 · ○ 수강생 안내)은 버튼과 같은 말이라 안 보임 — 지금 할 일은 버튼 하나로 (2026-10-28 대표)

@@ -20,6 +20,7 @@ const btnSmall = 'min-h-[36px] rounded-[8px] border border-[#e6e3ef] bg-white px
 const input = 'w-full rounded-[10px] border border-[#d9d5e6] bg-white px-3 py-2.5 text-[16px] text-[#1d1b2b]';
 const label = 'mb-1 block text-[13px] font-semibold text-[#55526a]';
 const NA = <i className="text-[#b9b6c8]">No answer yet</i>;
+const BT = <i className="text-[#b9b6c8]">Being translated</i>;
 const NP = <i className="text-[#b9b6c8]">Not provided</i>;
 
 function Row({ k, v }: { k: string; v: ReactNode }) {
@@ -119,11 +120,11 @@ export default function StudentProfile({ studentId, actions, onClose, now, backL
           </Section>
 
           <Section title="ABOUT & PREFERENCES · STUDENT'S ANSWERS" action={regular ? <button type="button" className={btnSmall} onClick={() => setEditing(true)}>Edit</button> : undefined}>
-            <Row k="Job" v={s.job ?? NA} />
-            <Row k="Hobbies" v={s.hobbies ?? NA} />
-            <Row k="Interests" v={s.interests ?? NA} />
-            <Row k={t('Wants to improve', '개선 목표')} v={s.improve ? <>{s.improve}{s.improveTutorAt && <span className="block text-[12.5px] text-[#6b6880]">{t('Confirmed by the tutor', '강사가 확인')} · {enDate(formatInZone(s.improveTutorAt, tz).date)}</span>}</> : NA} />
-            <Row k="Hopes for class" v={s.hopes ?? NA} />
+            <Row k="Job" v={s.job ?? (p.introPending ? BT : NA)} />
+            <Row k="Hobbies" v={s.hobbies ?? (p.introPending ? BT : NA)} />
+            <Row k="Interests" v={s.interests ?? (p.introPending ? BT : NA)} />
+            <Row k={t('Wants to improve', '개선 목표')} v={s.improve ? <>{s.improve}{s.improveTutorAt && <span className="block text-[12.5px] text-[#6b6880]">{t('Confirmed by the tutor', '강사가 확인')} · {enDate(formatInZone(s.improveTutorAt, tz).date)}</span>}</> : (p.introPending ? BT : NA)} />
+            <Row k="Hopes for class" v={s.hopes ?? (p.introPending ? BT : NA)} />
             <Row k="Corrections" v={s.correctionStyle ? <>{CORRECTION_EN[s.correctionStyle]}{s.correctionNote && <span className="block text-[12.5px] text-[#6b6880]">{s.correctionNote}</span>}</> : NA} />
             <Row k={t('Preferred class style', '희망 수업 방식')} v={s.classStyle ? <>{CLASS_STYLE_EN[s.classStyle]}{s.classStyleNote && <span className="block text-[12.5px] text-[#6b6880]">{s.classStyleNote}</span>}</> : NA} />
             {s.selfIntroEn && (

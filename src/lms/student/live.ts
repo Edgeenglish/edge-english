@@ -408,6 +408,16 @@ export function studentActions(sb: SupabaseClient, adminStudentId: string | null
       const d = r.data as { level: string | null; goal: string | null; style: string | null; note_url: string | null; learned_min: number };
       return { level: d.level, goal: d.goal, style: d.style, noteUrl: d.note_url, learnedMin: d.learned_min ?? 0 };
     },
+    /** 내 자기소개 (20261129120000). 함수 없는 옛 DB 면 null (할 일·카드 숨김) */
+    intro: async (): Promise<StudentIntro | null> => {
+      const r = await sb.rpc('student_intro', { p_student: adminStudentId });
+      if (r.error || !r.data) return null;
+      const d = r.data as { needed: boolean; submitted_at: string | null; ko: Record<string, string>; correction_style: string | null; class_style: string | null };
+      return { needed: d.needed, submittedAt: d.submitted_at, ko: d.ko ?? {}, correctionStyle: d.correction_style, classStyle: d.class_style };
+    },
+    saveIntro: async (v: IntroInput): Promise<void> => {
+      check(await sb.rpc('student_intro_save', { p_student: adminStudentId, p: v }));
+    },
     // 내 레벨테스트 결과 (홈페이지 /level-test, H26(219)) — 가장 최근 1건만 학생 홈 카드에
     levelTest: async (): Promise<{ score: number; level: string; takenAt: string } | null> => {
       const r = await sb.rpc('level_test_mine', { p_student: adminStudentId });
@@ -503,6 +513,9 @@ export function studentActions(sb: SupabaseClient, adminStudentId: string | null
   };
 }
 export type StudentActions = ReturnType<typeof studentActions>;
+/** 첫 수업 자기소개 7항목 (20261129120000) */
+export type IntroInput = { job: string; hobbies: string; interests: string; improve: string; hopes: string; correction_style: string; class_style: string; correction_note?: string; class_style_note?: string };
+export type StudentIntro = { needed: boolean; submittedAt: string | null; ko: Record<string, string>; correctionStyle: string | null; classStyle: string | null };
 
 export type StudentAccount = { id: string; code: string; name: string; nameEn: string; tutors: string; hasLogin: boolean };
 export async function loadStudentAccounts(sb: SupabaseClient): Promise<StudentAccount[]> {

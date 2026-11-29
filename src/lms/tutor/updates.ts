@@ -4,7 +4,7 @@ import { enBoth, enDay, enEvery, enEveryLines, enZoned } from '../admin/time-tex
 
 export type TutorUpdateKind =
   | 'new_student' | 'renewal' | 'schedule_change' | 'class_moved' | 'cover' | 'cover_canceled'
-  | 'makeup_new' | 'makeup_moved' | 'makeup_removed' | 'makeup_canceled' | 'cancel_undone' | 'canceled' | 'student_late';
+  | 'makeup_new' | 'makeup_moved' | 'makeup_removed' | 'makeup_canceled' | 'cancel_undone' | 'canceled' | 'student_late' | 'intro_updated';
 
 export type TutorUpdate = { id: string; kind: TutorUpdateKind; student: string; studentId?: string; at: Date; info: Record<string, unknown> };
 export type NewStudentRequest = { planId: string; student: string; minutes: number; classes: number; first: Date; every: Date[]; answer: 'yes' | 'no' | null };
@@ -37,6 +37,7 @@ export const UPDATE_TITLE: Record<TutorUpdateKind, [string, string]> = {
   cancel_undone: ['Cancellation undone', '취소 되돌림'],
   canceled: ['Canceled', '취소'],
   student_late: ['Running late', '지각 알림'],
+  intro_updated: ['Student intro updated', '자기소개 작성'],
 };
 
 /** 학생이 고른 지각 이유 (H26 기록 11/13, 학생 화면 버튼 4개 ↔ 강사에게 가는 영어 문장) */
@@ -83,6 +84,11 @@ export function updateLines(u: TutorUpdate, zone: string | ((t: Date) => string)
     case 'makeup_moved': {
       const was = d(i.was);
       return [enBoth(u.at, z(u.at)), ...(was ? [`Was: ${enZoned(was, z(was))}`] : [])];
+    }
+    // 학생이 자기소개를 쓰거나 고침 (첫 수업 전까지만, 20261129120000)
+    case 'intro_updated': {
+      const first = d(i.first) ?? u.at;
+      return [`First class: ${enBoth(first, z(first))}`];
     }
     case 'student_late': {
       const m = Number(i.minutes);

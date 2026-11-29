@@ -29378,6 +29378,614 @@ begin
 end $$;
 revoke all on function lms_rc_free(uuid, uuid, date, date, int, time, int) from public, anon, authenticated;
 
+-- >>> 20261125100000_level_test_results.sql
+-- 홈페이지 무료 레벨테스트 결과 저장 (정책 원본 H26 11/25 '레벨테스트' 항목 ⑨⑪)
+-- 결과는 가입 없이 화면에서 바로 보여 주고(브라우저에만 보관), 로그인(가입)하면 그 계정에 붙여 언제든 다시 본다.
+-- 학생·강사로 연결 안 된 가입 회원도 저장된다 (auth 계정 기준). 보유 기간 = 회원 탈퇴 때까지(대표 11/25, 계정을 지우면 함께 지워짐 — on delete cascade).
+
+create table if not exists level_test_results (
+  id uuid primary key default gen_random_uuid(),
+  auth_user_id uuid not null references auth.users(id) on delete cascade,
+  version text not null default 'v1',               -- 문제 판본 (문제를 바꾸면 v2)
+  picks smallint[] not null check (cardinality(picks) = 20),
+  score smallint not null check (score between 0 and 20),
+  level text not null check (level in ('입문', '초급', '중급', '고급')),
+  taken_at timestamptz not null,                    -- 테스트를 끝낸 시각 (브라우저 기준, 같은 결과 두 번 저장 막기)
+  created_at timestamptz not null default now(),
+  unique (auth_user_id, taken_at)
+);
+alter table level_test_results enable row level security; -- 직접 읽기·쓰기 없음, 아래 함수로만
+
+-- 로그인한 본인 계정에 결과 붙이기 (다시 불러도 1건)
+create or replace function level_test_save(p_picks smallint[], p_score int, p_level text, p_taken_at timestamptz)
+returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_id uuid;
+begin
+  if auth.uid() is null then raise exception 'login required'; end if;
+  if p_taken_at > now() + interval '1 day' or p_taken_at < now() - interval '1 year' then raise exception 'bad time'; end if;
+  insert into level_test_results (auth_user_id, picks, score, level, taken_at)
+  values (auth.uid(), p_picks, p_score, p_level, p_taken_at)
+  on conflict (auth_user_id, taken_at) do nothing
+  returning id into v_id;
+  if v_id is null then
+    select id into v_id from level_test_results where auth_user_id = auth.uid() and taken_at = p_taken_at;
+  end if;
+  return v_id;
+end $$;
+revoke all on function level_test_save(smallint[], int, text, timestamptz) from public, anon;
+grant execute on function level_test_save(smallint[], int, text, timestamptz) to authenticated;
+
+-- 내 레벨테스트 결과 (새것 먼저). p_student = 운영자 보기(학생 화면 대신 보기)
+create or replace function level_test_mine(p_student uuid default null)
+returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  v_user uuid := auth.uid();
+begin
+  if v_user is null then raise exception 'login required'; end if;
+  if p_student is not null then
+    select au.auth_user_id into v_user from app_users au where au.student_id = lms_screen_student(p_student);
+    if v_user is null then return '[]'::jsonb; end if;
+  end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('id', r.id, 'picks', r.picks, 'score', r.score, 'level', r.level, 'taken_at', r.taken_at) order by r.taken_at desc)
+    from level_test_results r
+    where r.auth_user_id = v_user and r.version = 'v1'
+  ), '[]'::jsonb);
+end $$;
+revoke all on function level_test_mine(uuid) from public, anon;
+grant execute on function level_test_mine(uuid) to authenticated;
+
+-- >>> 20261125120000_lms_winter_benefit.sql
+-- =====================================================================
+-- 12~1월 겨울 특별 혜택 (정책 원본 H26(220)·(220) 보충, 2026-11-25 대표 확정)
+--  ① 대상: 시즌 수업 날짜(12/1~1/31)에 수업이 있는 학생 전원 (POL-OP-17)
+--  ② '겨울 특별 변경권' 학생당 시즌 총 2회. 28일 변경권과 따로 셈. 공휴일 무료는 이 2회에서 안 빠짐
+--     사용 순서: 공휴일 무료 → 겨울 무료 → 일반 변경권. 6시간 전 기준은 같음
+--     → 겨울 무료로 취소한 수업 = 상태 'Student canceled in advance', 결정(decision)에 season 키, 변경권 장부에는 안 씀
+--     → 사용 횟수 = 적용 중(applied)인 학생 취소 중 decision.season 인 것 (운영진이 되돌리면 자동으로 1회 돌아옴)
+--  ③ 겨울 무료로 뺀 수업의 보강: 마지막 수강기간(이어진 재등록 종료일, lms_makeup_until)까지,
+--     그 안에 못 넣으면 원래 종료일 + 7일까지 → 보강일까지 종료일 자동 연장 (사유 'season_benefit')
+--     강사 귀책 연장과 겹치면 늦은 날 하나만 (중복 없음). 보강을 취소·변경해도 종료일 안 줄어듦
+--  메일: 새 메일 없음 (취소·보강 메일은 기존 그대로). 기존 표·데이터를 지우거나 덮어쓰지 않음. 다시 실행해도 같은 결과
+-- =====================================================================
+
+-- 1. 시즌 혜택 표 -------------------------------------------------------
+create table if not exists season_benefits (
+  key text primary key,
+  name text not null,                 -- 학생 화면 이름
+  starts_on date not null,            -- 수업 날짜(한국) 기준
+  ends_on date not null,
+  free_changes integer not null check (free_changes > 0),
+  extend_days integer not null check (extend_days >= 0),
+  created_at timestamptz not null default now(),
+  check (ends_on >= starts_on)
+);
+do $$ begin
+  if not exists (select 1 from pg_policies where tablename = 'season_benefits' and policyname = 'admin_read') then
+    perform lms_protect('public.season_benefits'::regclass);
+  end if;
+end $$;
+insert into season_benefits (key, name, starts_on, ends_on, free_changes, extend_days)
+values ('winter_2026', '겨울 특별 변경권', '2026-12-01', '2027-01-31', 2, 7)
+on conflict (key) do nothing;
+
+-- 연장 높이 기록 (종료일을 줄이지 않기 위해 한 번 닿은 날짜를 기억)
+create table if not exists season_extension_marks (
+  id uuid not null default gen_random_uuid() unique,   -- 감사 기록(audit_log row_id)용
+  enrollment_id uuid not null references enrollments(id),
+  season_key text not null references season_benefits(key),
+  until_date date not null,
+  updated_at timestamptz not null default now(),
+  primary key (enrollment_id, season_key)
+);
+do $$ begin
+  if not exists (select 1 from pg_policies where tablename = 'season_extension_marks' and policyname = 'admin_read') then
+    perform lms_protect('public.season_extension_marks'::regclass);
+  end if;
+end $$;
+
+alter table enrollment_extensions drop constraint if exists enrollment_extensions_auto_source_check;
+alter table enrollment_extensions add constraint enrollment_extensions_auto_source_check check (auto_source in ('leave_makeup', 'fault', 'season'));
+alter table enrollment_extensions drop constraint if exists enrollment_extensions_reason_check;
+alter table enrollment_extensions add constraint enrollment_extensions_reason_check
+  check (reason in ('student_long_term_leave', 'tutor_long_term_leave', 'admin_exception', 'correction', 'tutor_fault', 'season_benefit'));
+
+-- 2. 판정 도우미 ---------------------------------------------------------
+-- 학생이 그 시즌에 쓴 겨울 무료 변경 수 (되돌린 것은 안 셈)
+create or replace function lms_season_used(p_student uuid, p_key text) returns integer
+language sql stable security definer set search_path = public as $$
+  select count(*)::int from change_requests c
+  where c.student_id = p_student and c.status = 'applied' and c.type in ('student_cancel', 'admin_cancel')
+    and c.decision->>'season' = p_key
+$$;
+revoke all on function lms_season_used(uuid, text) from public, anon, authenticated;
+
+-- 그 수업이 겨울 무료 변경으로 취소된 수업이면 시즌 키
+create or replace function lms_season_of_lesson(p_lesson uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select c.decision->>'season' from change_requests c
+  where c.lesson_id = p_lesson and c.status = 'applied' and c.type in ('student_cancel', 'admin_cancel')
+    and c.decision->>'season' is not null
+  order by c.created_at desc limit 1
+$$;
+revoke all on function lms_season_of_lesson(uuid) from public, anon, authenticated;
+
+-- 보강 기한을 늘릴 수강권 = lms_makeup_until 과 같은 규칙(종료일까지 결제한 이어진 재등록이 있으면 그 수강권)
+create or replace function lms_season_target(p_enrollment uuid) returns uuid
+language sql stable security definer set search_path = public as $$
+  select coalesce((
+    select n.id from enrollments n
+    where n.previous_enrollment_id = e.id and n.status in ('confirmed', 'active')
+      and exists (select 1 from payments x where x.enrollment_id = n.id and x.received_on <= e.final_end_date)
+    order by n.final_end_date desc limit 1), e.id)
+  from enrollments e where e.id = p_enrollment
+$$;
+revoke all on function lms_season_target(uuid) from public, anon, authenticated;
+
+-- 원래 종료일 = 기본 종료일 + 운영진 연장 (자동 연장 제외)
+create or replace function lms_original_end(p_enrollment uuid) returns date
+language sql stable security definer set search_path = public as $$
+  select e.base_end_date + coalesce((select sum(x.days) from enrollment_extensions x
+                                     where x.enrollment_id = e.id and x.auto_source is null), 0)::int
+  from enrollments e where e.id = p_enrollment
+$$;
+revoke all on function lms_original_end(uuid) from public, anon, authenticated;
+
+-- 겨울 연장이 넘을 수 없는 날 = 원래 종료일 + 7일, 다음 수강권 시작 전날까지
+create or replace function lms_season_cap(p_target uuid, p_key text) returns date
+language sql stable security definer set search_path = public as $$
+  select least(lms_original_end(t.id) + b.extend_days,
+               coalesce((select min(n.start_date) - 1 from enrollments n
+                         where n.student_id = t.student_id and n.id <> t.id and n.start_date > t.start_date and n.status <> 'canceled'),
+                        'infinity'::date))
+  from enrollments t, season_benefits b where t.id = p_target and b.key = p_key
+$$;
+revoke all on function lms_season_cap(uuid, text) from public, anon, authenticated;
+
+-- 보강 기한: 원래 수업(p_source)이 겨울 무료 변경이면 겨울 기한까지, 아니면 기존 그대로
+create or replace function lms_makeup_until(p_enrollment uuid, p_source uuid) returns date
+language sql stable security definer set search_path = public as $$
+  select case when k is null then lms_makeup_until(p_enrollment)
+              else greatest(lms_makeup_until(p_enrollment), lms_season_cap(lms_season_target(p_enrollment), k)) end
+  from (select case when p_source is null then null else lms_season_of_lesson(p_source) end k) q
+$$;
+revoke all on function lms_makeup_until(uuid, uuid) from public, anon, authenticated;
+
+-- 3. 수업 변경 판정: 공휴일 무료 → 겨울 무료 → 일반 변경권 -------------------------
+do $$
+declare
+  f constant text := 'lms_change_core(text,uuid,text,text,timestamptz,boolean,uuid)';
+  d text;
+  d2 text;
+begin
+  d := pg_get_functiondef(f::regprocedure);
+  if position('v_season' in d) > 0 then return; end if;
+  d2 := d;
+  d2 := replace(d2, 'v_cr uuid;', 'v_cr uuid;
+  v_season season_benefits;
+  v_season_left integer := 0;
+  v_season_use boolean := false;');
+  d2 := replace(d2, 'v_holiday := exists (select 1 from holidays where day = l.kst_date);',
+    'v_holiday := exists (select 1 from holidays where day = l.kst_date);
+  -- 겨울 특별 혜택 (H26(220)): 수업 날짜가 시즌 안이면 학생당 시즌 무료 변경
+  select * into v_season from season_benefits b where l.kst_date between b.starts_on and b.ends_on order by b.starts_on limit 1;
+  if v_season.key is not null and p_who = ''student'' then
+    perform pg_advisory_xact_lock(hashtext(''season:'' || l.student_id::text || '':'' || v_season.key));
+    v_season_left := greatest(v_season.free_changes - lms_season_used(l.student_id, v_season.key), 0);
+  end if;');
+  d2 := replace(d2, '  elsif v_left <= 0 then',
+    '  elsif v_season_left > 0 then
+    v_status := ''Student canceled in advance'';
+    v_season_use := true;
+    v_refs := array[''POL-CHG-01'', ''H26-220''];
+  elsif v_left <= 0 then');
+  d2 := replace(d2, '''makeup_until'', case when lms_grants_makeup(v_status) then e.final_end_date end',
+    '''makeup_until'', case when lms_grants_makeup(v_status) then
+      case when v_season_use then greatest(lms_makeup_until(e.id), lms_season_cap(lms_season_target(e.id), v_season.key)) else e.final_end_date end end');
+  d2 := replace(d2, '''reward_won'', v_reward_won, ''holiday'', v_holiday);',
+    '''reward_won'', v_reward_won, ''holiday'', v_holiday,
+    ''season'', case when v_season_use then v_season.key end,
+    ''season_left'', case when v_season.key is not null and p_who = ''student'' then v_season_left end,
+    ''season_left_after'', case when v_season.key is not null and p_who = ''student'' then v_season_left - case when v_season_use then 1 else 0 end end);');
+  if (length(d2) - length(d)) < 900 or position('v_season_use := true' in d2) = 0 or position('''season_left_after''' in d2) = 0
+     or position('lms_season_cap(lms_season_target(e.id), v_season.key)' in d2) = 0 or position('pg_advisory_xact_lock' in d2) = 0 then
+    raise exception 'lms_change_core 패치 실패';
+  end if;
+  execute d2;
+end $$;
+
+-- 4. 보강 날짜 찾기·신청·확정·시간 확인·운영자 보강 옮기기: 겨울 보강은 겨울 기한까지 --------------
+do $$
+declare
+  f text;
+  src text;
+  d text;
+  d2 text;
+  pairs text[][] := array[
+    array['lms_makeup_options(uuid,uuid,uuid)', 'p_lesson'],
+    array['lms_makeup_options_for_tutor(uuid,uuid,uuid,uuid)', 'p_lesson'],
+    array['lms_makeup_request_for_tutor(uuid,uuid,jsonb,timestamptz,text,uuid,uuid,uuid)', 'p_lesson'],
+    array['lms_makeup_book(uuid,timestamptz,text,boolean)', 'r.source_lesson_id'],
+    array['lms_makeup_slot_ok(uuid,timestamptz)', 'r.source_lesson_id'],
+    array['admin_makeup_reschedule(uuid,timestamptz,text,text)', '(select xs.makeup_of from lessons xs where xs.id = p_lesson)']];
+  i integer;
+begin
+  for i in 1 .. array_length(pairs, 1) loop
+    f := pairs[i][1]; src := pairs[i][2];
+    d := pg_get_functiondef(f::regprocedure);
+    if position('lms_makeup_until(e.id, ' in d) > 0 then continue; end if;
+    d2 := replace(d, 'lms_makeup_until(e.id)', 'lms_makeup_until(e.id, ' || src || ')');
+    if d2 = d then raise exception '% 패치 실패', f; end if;
+    execute d2;
+  end loop;
+end $$;
+
+-- 5. 종료일 자동 연장 (겨울 보강) ----------------------------------------------
+-- 겨울 보강 = 겨울 무료 변경으로 취소한 수업의 보강 수업
+create or replace function lms_is_season_makeup(p_lesson uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from lessons x where x.id = p_lesson and x.makeup_of is not null
+                 and lms_season_of_lesson(x.makeup_of) is not null)
+$$;
+revoke all on function lms_is_season_makeup(uuid) from public, anon, authenticated;
+
+create or replace function lms_season_sync_student(p_student uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_actor uuid := coalesce(nullif(current_setting('app.actor_id', true), '')::uuid, auth.uid());
+  m record;
+  t enrollments;
+  v_mark date;
+  v_wo date;
+  v_cur integer;
+  v_target integer;
+  v_next date;
+begin
+  if not exists (select 1 from change_requests c where c.student_id = p_student and c.status in ('applied', 'reverted')
+                 and c.decision->>'season' is not null)
+     and not exists (select 1 from season_extension_marks k join enrollments e on e.id = k.enrollment_id where e.student_id = p_student) then
+    return;
+  end if;
+  -- 시즌·대상 수강권별로 마지막 겨울 보강일 (원래 종료일 + 7일 넘지 않음) → 높이 기록은 올리기만
+  for m in
+    select lms_season_target(x.enrollment_id) tid, lms_season_of_lesson(x.makeup_of) k, max(x.kst_date) last_day
+    from lessons x
+    where x.student_id = p_student and x.makeup_of is not null and x.voided_at is null and x.state <> 'canceled'
+      and lms_season_of_lesson(x.makeup_of) is not null
+    group by 1, 2
+  loop
+    v_mark := least(m.last_day, lms_season_cap(m.tid, m.k));
+    insert into season_extension_marks (enrollment_id, season_key, until_date) values (m.tid, m.k, v_mark)
+    on conflict (enrollment_id, season_key) do update set until_date = greatest(season_extension_marks.until_date, excluded.until_date),
+      updated_at = case when excluded.until_date > season_extension_marks.until_date then now() else season_extension_marks.updated_at end;
+  end loop;
+
+  for t in select e.* from enrollments e where e.student_id = p_student
+             and exists (select 1 from season_extension_marks k where k.enrollment_id = e.id) for update loop
+    select max(k.until_date) into v_mark from season_extension_marks k where k.enrollment_id = t.id;
+    select t.base_end_date + coalesce(sum(x.days) filter (where x.auto_source is distinct from 'season'), 0)::int,
+           coalesce(sum(x.days) filter (where x.auto_source = 'season'), 0)::int
+    into v_wo, v_cur from enrollment_extensions x where x.enrollment_id = t.id;
+    -- 다른 연장으로 이미 그 날까지 늘어났으면 겨울 몫은 0 (늦은 날 하나만, 중복 없음). 종료일은 줄지 않음
+    v_target := greatest(v_mark - v_wo, 0);
+    select min(n.start_date) into v_next from enrollments n
+    where n.student_id = t.student_id and n.id <> t.id and n.start_date > t.start_date and n.status <> 'canceled';
+    if v_next is not null and v_wo + v_target >= v_next then v_target := greatest(v_next - 1 - v_wo, 0); end if;
+    if v_target = v_cur then continue; end if;
+    if v_actor is null then raise exception '처리한 사람을 알 수 없습니다.'; end if;
+    begin
+      insert into enrollment_extensions (enrollment_id, days, reason, note, approved_by, auto_source)
+      values (t.id, v_target - v_cur, 'season_benefit', 'LMS 겨울 특별 혜택 보강 자동 연장 (H26(220))', v_actor, 'season');
+    exception when exclusion_violation then
+      raise exception '다음 수강권 기간과 겹쳐 종료일을 늘릴 수 없습니다. 보강 날짜를 다시 확인해 주세요.' using hint = 'next_enrollment';
+    end;
+  end loop;
+end $$;
+revoke all on function lms_season_sync_student(uuid) from public, anon, authenticated;
+
+-- 강사 귀책 연장은 겨울 연장·겨울 보강을 빼고 계산 (겹치면 늦은 날 하나만 — 위 겨울 계산이 나머지만 더함)
+do $$
+declare
+  f constant text := 'lms_fault_sync_extension(uuid)';
+  d text;
+  d2 text;
+begin
+  d := pg_get_functiondef(f::regprocedure);
+  if position('lms_is_season_makeup' in d) > 0 then return; end if;
+  d2 := replace(d, 'filter (where x.auto_source is distinct from ''fault'')',
+                   'filter (where x.auto_source is distinct from ''fault'' and x.auto_source is distinct from ''season'')');
+  d2 := replace(d2, 'where l.enrollment_id = e.id and l.voided_at is null and l.state <> ''canceled'';',
+                    'where l.enrollment_id = e.id and l.voided_at is null and l.state <> ''canceled'' and not lms_is_season_makeup(l.id);');
+  if position('is distinct from ''season''' in d2) = 0 or position('lms_is_season_makeup' in d2) = 0 then
+    raise exception 'lms_fault_sync_extension 패치 실패';
+  end if;
+  execute d2;
+end $$;
+
+-- 수업 상태·날짜가 바뀔 때마다 (강사 귀책 연장 트리거 lessons_zz_ 뒤에 돎)
+create or replace function lessons_season_extension() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  perform lms_season_sync_student(new.student_id);
+  return null;
+end $$;
+revoke all on function lessons_season_extension() from public, anon, authenticated;
+drop trigger if exists lessons_zzz_season_extension on lessons;
+create trigger lessons_zzz_season_extension after insert or update of state, starts_at, class_status, voided_at, enrollment_id on lessons
+  for each row execute function lessons_season_extension();
+
+-- 6. 학생 화면: 겨울 특별 변경권 남은 횟수 ---------------------------------------
+-- 지금 또는 앞으로의 시즌 중, 학생 수강기간이 시즌과 겹치는 것 하나 (없으면 null)
+create or replace function student_season_credits(p_student uuid default null) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  v_student uuid := lms_screen_student(p_student);
+  v_today date := (now() at time zone 'Asia/Seoul')::date;
+  b season_benefits;
+  v_used integer;
+begin
+  select s.* into b from season_benefits s
+  where s.ends_on >= v_today
+    and exists (select 1 from enrollments e where e.student_id = v_student and e.status not in ('canceled', 'completed')
+                and e.start_date <= s.ends_on and e.final_end_date >= s.starts_on)
+  order by s.starts_on limit 1;
+  if b.key is null then return null; end if;
+  v_used := lms_season_used(v_student, b.key);
+  return jsonb_build_object('key', b.key, 'name', b.name, 'starts_on', b.starts_on, 'ends_on', b.ends_on,
+                            'granted', b.free_changes, 'used', v_used, 'left', greatest(b.free_changes - v_used, 0));
+end $$;
+revoke all on function student_season_credits(uuid) from public, anon;
+grant execute on function student_season_credits(uuid) to authenticated;
+
+-- 7. 변경권 내역: 겨울 무료 변경 줄 ('winter') ------------------------------------
+do $$
+declare
+  f constant text := 'student_credit_history(uuid)';
+  d text;
+  d2 text;
+begin
+  d := pg_get_functiondef(f::regprocedure);
+  if position('''winter''' in d) > 0 then return; end if;
+  d2 := replace(d, 'case when coalesce((c.decision->>''holiday'')::boolean, false) then ''holiday''',
+                   'case when c.decision->>''season'' is not null then ''winter''
+                  when coalesce((c.decision->>''holiday'')::boolean, false) then ''holiday''');
+  if d2 = d then raise exception 'student_credit_history 패치 실패'; end if;
+  execute d2;
+end $$;
+
+-- >>> 20261129120000_lms_student_intro.sql
+-- 학생이 LMS에서 직접 쓰는 첫 수업 자기소개 7항목 (대표 11/17·11/29 결정, 시안 docs/lms/previews/student-intro-drafts.html)
+--  - 7개 모두 필수. 1~5번(+6·7 덧붙임 말)은 한국어 원문을 intro_ko 에 보관 → 운영진이 영어 칸(job 등)에 번역
+--  - 6·7번(교정 방식·수업 스타일)은 고른 값이 바로 correction_style·class_style 에 들어감 (번역 필요 없음)
+--  - 등록하자마자 학생 할 일에 뜨고 언제든 쓰고 고칠 수 있음. 고치면 운영진 '자기소개 번역'이 다시 뜸
+--  - 첫 수업 전이면 첫 수업까지 강사 Home Updates 에 'Student intro updated' 한 줄 (보여 주기만, 메일 없음)
+--  - 안 쓴 학생: 첫 수업 24시간 전(등록이 그 뒤면 바로) 학생 메일 1통 + 2시간 전에도 안 썼으면 1통 더,
+--    운영자 대시보드 처리할 일 '자기소개 아직'(첫 수업 24시간 전부터)
+-- 운영진이 카톡 답을 영어 칸에 직접 넣어 둔 기존 학생(job 이 있음)은 할 일·메일·처리할 일 모두 대상이 아님
+
+alter table students
+  add column if not exists intro_ko jsonb,
+  add column if not exists intro_submitted_at timestamptz,
+  add column if not exists intro_translated_at timestamptz;
+comment on column students.intro_ko is '학생이 직접 쓴 자기소개 한국어 원문 (job·hobbies·interests·improve·hopes·correction_note·class_style_note). 영어는 같은 이름 칸에 운영진이 번역';
+
+alter table tutor_updates drop constraint if exists tutor_updates_kind_check;
+alter table tutor_updates add constraint tutor_updates_kind_check
+  check (kind in ('new_student', 'renewal', 'schedule_change', 'class_moved', 'student_late', 'intro_updated'));
+
+-- 첫 수업 시각: 끝난 수업이 하나도 없고 앞으로 잡힌 수업이 있으면 그 가장 이른 시각 (아니면 null = 첫 수업 지남)
+create or replace function lms_intro_first_lesson(p_student uuid) returns timestamptz
+language sql stable security definer set search_path = public as $$
+  select case when exists (select 1 from lessons l where l.student_id = p_student and l.voided_at is null and l.state = 'done') then null
+              else (select min(l.starts_at) from lessons l where l.student_id = p_student and l.voided_at is null and l.state = 'scheduled' and l.starts_at > now()) end
+$$;
+
+-- 아직 써야 하는 학생: 직접 쓴 적 없고, 운영진이 영어로 넣어 둔 답도 없고, 첫 수업 전(끝난 수업 없음)
+create or replace function lms_intro_needed(s students) returns boolean
+language sql stable security definer set search_path = public as $$
+  select s.intro_submitted_at is null and nullif(trim(coalesce(s.job, '')), '') is null
+     and not exists (select 1 from lessons l where l.student_id = s.id and l.voided_at is null and l.state = 'done')
+$$;
+
+-- 메일은 이 기능을 넣은 뒤 등록한 학생만 (넣는 순간 기존 학생에게 한꺼번에 가지 않게)
+insert into feature_flags (key, enabled, note)
+values ('intro_remind_since', false, '자기소개 안내 메일 시작 시각 — 이 줄의 updated_at 뒤에 만든 학생만 보냄 (스위치 아님)')
+on conflict (key) do nothing;
+
+-- 번역 대기: 학생이 쓴(고친) 뒤 운영진이 아직 번역 저장 안 함
+create or replace function lms_intro_untranslated(s students) returns boolean
+language sql stable as $$
+  select s.intro_submitted_at is not null and (s.intro_translated_at is null or s.intro_translated_at < s.intro_submitted_at)
+$$;
+
+-- 학생 화면: 내 자기소개
+create or replace function student_intro(p_student uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  v uuid := lms_screen_student(p_student);
+  s students;
+begin
+  select * into s from students where id = v;
+  return jsonb_build_object('needed', lms_intro_needed(s), 'submitted_at', s.intro_submitted_at,
+    'ko', coalesce(s.intro_ko, '{}'::jsonb), 'correction_style', s.correction_style, 'class_style', s.class_style);
+end $$;
+revoke all on function student_intro(uuid) from public, anon;
+grant execute on function student_intro(uuid) to authenticated;
+
+-- 학생 본인(또는 운영자 대신)이 저장. 7개 모두 필수
+create or replace function student_intro_save(p_student uuid, p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  v uuid := lms_screen_student(p_student);
+  k text;
+  ko jsonb := '{}'::jsonb;
+  v_first timestamptz;
+  t uuid;
+begin
+  foreach k in array array['job', 'hobbies', 'interests', 'improve', 'hopes'] loop
+    if nullif(trim(coalesce(p ->> k, '')), '') is null then raise exception '모든 칸을 써 주세요.' using errcode = '22023'; end if;
+  end loop;
+  if coalesce(p ->> 'correction_style', '') not in ('immediate', 'major_only') then raise exception '교정 방식을 골라 주세요.' using errcode = '22023'; end if;
+  if coalesce(p ->> 'class_style', '') not in ('textbook', 'free_talking', 'not_sure') then raise exception '수업 스타일을 골라 주세요.' using errcode = '22023'; end if;
+  foreach k in array array['job', 'hobbies', 'interests', 'improve', 'hopes', 'correction_note', 'class_style_note'] loop
+    if nullif(trim(coalesce(p ->> k, '')), '') is not null then ko := ko || jsonb_build_object(k, left(trim(p ->> k), 1000)); end if;
+  end loop;
+  perform set_config('app.actor_id', auth.uid()::text, true);
+  perform set_config('app.actor_via', 'student_intro_save', true);
+  perform lms_student_apply(v, jsonb_build_object('correction_style', p ->> 'correction_style', 'class_style', p ->> 'class_style'),
+    array['correction_style', 'class_style'], case when is_admin() then 'admin' else 'student' end, 'student_intro_save');
+  update students set intro_ko = ko, intro_submitted_at = now() where id = v;
+
+  -- 첫 수업 전이면 앞으로 수업할 강사 Home Updates 에 한 줄 (같은 강사·학생은 한 줄만, 고칠 때마다 새로)
+  v_first := lms_intro_first_lesson(v);
+  if v_first is not null then
+    for t in select distinct l.tutor_id from lessons l
+             where l.student_id = v and l.voided_at is null and l.state = 'scheduled' and l.starts_at > now() and l.tutor_id is not null loop
+      insert into tutor_updates (tutor_id, student_id, kind, info, visible_until, source_key)
+      values (t, v, 'intro_updated', jsonb_build_object('first', v_first, 'edited_at', now()), v_first, 'intro:' || v || ':' || t)
+      on conflict (source_key) do update set info = excluded.info, visible_until = excluded.visible_until, created_at = now();
+    end loop;
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+revoke all on function student_intro_save(uuid, jsonb) from public, anon;
+grant execute on function student_intro_save(uuid, jsonb) to authenticated;
+
+-- 운영자·강사 화면: 자기소개 상태 (한국어 원문은 운영자만)
+create or replace function student_intro_status(p_student uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  s students;
+  me uuid := my_tutor_id();
+begin
+  if not is_admin() and (me is null or lms_tutor_student_access(me, p_student) is null) then
+    raise exception 'This student is not assigned to you.' using errcode = '42501';
+  end if;
+  select * into s from students where id = p_student;
+  return jsonb_build_object('needed', lms_intro_needed(s), 'submitted_at', s.intro_submitted_at,
+    'untranslated', lms_intro_untranslated(s),
+    'ko', case when is_admin() then coalesce(s.intro_ko, '{}'::jsonb) end);
+end $$;
+revoke all on function student_intro_status(uuid) from public, anon;
+grant execute on function student_intro_status(uuid) to authenticated;
+
+-- 운영자: 번역 저장 → 학생이 쓴 칸이 모두 영어로 채워지면 '번역 완료'
+create or replace function admin_intro_translated(p_student uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  s students;
+  k text;
+begin
+  if not is_admin() then raise exception '운영자(추가 인증 완료)만 바꿀 수 있습니다.' using errcode = '42501'; end if;
+  select * into s from students where id = p_student;
+  if not lms_intro_untranslated(s) then return jsonb_build_object('done', true); end if;
+  for k in select jsonb_object_keys(coalesce(s.intro_ko, '{}'::jsonb)) loop
+    if nullif(trim(coalesce(to_jsonb(s) ->> k, '')), '') is null then return jsonb_build_object('done', false); end if;
+  end loop;
+  update students set intro_translated_at = now() where id = p_student;
+  return jsonb_build_object('done', true);
+end $$;
+revoke all on function admin_intro_translated(uuid) from public, anon;
+grant execute on function admin_intro_translated(uuid) to authenticated;
+
+-- 운영자 대시보드 처리할 일: 번역할 자기소개 · 첫 수업 24시간 안인데 안 쓴 학생
+create or replace function admin_intro_todos() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin() then return null; end if;
+  return jsonb_build_object(
+    'translate', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'code', s.code, 'name', s.name_ko) order by s.intro_submitted_at)
+                           from students s where lms_intro_untranslated(s)), '[]'::jsonb),
+    'missing', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'code', x.code, 'name', x.name_ko, 'first', x.f) order by x.f)
+                         from (select s.id, s.code, s.name_ko, lms_intro_first_lesson(s.id) as f from students s where lms_intro_needed(s)) x
+                         where x.f is not null and x.f <= now() + interval '24 hours'), '[]'::jsonb));
+end $$;
+revoke all on function admin_intro_todos() from public, anon;
+grant execute on function admin_intro_todos() to authenticated;
+
+-- 학생 메일 (대표 11/29 '이대로 넣어'): 같은 문구로 ① 첫 수업 24시간 전(등록이 그 뒤면 바로) ② 2시간 전에도 안 썼으면
+create or replace function lms_intro_remind_mail(p_student uuid, p_stage text, p_first timestamptz) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  st students;
+  v_live boolean := coalesce((select f.enabled from feature_flags f where f.key = 'send_emails'), false);
+  v_intended text;
+  v_to text;
+  v_name text;
+  v_tz text;
+  v_when text;
+  v_title text := '[엣지영어] 첫 수업 전에 자기소개를 써 주세요';
+  v_l1 text;
+  v_l2 text := '강사님이 미리 볼 수 있게 자기소개를 써 주세요.';
+  v_btn text := '자기소개 쓰기';
+  v_link text := lms_url() || '/student?intro=1';
+  v_html text;
+  v_body text;
+  v_id uuid;
+begin
+  select * into st from students where id = p_student;
+  v_intended := lms_notice_recipient_email('student', p_student);
+  if v_intended is null then return; end if;
+  v_to := case when v_live then v_intended else 'support@edgeenglish.kr' end;
+  v_name := coalesce(nullif(st.name_ko, ''), st.name_en);
+  v_tz := coalesce(nullif(st.timezone, ''), 'Asia/Seoul');
+  v_when := lms_mail_ko_when(p_first, v_tz) || ' [' || lms_mail_ko_zone(v_tz) || ']';
+  if v_tz <> 'Asia/Seoul' then
+    v_when := v_when || ' / ' || case when lms_mail_ko_date(p_first, v_tz) = lms_mail_ko_date(p_first, 'Asia/Seoul')
+                                      then substr(lms_mail_ko_when(p_first, 'Asia/Seoul'), length(lms_mail_ko_date(p_first, 'Asia/Seoul')) + 2)
+                                      else lms_mail_ko_when(p_first, 'Asia/Seoul') end || ' [한국 시간]';
+  end if;
+  v_l1 := v_name || '님, 첫 수업은 ' || v_when || '이에요.';
+  v_body := v_l1 || E'\n' || v_l2 || E'\n\n' || v_btn || ': ' || v_link
+            || case when v_live then '' else E'\n\n(시험 발송 · 원래 받는 사람: ' || v_intended || ')' end;
+  v_html := '<div style="font-family:sans-serif;font-size:15px;line-height:1.6;color:#1d1b2a;max-width:480px">'
+            || case when v_live then '' else '<p style="background:#fff4d6;color:#5c3b00;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:600">시험 발송 · 원래 받는 사람: ' || lms_html(v_intended) || '</p>' end
+            || '<p>' || lms_html(v_l1) || '<br>' || lms_html(v_l2) || '</p>'
+            || '<p><a href="' || lms_html(v_link) || '" style="display:inline-block;background:#5b3df0;color:#fff;border-radius:10px;padding:11px 18px;font-weight:700;text-decoration:none">' || lms_html(v_btn) || '</a></p></div>';
+  insert into notifications (recipient_kind, recipient_id, email, locale, template, payload, dedupe_key)
+  values ('student', p_student, v_to, 'ko', 'student_intro_remind',
+          jsonb_build_object('intended_email', v_intended, 'subject', case when v_live then '' else '[시험 · ' || st.code || '] ' end || v_title,
+                             'html', v_html, 'text', v_body),
+          'intro_remind_' || p_stage || ':' || p_student)
+  on conflict (dedupe_key) do nothing
+  returning id into v_id;
+  if v_id is not null then perform lms_mail_dispatch(v_id); end if;
+end $$;
+revoke all on function lms_intro_remind_mail(uuid, text, timestamptz) from public, anon, authenticated;
+
+create or replace function lms_intro_remind_run() returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  r record;
+  v_sent24 timestamptz;
+begin
+  for r in select x.id, x.f from (select s.id, lms_intro_first_lesson(s.id) as f from students s
+                                  where lms_intro_needed(s) and s.created_at >= (select f.updated_at from feature_flags f where f.key = 'intro_remind_since')) x
+           where x.f is not null and x.f <= now() + interval '24 hours' loop
+    select n.created_at into v_sent24 from notifications n where n.dedupe_key = 'intro_remind_24h:' || r.id;
+    if v_sent24 is null then
+      perform lms_intro_remind_mail(r.id, '24h', r.f);
+    elsif r.f <= now() + interval '2 hours' and v_sent24 < r.f - interval '2 hours' then
+      perform lms_intro_remind_mail(r.id, '2h', r.f);
+    end if;
+  end loop;
+end $$;
+revoke all on function lms_intro_remind_run() from public, anon, authenticated;
+
+do $$
+begin
+  if to_regnamespace('cron') is not null then
+    perform cron.schedule('lms-intro-remind-mail', '*/10 * * * *', 'select lms_intro_remind_run(); select lms_mail_run();');
+  end if;
+end $$;
+
+revoke all on function lms_intro_first_lesson(uuid) from public, anon, authenticated;
+revoke all on function lms_intro_needed(students) from public, anon, authenticated;
+revoke all on function lms_intro_untranslated(students) from public, anon, authenticated;
+
 -- 이 DB의 프로젝트 이름 (복구 안전장치: 백업·복구가 이 이름을 확인)
 insert into lms_backup.project (name) values ('edgeenglish-lms');
 commit;

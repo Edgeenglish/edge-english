@@ -16,6 +16,8 @@ export type TutorStudentProfile = {
   access: TutorAccess; me: { id: string | null; timezone: string };
   /** 첫 수업 후 To-do 상태 (4600). 첫 Held 수업 전·대체강사·옛 DB 는 null */
   followup: Followup | null;
+  /** 학생이 직접 쓴 자기소개를 운영진이 아직 번역 중 (20261129120000). 빈 칸은 'Being translated' */
+  introPending?: boolean;
 };
 /* eslint-disable @typescript-eslint/no-explicit-any -- DB JSON → 화면 모양 */
 export function parseTutorProfile(j: any): TutorStudentProfile {
