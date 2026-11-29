@@ -435,14 +435,11 @@
           "받아보세요!"
         ],
         "underline": "구독하시고",
-        "promo_lines": [
-          "영어만 하면 작아지는 어른들을 위한 곳",
-          "무료 레벨테스트 | edgeenglish.kr"
-        ],
-        "promo_size": 44
+        "brand": ""
       }
     ],
-    "text_scale": 1.35
+    "text_scale": 1.35,
+    "content_dy": 60
   },
   "retime": {
     "start": 1.0,
@@ -463,7 +460,10 @@
     ],
     "size": 40,
     "top": 165,
-    "gap": 34
+    "gap": 34,
+    "title_top": 303,
+    "start": 10.0,
+    "end": 99
   },
   "name": "OceanView"
 }
