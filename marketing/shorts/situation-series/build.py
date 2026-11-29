@@ -734,7 +734,7 @@ def main():
         nin += 1
     if promo_idx is not None:  # 홍보 문구: 상황극 중간에 0.4초 동안 서서히 나타나 상황극 끝까지
         ps = pr["start"]
-        fc.append(f"[{promo_idx}:v]format=rgba,fade=in:st={ps}:d=0.4:alpha=1[pm]")
+        fc.append(f"[{promo_idx}:v]format=rgba,fade=in:st={ps}:d={pr.get("fade", 0.4)}:alpha=1[pm]")
         fc.append(f"[{cur}][pm]overlay=0:0:enable='between(t,{ps},{pr.get("end", total) - 0.001})'[pmo]")
         cur = "pmo"
     fc.append(f"[{cur}]format=yuv420p[vout]")

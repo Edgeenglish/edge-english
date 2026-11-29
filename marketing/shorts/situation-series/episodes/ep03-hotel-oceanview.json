@@ -462,8 +462,9 @@
     "top": 165,
     "gap": 34,
     "title_top": 303,
-    "start": 10.0,
-    "end": 99
+    "start": 10.8,
+    "end": 99,
+    "fade": 0.5
   },
   "name": "OceanView"
 }
