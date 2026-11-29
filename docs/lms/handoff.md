@@ -1,9 +1,10 @@
-## ⏳ 11/29 학생 자기소개 7항목 직접 쓰기 — **시험 사이트·시험 DB 반영, 운영 미반영 (대표 확인 대기)** (브랜치 claude/bold-ramanujan-16spuq, 정책 원본 H26(225))
+## ✅ 11/29 학생 자기소개 7항목 직접 쓰기 — **운영 반영 끝 (lms-prod 5748c2d, 운영 DB 백업 snapshots 97 → migration 20261129120000·20261129130000)** (브랜치 claude/bold-ramanujan-16spuq, 정책 원본 H26(225))
 - 시안 `docs/lms/previews/student-intro-drafts.html` (https://claude.ai/artifact/4xd6QfBdES9icCpg3YQEqg)
 - migration `20261129120000_lms_student_intro.sql` (시험 DB 적용): students.intro_ko·intro_submitted_at·intro_translated_at, tutor_updates kind 'intro_updated', 함수 student_intro·student_intro_save·student_intro_status·admin_intro_translated·admin_intro_todos·lms_intro_remind_mail·lms_intro_remind_run(cron lms-intro-remind-mail 10분), feature_flags 'intro_remind_since'(그 뒤 만든 학생만 메일)
 - 코드: 학생 `StudentHome.tsx`(할 일·IntroSheet·내 정보 '내 자기소개'·?intro=1) · `src/lms/student/live.ts`·`fake-data.ts` · 운영자 `StudentDetail.tsx`(학생 원문·번역 전/자기소개 아직 배지·번역 창) · `students-live.ts`(저장 뒤 admin_intro_translated) · 대시보드 `board.ts`·`live.ts`(student_intro 업무) · 강사 `updates.ts`·`StudentProfile.tsx`·`tutor/live.ts`(Being translated)
 - 시험 데이터: STU-0024(Alex, 번역 전) · STU-0026(Alex, 번역 완료) · Alex Updates 두 줄 · STU-0041 등 24시간 안 미작성 → 대시보드 '자기소개 아직'. 시험 메일 2통 support@ 확인(STU-0041 시드니 · STU-0005 한국). 할 일은 첫 수업 전 학생만이라 STU-0018엔 안 뜸 → 학생 화면은 /lms/student?demo=1
-- 운영 반영 때: 운영 DB migration(직전 백업) → lms-prod. 운영에는 지금 첫 수업 전 미작성 학생 0명이라 반영 즉시 메일 나가지 않음(11/29 확인)
+- 운영 반영(11/29 대표 '응'): lms-prod 에는 이 기능 커밋만 골라 올림(lms-test 의 다른 세션 미승인 커밋 제외). 반영 시점 대상 학생 0명·메일 0통, check-public-pages·internal-marks 통과. 되돌리기 = snapshots 97 (tutor_updates 종류 제약 이전 정의 _meta 에 있음) + 화면 커밋 되돌림
+- Claude 운영자 로그인 시험(시험 사이트): 메일 코드(Gmail) + 대표 인증 앱 코드 → 대시보드·학생 상세 번역·학생 화면 쓰기 통과
 
 ## ✅ 11/26 홈페이지 방문 통계 GA4 + Microsoft Clarity — **운영 반영 끝: 업계처럼 배너 없이 처리방침 안내 + /privacy [방문 통계 끄기/켜기]** (대표 11/26, lms-prod 718a8a4a, DB·메일 없음, 브랜치 claude/intelligent-feynman-go5w78)
 - 계정(support@): GA4 G-09WZ0EWZ51(대한민국·KRW·데이터 공유 끔·이벤트 보관 14개월) · Clarity zjpnloox4e(Masking Strict)
