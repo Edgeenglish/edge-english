@@ -29,6 +29,11 @@ python3 build.py episodes/ep02-xxx.json --src source/ep02.mp4 --out output
 - 학습 화면 글씨 배율 `outro.text_scale` (EP03 = 1.35)
 - 영어 문장 줄바꿈: 한 줄·두 줄로 고정하지 않고 길이와 의미 단위로 정한다(`en_lines`). a·the 같은 관사는 뒤 명사와 같은 줄에 둔다 (예: "This isn't" / "the room I booked.")
 
+## 📁 원본 업로드 (대표 11/29 '앞으로도 항상')
+- 매 편 '원본' = 1080p 고화질, 학습 화면 없음, 자막·제목·홍보 문구 없음(속마음 등 넣은 음성은 포함)
+- 만들 때마다 구글 드라이브 '원본' 폴더(id 1bGq_jO6pNvjAMiYikc-7OiuWWz3hWpfi)에 올린다
+- 주의: 드라이브 커넥터는 한 번에 약 3MB까지만 올릴 수 있어, 그보다 큰 원본은 대표가 직접 올리거나 다른 방법이 필요하다
+
 ## 🎞 출력 설정 기본값 (대표 11/29)
 - 원본 소스에서 바로 렌더링(완성본 재인코딩 금지), 1080×1920, H.264 High, 평균 8Mbps VBR 2패스(최대 12M), 원본 프레임레이트, AAC 48kHz 320kbps 요청
 - 편마다 바꾸려면 JSON `"output": {"v_bitrate": "8M", "maxrate": "12M", "bufsize": "16M", "a_bitrate": "320k"}`
