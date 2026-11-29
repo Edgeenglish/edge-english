@@ -29,6 +29,11 @@ python3 build.py episodes/ep02-xxx.json --src source/ep02.mp4 --out output
 - 학습 화면 글씨 배율 `outro.text_scale` (EP03 = 1.35)
 - 영어 문장 줄바꿈: 한 줄·두 줄로 고정하지 않고 길이와 의미 단위로 정한다(`en_lines`). a·the 같은 관사는 뒤 명사와 같은 줄에 둔다 (예: "This isn't" / "the room I booked.")
 
+## 🎞 출력 설정 기본값 (대표 11/29)
+- 원본 소스에서 바로 렌더링(완성본 재인코딩 금지), 1080×1920, H.264 High, 평균 8Mbps VBR 2패스(최대 12M), 원본 프레임레이트, AAC 48kHz 320kbps 요청
+- 편마다 바꾸려면 JSON `"output": {"v_bitrate": "8M", "maxrate": "12M", "bufsize": "16M", "a_bitrate": "320k"}`
+- 참고: 학습 화면처럼 멈춘 그림 구간은 비트를 거의 쓰지 않아 전체 평균은 8Mbps 아래로 나온다(상황극 구간은 8Mbps 이상). ffmpeg 기본 AAC 인코더는 320k를 요청해도 실제 약 230k까지만 쓴다
+
 ## 🔊 매 편 끝 시그니처 (대표 11/28 확정)
 - 마지막 CTA 멘트 바로 뒤(약 0.04초)에 '엣지영어 최고~' 음성만 넣는다. 자막은 넣지 않는다
 - 편집 설정에 `"outro": {"signature": {"speed": 1.35}}` 를 넣으면 `audio/signature-edge-best.mp3` 가 자동으로 붙는다 (학습 음성과 같은 배속)

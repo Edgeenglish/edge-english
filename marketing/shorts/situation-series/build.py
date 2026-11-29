@@ -558,6 +558,8 @@ def main():
     lay = os.path.join(out, "layers", ep["id"])
     os.makedirs(lay, exist_ok=True)
 
+    FPS = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate",
+                          "-of", "csv=p=0", a.src], capture_output=True, text=True).stdout.strip() or "30"  # 원본 프레임레이트 유지
     rt = ep.get("retime")
     if rt:  # 장면 한 구간 느리게 + 확대 (원본 시각 기준으로 적은 값들을 뒤로 밀어 줌)
         d_ = (rt["end"] - rt["start"]) * (rt["factor"] - 1)
@@ -576,16 +578,16 @@ def main():
         zz = f"(1+({z0}-1)*(0.5-0.5*cos(PI*{p})))"
         edit = f"{lay}/src_edit.mp4"
         fcr = (f"[0:v]trim=0:{s0},setpts=PTS-STARTPTS[a];"
-               f"[0:v]trim={s0}:{s1},setpts=(PTS-STARTPTS)*{F},fps=30,"
+               f"[0:v]trim={s0}:{s1},setpts=(PTS-STARTPTS)*{F},fps={FPS},"
                f"scale=w='trunc({W}*{zz}/2)*2':h='trunc({H}*{zz}/2)*2':eval=frame:flags=lanczos,"
                f"crop={W}:{H}:x='min(max({fx}*(iw/{W})-{fx},0),iw-{W})':y='min(max({fy}*(ih/{H})-{fy},0),ih-{H})'[b];"
                f"[0:v]trim=start={s1},setpts=PTS-STARTPTS[c];"
-               f"[a]fps=30,setsar=1[a2];[b]setsar=1[b2];[c]fps=30,setsar=1[c2];[a2][b2][c2]concat=n=3:v=1:a=0[v];"
+               f"[a]fps={FPS},setsar=1[a2];[b]setsar=1[b2];[c]fps={FPS},setsar=1[c2];[a2][b2][c2]concat=n=3:v=1:a=0[v];"
                f"[0:a]atrim=0:{s0},asetpts=PTS-STARTPTS[x];[0:a]atrim={s0}:{s1},asetpts=PTS-STARTPTS[y1];"
                f"[0:a]atrim={s1 - d_ - 0.08}:{s1},asetpts=PTS-STARTPTS[y2];[y1][y2]acrossfade=d=0.08,volume={rt.get('audio_gain', 1.0)}[y];"  # 소리는 늘이지 않고 같은 배경음을 이어 붙임
                f"[0:a]atrim=start={s1},asetpts=PTS-STARTPTS[z];[x][y][z]concat=n=3:v=0:a=1[aud]")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", a.src, "-filter_complex", fcr, "-map", "[v]", "-map", "[aud]",
-                        "-c:v", "libx264", "-crf", "14", "-preset", "medium", "-c:a", "pcm_s16le", edit.replace(".mp4", ".mov")], check=True)
+                        "-c:v", "libx264", "-crf", "10", "-preset", "medium", "-c:a", "pcm_s16le", edit.replace(".mp4", ".mov")], check=True)
         a.src = edit.replace(".mp4", ".mov")
     end = ep["scene_end"]
     ep_dir = os.path.join(os.path.dirname(os.path.abspath(a.episode)), "..")
@@ -697,7 +699,7 @@ def main():
         zz = f"(1+({zs}-1)*(0.5-0.5*cos(PI*{p})))"
         base += (f",scale=w='trunc({W}*{zz}/2)*2':h='trunc({H}*{zz}/2)*2':eval=frame:flags=lanczos"
                  f",crop={W}:{H}:x='{fx}*(iw/{W}-1)':y='{fy}*(ih/{H}-1)'")
-    base += f",tpad=stop_mode=clone:stop_duration={ep['outro_duration']},fps=30[v0]"
+    base += f",tpad=stop_mode=clone:stop_duration={ep['outro_duration']},fps={FPS}[v0]"
     fc.append(base)
     cur = "v0"
     for k, ov in enumerate(overlays, start=1):
@@ -760,11 +762,14 @@ def main():
         fc.append("[a0]anull[aout]")
 
     mp4 = os.path.join(out, f"{ep['id']}.mp4")
-    cmd = ["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", ";".join(fc),
-           "-map", "[vout]", "-map", "[aout]", "-t", str(total),
-           "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-profile:v", "high", "-pix_fmt", "yuv420p",
-           "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", mp4]
-    subprocess.run(cmd, check=True)
+    # 고화질 출력 기본값 (대표 11/29): H.264 High, 평균 8Mbps VBR(2패스), 원본 프레임레이트, AAC 48kHz 320kbps
+    oc = {"v_bitrate": "8M", "maxrate": "12M", "bufsize": "16M", "a_bitrate": "320k", "preset": "slow"}
+    oc.update(ep.get("output", {}))
+    venc = ["-c:v", "libx264", "-preset", oc["preset"], "-profile:v", "high", "-pix_fmt", "yuv420p",
+            "-b:v", oc["v_bitrate"], "-maxrate", oc["maxrate"], "-bufsize", oc["bufsize"], "-passlogfile", f"{lay}/x264pass"]
+    common = ["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", ";".join(fc), "-map", "[vout]", "-map", "[aout]", "-t", str(total)]
+    subprocess.run(common + venc + ["-pass", "1", "-an", "-f", "null", os.devnull], check=True)
+    subprocess.run(common + venc + ["-pass", "2", "-c:a", "aac", "-b:a", oc["a_bitrate"], "-ar", "48000", "-movflags", "+faststart", mp4], check=True)
     print(mp4)
 
 
