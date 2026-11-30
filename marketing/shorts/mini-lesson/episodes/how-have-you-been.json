@@ -16,7 +16,6 @@
       ]
     ]
   ],
-  "crop_top": 642,
   "segments": [
     {
       "start": 0.0,
@@ -76,15 +75,42 @@
   "cta": {
     "voice": "audio/cta_1.5x.mp3",
     "volume": 0.85,
-    "lines": [
-      "실제 원어민 선생님과도",
-      "이렇게 대화해 보고 싶다면?"
-    ],
-    "stage2_at": 2.55,
     "button": "무료 영어 레벨테스트",
-    "sub": "프로필 링크 | edgeenglish.kr",
     "hold": 0.3,
-    "signature": false
+    "signature": false,
+    "arrow_text": "프로필에서 바로 보실 수 있어요",
+    "top": 400,
+    "profiles": {
+      "유튜브": {
+        "capture": "assets/youtube-profile-capture.png",
+        "hide": [
+          [
+            295,
+            312,
+            946,
+            406
+          ],
+          [
+            295,
+            224,
+            946,
+            256
+          ]
+        ],
+        "crop": [
+          10,
+          78,
+          700,
+          392
+        ],
+        "link": [
+          300,
+          277,
+          575,
+          300
+        ]
+      }
+    }
   },
   "intro": 1.5,
   "profile": "assets/emma-hiking.webp",
@@ -122,5 +148,10 @@
     "volume": 1.15,
     "title": "자연스러운 발음으로 따라 해 보세요!"
   },
-  "zoom": 1.08
+  "band": 300,
+  "video": {
+    "zoom": 1.05,
+    "x0": -54,
+    "y0": -160
+  }
 }
