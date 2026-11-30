@@ -1,0 +1,26 @@
+{
+  "name": "HowHaveYouBeen",
+  "source": "source/emma-01-how-have-you-been.mp4",
+  "teacher": "Emma",
+  "title": [[["원어민 선생님과", "white"]], [["미니 영어회화 수업", "yellow"]]],
+  "crop_top": 380,
+  "segments": [
+    {"start": 0.0, "end": 1.94},
+    {"start": 1.94, "end": 3.49, "slow": 1.7},
+    {"start": 3.49, "end": 5.62},
+    {"start": 5.62, "end": 8.86, "slow": 2.3},
+    {"start": 8.86, "end": 10.0}
+  ],
+  "lines": [
+    {"type": "teacher", "start": 0.5, "end": 1.94, "en": "Hi! Can you hear me?", "ko": "안녕하세요! 제 목소리 들리세요?"},
+    {"type": "answer", "start": 1.94, "end": 3.49, "en": "Yes, I can hear you!", "ko": "네, 잘 들려요!"},
+    {"type": "teacher", "start": 3.49, "end": 5.62, "en": "Great! So, how have you been?", "ko": "좋아요! 그동안 어떻게 지내셨어요?"},
+    {"type": "choices", "start": 5.62, "end": 8.86, "guide": "내 상황에 맞는 답변을 골라 말해 보세요!",
+     "options": [
+       {"en": "I've been good! Just busy with work.", "ko": "잘 지냈어요! 그냥 일 때문에 좀 바빴어요."},
+       {"en": "Pretty good. I've been a little tired lately.", "ko": "꽤 잘 지냈어요. 요즘 좀 피곤했어요."},
+       {"en": "Same as always. Nothing much.", "ko": "늘 똑같죠, 뭐. 별일 없었어요."}]},
+    {"type": "teacher", "start": 8.86, "end": 10.0, "en": "Ah, I see!", "ko": "아, 그렇군요!"}
+  ],
+  "cta": {"lines": ["내 영어 실력은 어느 정도일까?", "프로필 링크에서 무료로 확인해 보세요!"], "button": "무료 레벨테스트 | edgeenglish.kr", "duration": 2.6, "signature_at": 0.35}
+}
