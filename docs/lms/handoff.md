@@ -1874,3 +1874,5 @@ Date: ____________
 - 1단계(진행): 카카오 새 앱 '엣지영어'(회사명 탠저린 영어·교육·로고) · Web 도메인 https://edgeenglish.kr , https://www.edgeenglish.kr · 카카오 로그인 켬 · Redirect URI = https://mfamixejxydodclhglbc.supabase.co/auth/v1/callback 1개 · 동의항목 닉네임(필수)·이메일(필수)만(코드 3cba682 와 같음) · Client Secret 발급·사용. 네이버 새 앱 '엣지영어'(네이버 로그인, 제공 정보 = 시험용 앱과 같게, PC·모바일 웹, 서비스 URL https://edgeenglish.kr, Callback = 위 운영 callback, 로고)
 - 2단계(제출 버튼 누르지 말고 보고): 카카오 비즈 앱 전환(탠저린 영어·897-75-00421), 네이버 검수 요청. 키 값은 보고에 쓰지 않음
 - Claude 할 일: Work 1단계 보고를 위 값·코드와 대조 → 대표에게 '제출해' 여부. 네이버 검수가 실제 서비스 화면 로그인 버튼을 요구하면 공개 순서와 맞춰 제출 시점 다시 정함. 운영 Supabase 키 넣기·켜기는 공개 당일
+
+- ✅ 11/30 자동 메일 첫머리 인사 (대표 11/30 '모든 메일 greeting'): migration `20261130110000_lms_mail_greeting` 시험·운영 DB 적용(함수 7개 해시 같음, 적용으로 나간 메일 0통). 학생 '안녕하세요, ○○님. …' / 강사 맨 위 'Hi ○○,'. 대상: lms_notice_mail(취소·보강 신청/확정/변경/만료·강사 사정 취소) · lms_makeup_suggested_mail · lms_followup_nudge_run · lms_makeup_nudge_run · lms_tutor_mail(이미 'Hi'로 시작하면 건너뜀) · tutor_late_notice(학생) · lms_intro_remind_mail. 되돌리기: `lms_backup.function_backups` label 'mail_greeting_20261130' 의 def 를 그대로 실행.
