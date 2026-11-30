@@ -1876,3 +1876,4 @@ Date: ____________
 - Claude 할 일: Work 1단계 보고를 위 값·코드와 대조 → 대표에게 '제출해' 여부. 네이버 검수가 실제 서비스 화면 로그인 버튼을 요구하면 공개 순서와 맞춰 제출 시점 다시 정함. 운영 Supabase 키 넣기·켜기는 공개 당일
 
 - ✅ 11/30 자동 메일 첫머리 인사 (대표 11/30 '모든 메일 greeting'): migration `20261130110000_lms_mail_greeting` 시험·운영 DB 적용(함수 7개 해시 같음, 적용으로 나간 메일 0통). 학생 '안녕하세요, ○○님. …' / 강사 맨 위 'Hi ○○,'. 대상: lms_notice_mail(취소·보강 신청/확정/변경/만료·강사 사정 취소) · lms_makeup_suggested_mail · lms_followup_nudge_run · lms_makeup_nudge_run · lms_tutor_mail(이미 'Hi'로 시작하면 건너뜀) · tutor_late_notice(학생) · lms_intro_remind_mail. 되돌리기: `lms_backup.function_backups` label 'mail_greeting_20261130' 의 def 를 그대로 실행.
+- ✅ 11/30 학생 수업 리마인더 제목 '수업 24시간 전 알림 · 날짜 시각' / '수업 2시간 전 알림 · …' (대표 11/30): migration `20261130120000_lms_lesson_reminder_subject_hours` 시험·운영 적용, 나간 메일 0통. 되돌리기: lms_backup.function_backups label 'reminder_subject_20261130'.
