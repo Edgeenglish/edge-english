@@ -27,7 +27,7 @@ XF = 0.5  # 기다리는 구간 이어 붙일 때 겹치는 길이
 def loop_pieces(s):
     """기다리는 구간 늘리기: 느리게 하지 않고, 원래 속도 그대로 [시작~b] → [a~b] 반복 → [a~끝] 을 부드럽게 겹쳐 이음"""
     if s.get("pieces"):  # 직접 정한 조각들 (흐린 프레임 건너뛰기 등)
-        return [tuple(x) for x in s["pieces"]]
+        return [tuple(x[:2]) for x in s["pieces"]]
     lp = s["loop"]; a, b, T = lp["a"], lp["b"], lp["target"]
     pieces = [(s["start"], b)]
     while sum(e - st for st, e in pieces) + (s["end"] - a) - XF * len(pieces) < T:
@@ -296,12 +296,14 @@ def main():
         v = f"[0:v]trim={s['start']}:{ve},setpts=PTS-STARTPTS"
         if ve < s["end"]:
             v += f",tpad=stop_mode=clone:stop_duration={s['end'] - ve:.3f}"
-        a = f"[0:a]atrim={s['start']}:{s['end']},asetpts=PTS-STARTPTS"
+        a = f"[0:a]atrim={s['start']}:{s['end']},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo"
         if s.get("loop") or s.get("pieces"):
             P = loop_pieces(s); XF_ = s.get("xf", XF)
+            SRCI = [x[2] if isinstance(s.get("pieces", [[0]])[0], list) and len(x) > 2 else 0 for x in s.get("pieces", [[0, 0]] * len(P))]
             for q, (st, en) in enumerate(P):
-                fc.append(f"[0:v]trim={st}:{en},setpts=PTS-STARTPTS,fps={fps},setsar=1,format=yuv420p[lv{k}_{q}]")
-                fc.append(f"[0:a]atrim={st}:{en},asetpts=PTS-STARTPTS,afade=in:d=0.01,afade=out:st={en - st - 0.01:.3f}:d=0.01[la{k}_{q}]")
+                si = SRCI[q] if q < len(SRCI) else 0  # 0 = 원본, 1.. = extra_sources (기다리는 장면 영상 등)
+                fc.append(f"[{si}:v]trim={st}:{en},setpts=PTS-STARTPTS,scale=720:1280,fps={fps},setsar=1,format=yuv420p[lv{k}_{q}]")
+                fc.append(f"[{si}:a:0]atrim={st}:{en},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,afade=in:d=0.01,afade=out:st={en - st - 0.01:.3f}:d=0.01[la{k}_{q}]")
             if XF_ == 0:  # 겹치지 않고 바로 잇기 (흐린 겹침 프레임 없음)
                 n_ = len(P)
                 fc.append("".join(f"[lv{k}_{q}][la{k}_{q}]" for q in range(n_)) + f"concat=n={n_}:v=1:a=1[v{k}][a{k}]")
@@ -331,9 +333,11 @@ def main():
     fc.append("".join(x + y for x, y in zip(vl, al)) + f"concat=n={len(segs)}:v=1:a=1[vc][ac]")
     fc.append(f"[vc]scale={W}:{H}:flags=lanczos,crop={W}:{H - ct}:0:{ct},pad={W}:{H - ct + BAND}:0:{BAND}:black,crop={W}:{H}:0:0,"
               f"tpad=start_mode=clone:start_duration={INTRO}:stop_mode=clone:stop_duration={total - scene_end:.3f}[v0]")
-    inputs = ["-i", src]
+    extras = ep.get("extra_sources", [])
+    inputs = ["-i", src] + sum((["-i", os.path.join(base, x)] for x in extras), [])
+    NX = len(extras)
     cur = "v0"
-    for j, (p, st, en, fd) in enumerate(L, start=1):
+    for j, (p, st, en, fd) in enumerate(L, start=1 + NX):
         inputs += ["-loop", "1", "-t", f"{total:.3f}", "-i", p]
         s_in = f"[{j}:v]"
         if isinstance(fd, tuple):  # 나타났다 사라짐
@@ -344,7 +348,7 @@ def main():
         fc.append(f"[{cur}]{s_in}overlay=0:0:enable='between(t,{st:.3f},{en - 0.001:.3f})'[o{j}]"); cur = f"o{j}"
     fc.append(f"[{cur}]format=yuv420p[vout]")
     # 소리: 접속음 + 원본 + 안내 음성 + 복습 음성 + 마지막 음성 (+ 시그니처는 설정할 때만)
-    n = len(L) + 1
+    n = len(L) + 1 + NX
     fc.append("sine=f=880:d=0.12,afade=out:st=0.06:d=0.06,volume=0.25[c1];sine=f=1320:d=0.16,afade=out:st=0.08:d=0.08,volume=0.25,adelay=120|120[c2];"
               "[c1][c2]amix=inputs=2:normalize=0,aresample=48000,aformat=channel_layouts=stereo[chime]")
     fc.append(f"[ac]aresample=48000,aformat=channel_layouts=stereo,adelay={int(INTRO * 1000)}|{int(INTRO * 1000)},apad=whole_dur={total:.3f}[main]")
