@@ -113,11 +113,11 @@
     "signature": false
   },
   "intro": 1.5,
-  "profile": "assets/emma-profile.jpg",
+  "profile": "assets/emma-hiking.webp",
   "profile_crop": [
-    0.535,
+    0.555,
     0.36,
-    0.62
+    0.5
   ],
   "guide_voice": {
     "file": "audio/guide_1.15x.wav",

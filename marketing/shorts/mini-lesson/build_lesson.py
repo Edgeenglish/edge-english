@@ -343,7 +343,8 @@ def main():
     fc.append(f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:normalize=0[aout]")
 
     out = os.path.join(base, "output", f"{ep['name']}_편집본_{W}x{H}.mp4")
-    common = ["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", ";".join(fc), "-map", "[vout]", "-map", "[aout]", "-t", f"{total:.3f}"]
+    common = ["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", ";".join(fc), "-map", "[vout]", "-map", "[aout]", "-t", f"{total:.3f}",
+              "-frames:v", str(int(total * eval(fps)))]  # 두 패스의 프레임 수를 같게 (2패스 오류 방지)
     venc = ["-c:v", "libx264", "-preset", "slow", "-profile:v", "high", "-pix_fmt", "yuv420p", "-b:v", "8M", "-maxrate", "12M", "-bufsize", "16M", "-passlogfile", f"{lay}/pass"]
     subprocess.run(common + venc + ["-pass", "1", "-an", "-f", "null", os.devnull], check=True)
     subprocess.run(common + venc + ["-pass", "2", "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-movflags", "+faststart", out], check=True)
