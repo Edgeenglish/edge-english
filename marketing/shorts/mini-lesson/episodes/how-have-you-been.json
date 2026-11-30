@@ -25,11 +25,21 @@
     {
       "start": 1.94,
       "end": 3.49,
-      "loop": {
-        "a": 2.1,
-        "b": 3.3,
-        "target": 2.6
-      }
+      "pieces": [
+        [
+          1.94,
+          2.79
+        ],
+        [
+          2.0,
+          2.79
+        ],
+        [
+          2.0,
+          3.49
+        ]
+      ],
+      "xf": 0
     },
     {
       "start": 3.49,
@@ -38,15 +48,38 @@
     {
       "start": 5.62,
       "end": 8.86,
-      "loop": {
-        "a": 5.95,
-        "b": 8.6,
-        "target": 8.9
-      }
+      "pieces": [
+        [
+          5.62,
+          5.75
+        ],
+        [
+          6.0,
+          8.167
+        ],
+        [
+          6.375,
+          8.167
+        ],
+        [
+          6.375,
+          8.167
+        ],
+        [
+          6.375,
+          8.167
+        ],
+        [
+          6.375,
+          8.86
+        ]
+      ],
+      "xf": 0
     },
     {
       "start": 8.86,
-      "end": 10.0
+      "end": 10.0,
+      "video_end": 9.86
     }
   ],
   "lines": [
@@ -100,13 +133,13 @@
     }
   ],
   "cta": {
-    "voice": "audio/cta_1.2x.wav",
+    "voice": "audio/cta_1.5x.mp3",
     "volume": 0.85,
     "lines": [
       "실제 원어민 선생님과도",
       "이렇게 대화해 보고 싶다면?"
     ],
-    "stage2_at": 3.22,
+    "stage2_at": 2.55,
     "button": "무료 영어 레벨테스트",
     "sub": "프로필 링크 | edgeenglish.kr",
     "hold": 0.3,
@@ -115,21 +148,21 @@
   "intro": 1.5,
   "profile": "assets/emma-hiking.webp",
   "profile_crop": [
-    0.555,
-    0.36,
-    0.5
+    0.5,
+    0.5,
+    0.97
   ],
   "guide_voice": {
-    "file": "audio/guide_1.15x.wav",
+    "file": "audio/guide_1.5x.mp3",
     "at": 5.62,
     "volume": 1.1
   },
   "review": {
-    "voice": "audio/review_ko1.15x_tight.wav",
+    "voice": "audio/review_1.5x.mp3",
     "highlight_at": [
-      2.86,
-      6.08,
-      9.47
+      2.54,
+      4.8,
+      7.28
     ],
     "options": [
       {

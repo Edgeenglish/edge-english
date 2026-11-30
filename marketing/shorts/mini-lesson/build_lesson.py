@@ -26,6 +26,8 @@ XF = 0.5  # 기다리는 구간 이어 붙일 때 겹치는 길이
 
 def loop_pieces(s):
     """기다리는 구간 늘리기: 느리게 하지 않고, 원래 속도 그대로 [시작~b] → [a~b] 반복 → [a~끝] 을 부드럽게 겹쳐 이음"""
+    if s.get("pieces"):  # 직접 정한 조각들 (흐린 프레임 건너뛰기 등)
+        return [tuple(x) for x in s["pieces"]]
     lp = s["loop"]; a, b, T = lp["a"], lp["b"], lp["target"]
     pieces = [(s["start"], b)]
     while sum(e - st for st, e in pieces) + (s["end"] - a) - XF * len(pieces) < T:
@@ -35,8 +37,8 @@ def loop_pieces(s):
 
 
 def seg_len(s):
-    if s.get("loop"):
-        P = loop_pieces(s); return sum(e - st for st, e in P) - XF * (len(P) - 1)
+    if s.get("loop") or s.get("pieces"):
+        P = loop_pieces(s); return sum(e - st for st, e in P) - s.get("xf", XF) * (len(P) - 1)
     return (s["end"] - s["start"]) * s.get("slow", 1.0)
 
 
@@ -169,12 +171,17 @@ def blur_bg(frame):
 
 def review(options, frame, hl, title=None):
     """발음 복습: 선택지 3개를 한 화면에, 지금 읽는 문장만 노랑 (위에 안내 한 줄)"""
-    im = blur_bg(frame); d = ImageDraw.Draw(im)
+    im = Image.new("RGB", (W, H)); gd = ImageDraw.Draw(im)
+    for yy in range(H):  # 어두운 은은한 그라데이션 (강사 얼굴 없음)
+        t = yy / H; gd.line([(0, yy), (W, yy)], fill=(int(22 + 14 * t), int(23 + 14 * t), int(30 + 18 * t)))
+    base_ = im.convert("RGBA"); im = base_.copy(); d = ImageDraw.Draw(im)
     h = cards_height(options)
     y0 = 1000 - h / 2
     if title:
         d.text((W / 2, y0 - 80), title, font=font("Black", 52), fill=YEL, anchor="mm", stroke_width=6, stroke_fill=(0, 0, 0, 255))
     option_cards(d, options, y0, hl)
+    if title is not None or True:
+        out_ = base_.copy(); out_.alpha_composite(im); im = out_  # 반투명 카드 구멍 메우기 (뒤 영상 안 비침)
     return im
 
 
@@ -276,27 +283,35 @@ def main():
     if ep.get("promo"):  # 작은 고정 홍보 문구: 복습 화면이 뜨고 0.8초 뒤 서서히
         p = f"{lay}/promo.png"; promo(ep["promo"]).save(p); L.append((p, scene_end + 0.8, cta_start, 0.5))
     cb = cta_at + C["stage2_at"] - 0.05
-    p = f"{lay}/cta0.png"; cta(ep, fr, 0).save(p); L.append((p, cta_start, cb, 0.3))
+    p = f"{lay}/cta0.png"; cta(ep, fr, 0).save(p); L.append((p, cta_start, cb, 0))  # 앞 화면이 불투명이라 바로 바꿈
     p = f"{lay}/cta1.png"; cta(ep, fr, 1).save(p); L.append((p, cb, total + 1, 0))
 
     # 영상: 원본 → 구간별(듣는 구간만 느리게, 프레임 섞어 부드럽게) → 1080x1920 → 제목 띠 아래로
     fc, vl, al = [], [], []
     for k, s in enumerate(segs):
         f = s.get("slow", 1.0)
-        v = f"[0:v]trim={s['start']}:{s['end']},setpts=PTS-STARTPTS"
+        ve = s.get("video_end", s["end"])  # 끝 흐린 프레임은 바로 앞 깨끗한 프레임으로 멈춰 대체
+        v = f"[0:v]trim={s['start']}:{ve},setpts=PTS-STARTPTS"
+        if ve < s["end"]:
+            v += f",tpad=stop_mode=clone:stop_duration={s['end'] - ve:.3f}"
         a = f"[0:a]atrim={s['start']}:{s['end']},asetpts=PTS-STARTPTS"
-        if s.get("loop"):
-            P = loop_pieces(s)
+        if s.get("loop") or s.get("pieces"):
+            P = loop_pieces(s); XF_ = s.get("xf", XF)
             for q, (st, en) in enumerate(P):
                 fc.append(f"[0:v]trim={st}:{en},setpts=PTS-STARTPTS,fps={fps},setsar=1,format=yuv420p[lv{k}_{q}]")
-                fc.append(f"[0:a]atrim={st}:{en},asetpts=PTS-STARTPTS[la{k}_{q}]")
+                fc.append(f"[0:a]atrim={st}:{en},asetpts=PTS-STARTPTS,afade=in:d=0.01,afade=out:st={en - st - 0.01:.3f}:d=0.01[la{k}_{q}]")
+            if XF_ == 0:  # 겹치지 않고 바로 잇기 (흐린 겹침 프레임 없음)
+                n_ = len(P)
+                fc.append("".join(f"[lv{k}_{q}][la{k}_{q}]" for q in range(n_)) + f"concat=n={n_}:v=1:a=1[v{k}][a{k}]")
+                vl.append(f"[v{k}]"); al.append(f"[a{k}]")
+                continue
             cv, ca, acc = f"[lv{k}_0]", f"[la{k}_0]", P[0][1] - P[0][0]
             for q in range(1, len(P)):
-                off = acc - XF
-                fc.append(f"{cv}[lv{k}_{q}]xfade=transition=fade:duration={XF}:offset={off:.3f}[xv{k}_{q}]")
-                fc.append(f"{ca}[la{k}_{q}]acrossfade=d={XF}[xa{k}_{q}]")
+                off = acc - XF_
+                fc.append(f"{cv}[lv{k}_{q}]xfade=transition=fade:duration={XF_}:offset={off:.3f}[xv{k}_{q}]")
+                fc.append(f"{ca}[la{k}_{q}]acrossfade=d={XF_}[xa{k}_{q}]")
                 cv, ca = f"[xv{k}_{q}]", f"[xa{k}_{q}]"
-                acc += (P[q][1] - P[q][0]) - XF
+                acc += (P[q][1] - P[q][0]) - XF_
             sd = acc
             fc.append(f"{cv}setsar=1[v{k}]")
             fc.append(f"{ca}afade=in:d=0.015,afade=out:st={sd - 0.015:.3f}:d=0.015[a{k}]")
