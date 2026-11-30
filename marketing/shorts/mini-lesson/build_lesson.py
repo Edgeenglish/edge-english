@@ -18,9 +18,12 @@ YEL = (254, 209, 0, 255)
 font, seg_line, fit_size = B.font, B.seg_line, B.fit_size
 
 
+INTRO = 1.3  # 접속 화면 길이 (main 에서 편 설정값으로 바꿈)
+
+
 def tmap(segs, t):
-    """원본 시각 → 결과 시각 (앞 0.5초 접속 화면 포함)"""
-    out = 0.5
+    """원본 시각 → 결과 시각 (앞 접속 화면 포함)"""
+    out = INTRO
     for s in segs:
         f = s.get("slow", 1.0)
         if t <= s["end"]:
@@ -44,10 +47,6 @@ def ui_layer(ep):
     fa = font("SemiBold", 28); t = "AI 가상 강사 체험"
     tw = fa.getlength(t); d.rounded_rectangle([W - 40 - tw - 32, BAND + 24, W - 40, BAND + 24 + 48], radius=24, fill=(0, 0, 0, 120))
     d.text((W - 40 - tw / 2 - 16, BAND + 48), t, font=fa, fill=(255, 255, 255, 230), anchor="mm")
-    # 이름표
-    fn = font("Bold", 34); t = ep.get("teacher", "Emma"); tw = fn.getlength(t)
-    d.rounded_rectangle([40, 1170, 40 + tw + 40, 1170 + 58], radius=12, fill=(0, 0, 0, 140))
-    d.text((60, 1199), t, font=fn, fill=(255, 255, 255, 255), anchor="lm")
     # 아래 아이콘 (마이크·카메라·종료)
     cy = 1700
     for k, cx in enumerate([390, 540, 690]):
@@ -109,12 +108,31 @@ def choices(ln):
     return im
 
 
-def connecting():
+def name_tag(ep):
+    """수업 시작 때 한 번만 잠깐 보이는 이름표 (작게, 왼쪽 아래)"""
     im, d = layer()
-    d.rectangle([0, BAND, W, H], fill=(28, 28, 32, 255))
-    d.ellipse([W / 2 - 70, 1000, W / 2 + 70, 1140], fill=(70, 70, 78, 255))
-    d.text((W / 2, 1070), "E", font=font("Bold", 70), fill=(255, 255, 255, 255), anchor="mm")
-    d.text((W / 2, 1210), "Connecting...", font=font("SemiBold", 48), fill=(235, 235, 235, 255), anchor="mm")
+    fn = font("SemiBold", 34); t = ep.get("teacher", "Emma"); tw = fn.getlength(t)
+    d.rounded_rectangle([40, 1170, 40 + tw + 44, 1170 + 60], radius=14, fill=(24, 25, 30, 190))
+    d.text((62, 1200), t, font=fn, fill=(255, 255, 255, 255), anchor="lm")
+    return im
+
+
+def connecting(ep, base, dots):
+    """밝은 화상수업 대기 화면: 원형 프로필 + 이름 + Connecting(점 개수 dots)"""
+    im, d = layer()
+    d.rectangle([0, BAND, W, H], fill=(243, 244, 247, 255))
+    ph = Image.open(os.path.join(base, ep["profile"])).convert("RGB")
+    fx, fy, fs = ep.get("profile_crop", [0.5, 0.33, 0.42])  # 얼굴 중심(비율)·크기(가로 비율)
+    pw, phh = ph.size; s = int(pw * fs)
+    cx, cy = int(pw * fx), int(phh * fy)
+    face = ph.crop((cx - s // 2, cy - s // 2, cx + s // 2, cy + s // 2)).resize((300, 300), Image.LANCZOS)
+    m = Image.new("L", (300, 300), 0); ImageDraw.Draw(m).ellipse([0, 0, 299, 299], fill=255)
+    py = 860
+    d.ellipse([W / 2 - 158, py - 8, W / 2 + 158, py + 308], fill=(255, 255, 255, 255))
+    im.paste(face, (int(W / 2 - 150), py), m)
+    d.text((W / 2, py + 370), ep.get("teacher", "Emma"), font=font("Bold", 56), fill=(30, 32, 38, 255), anchor="mm")
+    t = "Connecting"; f = font("Medium", 40); tw = f.getlength(t + "...")
+    d.text((W / 2 - tw / 2, py + 450), t + "." * dots, font=f, fill=(110, 114, 124, 255), anchor="lm")
     return im
 
 
@@ -137,6 +155,8 @@ def cta(ep, frame):
 def main():
     ep_path = sys.argv[1]
     ep = json.load(open(ep_path, encoding="utf-8"))
+    global INTRO
+    INTRO = ep.get("intro", 1.3)
     base = os.path.dirname(os.path.abspath(ep_path)) + "/.."
     src = os.path.join(base, ep["source"])
     lay = os.path.join(base, "output", "layers", ep["name"]); os.makedirs(lay, exist_ok=True)
@@ -148,7 +168,12 @@ def main():
     # 그림 레이어
     L = []  # (path, start, end, fade)
     p = f"{lay}/ui.png"; ui_layer(ep).save(p); L.append((p, 0, scene_end, 0))
-    p = f"{lay}/connecting.png"; connecting().save(p); L.append((p, 0, 0.5, 0))
+    n_d = 3
+    for k in range(n_d):  # 점이 하나씩 늘어나는 아주 작은 로딩 느낌
+        p = f"{lay}/connecting{k}.png"; connecting(ep, base, k + 1).save(p)
+        L.append((p, INTRO * k / n_d, INTRO if k == n_d - 1 else INTRO * (k + 1) / n_d, 0))
+    p = f"{lay}/name.png"; name_tag(ep).save(p)
+    nt0 = INTRO + 0.2; L.append((p, nt0, nt0 + 1.4, ("inout", 0.25)))
     for i, ln in enumerate(ep["lines"]):
         im = {"teacher": teacher_line, "answer": answer_bubble, "choices": choices}[ln["type"]](ln)
         p = f"{lay}/line{i}.png"; im.save(p)
@@ -171,13 +196,16 @@ def main():
         vl.append(f"[v{k}]"); al.append(f"[a{k}]")
     fc.append("".join(x + y for x, y in zip(vl, al)) + f"concat=n={len(segs)}:v=1:a=1[vc][ac]")
     fc.append(f"[vc]scale={W}:{H}:flags=lanczos,crop={W}:{H - ct}:0:{ct},pad={W}:{H - ct + BAND}:0:{BAND}:black,crop={W}:{H}:0:0,"
-              f"tpad=start_mode=clone:start_duration=0.5:stop_mode=clone:stop_duration={C['duration']}[v0]")
+              f"tpad=start_mode=clone:start_duration={INTRO}:stop_mode=clone:stop_duration={C['duration']}[v0]")
     inputs = ["-i", src]
     cur = "v0"
     for j, (p, st, en, fd) in enumerate(L, start=1):
         inputs += ["-loop", "1", "-t", f"{total:.3f}", "-i", p]
         s_in = f"[{j}:v]"
-        if fd:
+        if isinstance(fd, tuple):  # 나타났다 사라짐
+            dd = fd[1]
+            fc.append(f"{s_in}format=rgba,fade=in:st={st:.3f}:d={dd}:alpha=1,fade=out:st={en - dd:.3f}:d={dd}:alpha=1[f{j}]"); s_in = f"[f{j}]"
+        elif fd:
             fc.append(f"{s_in}format=rgba,fade=in:st={st:.3f}:d={fd}:alpha=1[f{j}]"); s_in = f"[f{j}]"
         fc.append(f"[{cur}]{s_in}overlay=0:0:enable='between(t,{st:.3f},{en - 0.001:.3f})'[o{j}]"); cur = f"o{j}"
     fc.append(f"[{cur}]format=yuv420p[vout]")
@@ -187,7 +215,7 @@ def main():
     inputs += ["-i", sig]
     fc.append("sine=f=880:d=0.12,afade=out:st=0.06:d=0.06,volume=0.25[c1];sine=f=1320:d=0.16,afade=out:st=0.08:d=0.08,volume=0.25,adelay=120|120[c2];"
               "[c1][c2]amix=inputs=2:normalize=0,aresample=48000,aformat=channel_layouts=stereo[chime]")
-    fc.append(f"[ac]aresample=48000,aformat=channel_layouts=stereo,adelay=500|500,apad=whole_dur={total:.3f}[main]")
+    fc.append(f"[ac]aresample=48000,aformat=channel_layouts=stereo,adelay={int(INTRO * 1000)}|{int(INTRO * 1000)},apad=whole_dur={total:.3f}[main]")
     ms = int((scene_end + C["signature_at"]) * 1000)
     fc.append(f"[{n}:a]atrim=start=0.10,asetpts=PTS-STARTPTS,atempo=1.35,aresample=48000,aformat=channel_layouts=stereo,adelay={ms}|{ms}[sig]")
     fc.append("[main][chime][sig]amix=inputs=3:duration=first:normalize=0[aout]")
