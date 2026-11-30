@@ -32312,6 +32312,621 @@ begin
   execute d2;
 end $$;
 
+-- &gt;&gt;&gt; 20261126100000_lms_ttl_substitute.sql
+-- =====================================================================
+-- 강사 임시 근무 지역 변경 → 대체강사 경로 A+ (정책 원본 H26(218) 보충3, 대표 11/25)
+--  같은 주에 새 시간이 없는 회차에만 학생이 '대체강사와 수업' → 그 수업 시각만 tutor_time_off 를 새 종류
+--  'temp_location' 으로 만들고 leave_items 로 기존 운영진 휴무 화면(대체 강사 찾기 → 확정 안내)에 올림
+--  실제 휴무와 구분: 휴무 목록·통계(kind='leave' 만 셈) · 수강기간 연장(보강 선택 막음) · 학생 휴무 안내(leave_options 안 만듦)
+--  대체강사를 못 구하면 운영진 [운영진 확인으로 돌리기] → 기록 철회 + 그 회차 '운영진 확인'(H26(218) 종료일 안 연장 규칙)
+--  대표 11/25 답: 대체강사 요청 문구 'unavailable at this time'(임시 근무 지역만) · 학생 답은 [좋아요]만 ·
+--   강사 화면 'Cover needed' / 'Cover confirmed' · 학생 화면 '🕒 대체강사 배정 중' · 학생 카톡 문구(운영진 복사용, 화면 코드)
+--  메일: 학생이 고를 때는 없음. 그 뒤는 기존 대체 수업 절차와 같음 (대체강사 요청 메일 → 확정 메일)
+-- =====================================================================
+
+alter table tutor_time_off drop constraint if exists tutor_time_off_kind_check;
+alter table tutor_time_off add constraint tutor_time_off_kind_check check (kind in ('block', 'leave', 'temp_location'));
+
+alter table temp_location_moves drop constraint if exists temp_location_moves_state_check;
+alter table temp_location_moves add constraint temp_location_moves_state_check
+  check (state in ('proposed', 'returned', 'later', 'confirmed', 'admin', 'admin_done', 'substitute'));
+alter table temp_location_moves add column if not exists leave_item_id uuid references leave_items(id);
+alter table temp_location_moves add column if not exists time_off_id uuid references tutor_time_off(id);
+
+-- 대상 회차: 'substitute'(대체강사 절차 중) 줄은 수업이 끝나기 전까지 보임 (나머지는 20261125100000 그대로)
+create or replace function lms_ttl_rows(p_tutor uuid, p_student uuid)
+returns table (key text, lesson_id uuid, pending_id uuid, tutor_id uuid, student_id uuid, enrollment_id uuid, location_id uuid,
+               orig_starts_at timestamptz, minutes integer, state text, new_starts_at timestamptz, conflict text, batch_id uuid, move_id uuid)
+language sql stable security definer set search_path = public as $$
+  with det as (
+    select 'l:' || l.id as key, l.id as lesson_id, null::uuid as pending_id, l.tutor_id, l.student_id, l.enrollment_id,
+           lms_tutor_location_at(l.tutor_id, l.starts_at) as location_id, l.starts_at as orig,
+           (extract(epoch from l.ends_at - l.starts_at) / 60)::int as minutes
+    from lessons l
+    where (p_tutor is null or l.tutor_id = p_tutor) and (p_student is null or l.student_id = p_student)
+      and l.kind = 'regular' and l.state = 'scheduled' and l.voided_at is null and l.original_tutor_id is null
+      and l.enrollment_id is not null and l.starts_at &gt; now()
+      and lms_tutor_location_at(l.tutor_id, l.starts_at) is not null
+      and not lms_tutor_available(l.tutor_id, l.starts_at)
+      and not exists (select 1 from tutor_time_off o where o.tutor_id = l.tutor_id and o.starts_at &lt; l.ends_at and l.starts_at &lt; o.ends_at)
+      and not exists (select 1 from leave_items li where li.lesson_id = l.id and li.withdrawn_at is null)
+      and not exists (select 1 from temp_location_moves m where m.lesson_id = l.id)
+    union all
+    select 'p:' || p.id, null::uuid, p.id, p.tutor_id, p.student_id, p.enrollment_id,
+           lms_tutor_location_at(p.tutor_id, (p.original_date + p.time_kst) at time zone 'Asia/Seoul'),
+           (p.original_date + p.time_kst) at time zone 'Asia/Seoul', e.duration_min::int
+    from plan_pending_lessons p join enrollments e on e.id = p.enrollment_id
+    where (p_tutor is null or p.tutor_id = p_tutor) and (p_student is null or p.student_id = p_student)
+      and p.resolved_at is null
+      and not exists (select 1 from temp_location_moves m where m.pending_id = p.id)
+  )
+  select d.key, d.lesson_id, d.pending_id, d.tutor_id, d.student_id, d.enrollment_id, d.location_id, d.orig, d.minutes,
+         null::text, null::timestamptz, null::text, null::uuid, null::uuid
+  from det d where d.location_id is not null
+  union all
+  select 'l:' || m.lesson_id, m.lesson_id, null::uuid, m.tutor_id, m.student_id, m.enrollment_id,
+         lms_tutor_location_at(l.tutor_id, l.starts_at), l.starts_at, m.minutes,
+         null::text, null::timestamptz, null::text, null::uuid, m.id
+  from temp_location_moves m join lessons l on l.id = m.lesson_id
+  where (p_tutor is null or m.tutor_id = p_tutor) and (p_student is null or m.student_id = p_student)
+    and m.state = 'confirmed' and lms_ttl_needs_move(m.lesson_id)
+  union all
+  select case when m.lesson_id is not null then 'l:' || m.lesson_id else 'p:' || m.pending_id end,
+         m.lesson_id, m.pending_id, m.tutor_id, m.student_id, m.enrollment_id, m.location_id, m.orig_starts_at, m.minutes,
+         m.state, m.new_starts_at, m.conflict, m.batch_id, m.id
+  from temp_location_moves m
+  where (p_tutor is null or m.tutor_id = p_tutor) and (p_student is null or m.student_id = p_student)
+    and ((m.state = 'confirmed' and m.lesson_id is not null and not lms_ttl_needs_move(m.lesson_id))
+         or (m.state = 'confirmed' and m.pending_id is not null
+             and not (m.result_lesson_id is not null and (lms_ttl_needs_move(m.result_lesson_id)
+                      or exists (select 1 from temp_location_moves m2 where m2.lesson_id = m.result_lesson_id))))
+         or m.state in ('admin', 'admin_done')
+         or (m.state = 'substitute' and exists (select 1 from lessons l where l.id = m.lesson_id and l.voided_at is null and l.ends_at &gt; now()))
+         or (m.state not in ('confirmed', 'admin', 'admin_done', 'substitute') and m.lesson_id is not null
+             and exists (select 1 from lessons l where l.id = m.lesson_id and l.state = 'scheduled' and l.voided_at is null
+                         and l.starts_at &gt; now() and not lms_tutor_available(l.tutor_id, l.starts_at)))
+         or (m.state not in ('confirmed', 'admin', 'admin_done', 'substitute') and m.pending_id is not null
+             and exists (select 1 from plan_pending_lessons p where p.id = m.pending_id and p.resolved_at is null)))
+$$;
+
+-- To do 묶음: 대체강사 절차로 넘긴 회차는 '처리 끝'으로 셈 (확정·운영진 처리와 같게)
+create or replace function lms_ttl_items(p_tutor uuid, p_student uuid)
+returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(g order by g -&gt;&gt; 'first'), '[]'::jsonb) from (
+    select jsonb_build_object(
+             'tutor_id', r.tutor_id, 'tutor', tu.name, 'student_id', r.student_id,
+             'student', lms_tutor_student_label(s.name_en, s.display_name),
+             'location_id', r.location_id, 'city', loc.city, 'timezone', loc.timezone, 'from', loc.starts_on, 'to', loc.ends_on,
+             'first', min(r.orig_starts_at),
+             'rc_pending', exists (select 1 from regular_change_requests q where q.student_id = r.student_id and q.status = 'pending'),
+             'rows', jsonb_agg(jsonb_build_object('key', r.key, 'orig', r.orig_starts_at, 'minutes', r.minutes, 'state', r.state,
+                                                  'new', r.new_starts_at, 'conflict', r.conflict) order by r.orig_starts_at)) as g
+    from lms_ttl_rows(p_tutor, p_student) r
+    join tutors tu on tu.id = r.tutor_id
+    join students s on s.id = r.student_id
+    join tutor_locations loc on loc.id = r.location_id
+    group by r.tutor_id, tu.name, r.student_id, s.name_en, s.display_name, r.location_id, loc.city, loc.timezone, loc.starts_on, loc.ends_on
+    having bool_or(r.state is null or r.state not in ('confirmed', 'admin_done', 'substitute'))
+  ) x
+$$;
+
+-- 한 회차를 대체강사 절차로: 그 수업 시각만 '임시 근무 지역' 기록 + leave_items(미정, 학생 안내 글 없음)
+--  협의 필요 회차는 원래 시각에 수업을 만든 뒤 넘김 (처리 줄은 그 수업을 가리키게 바꿈)
+create or replace function lms_ttl_to_sub(p_tutor uuid, p_student uuid, p_key text, p_batch uuid, p_by text)
+returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  r record;
+  p plan_pending_lessons;
+  l lessons;
+  v_off uuid;
+  v_item uuid;
+begin
+  select * into r from lms_ttl_rows(p_tutor, p_student) x where x.key = p_key;
+  if not found then return 'gone'; end if;
+  perform set_config('app.actor_via', 'ttl_substitute', true);
+  if r.lesson_id is not null then
+    select * into l from lessons where id = r.lesson_id for update;
+    if l.state &lt;&gt; 'scheduled' or l.voided_at is not null or l.starts_at &lt;= now() then return 'gone'; end if;
+  else
+    select * into p from plan_pending_lessons where id = r.pending_id for update;
+    if p.resolved_at is not null then return 'gone'; end if;
+    begin
+      insert into lessons (enrollment_id, student_id, tutor_id, kind, seq, starts_at, ends_at, created_by)
+      values (r.enrollment_id, r.student_id, r.tutor_id, 'regular', p.seq, r.orig_starts_at, r.orig_starts_at + make_interval(mins =&gt; r.minutes), auth.uid())
+      returning * into l;
+    exception when exclusion_violation or unique_violation then
+      perform lms_ttl_save(to_jsonb(r), 'admin', null, 'busy', p_batch, p_by, null);
+      return 'admin';
+    end;
+    update plan_pending_lessons set lesson_id = l.id, resolved_at = now() where id = p.id;
+  end if;
+  if exists (select 1 from leave_items li where li.lesson_id = l.id and li.withdrawn_at is null) then return 'gone'; end if;
+
+  insert into tutor_time_off (tutor_id, starts_at, ends_at, kind, reason, created_by)
+  values (l.tutor_id, l.starts_at, l.ends_at, 'temp_location', 'Temporary work location', auth.uid())
+  returning id into v_off;
+  -- 예전에 철회된 줄이 있으면 다시 씀 (수업당 1줄, 지우기 금지)
+  update leave_items set time_off_id = v_off, tutor_id = l.tutor_id, student_id = l.student_id, enrollment_id = l.enrollment_id,
+         starts_at = l.starts_at, ends_at = l.ends_at, choice = 'undecided', sub_tutor_id = null, sub_stage = null, sub_lesson_id = null,
+         decided_at = null, decided_by = null, lesson_gone_at = null, withdrawn_at = null, ask_mailed_at = null, ask_nudged_at = null
+  where lesson_id = l.id
+  returning id into v_item;
+  if v_item is null then
+    insert into leave_items (time_off_id, tutor_id, student_id, enrollment_id, lesson_id, starts_at, ends_at, choice, created_by)
+    values (v_off, l.tutor_id, l.student_id, l.enrollment_id, l.id, l.starts_at, l.ends_at, 'undecided', auth.uid())
+    returning id into v_item;
+  end if;
+
+  perform lms_ttl_save(to_jsonb(r), 'substitute', null, null, p_batch, p_by, l.id);
+  update temp_location_moves set lesson_id = l.id, pending_id = null, leave_item_id = v_item, time_off_id = v_off, decided_at = now()
+  where (r.lesson_id is not null and lesson_id = r.lesson_id) or (r.pending_id is not null and pending_id = r.pending_id);
+  return 'substitute';
+end $$;
+
+-- 신청 공통 (20261125100000 에 {key, sub:true} 추가 — 학생만, 같은 주에 고를 시간이 없는 회차만)
+create or replace function lms_ttl_submit(p_tutor uuid, p_student uuid, p_items jsonb, p_by text)
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  it jsonb;
+  r record;
+  v_batch uuid := gen_random_uuid();
+  v_at timestamptz;
+  c text;
+  st text;
+  n_ok integer := 0;
+  n_admin integer := 0;
+  n_sent integer := 0;
+  n_sub integer := 0;
+  v_weeks jsonb := '[]'::jsonb;
+  v_opt jsonb;
+  w record;
+begin
+  perform pg_advisory_xact_lock(hashtextextended('ttl:' || p_tutor, 0));
+  if exists (select 1 from regular_change_requests q where q.student_id = p_student and q.status = 'pending') then
+    raise exception '%', case when p_by = 'tutor' then 'The student has a pending regular schedule change. Please try again after it is processed.'
+                              else '정규 시간 변경 신청이 처리된 뒤에 고를 수 있어요.' end using hint = 'ttl';
+  end if;
+  if exists (select 1 from temp_location_moves m where m.tutor_id = p_tutor and m.student_id = p_student and m.state = 'proposed') then
+    raise exception '%', case when p_by = 'tutor' then 'Waiting for the student to confirm your last request.'
+                              else '선생님이 신청한 수업 시간을 먼저 확인해 주세요.' end using hint = 'ttl';
+  end if;
+  if jsonb_typeof(p_items) &lt;&gt; 'array' or jsonb_array_length(p_items) = 0 then
+    raise exception '%', case when p_by = 'tutor' then 'Choose at least one class.' else '고른 수업이 없어요.' end using hint = 'ttl';
+  end if;
+  if exists (select 1 from jsonb_array_elements(p_items) x where (x -&gt;&gt; 'sub')::boolean is true) then
+    if p_by &lt;&gt; 'student' then raise exception 'Only the student can choose a cover tutor.' using hint = 'ttl'; end if;
+    v_opt := lms_ttl_options(p_tutor, p_student);
+  end if;
+  for it in select * from jsonb_array_elements(p_items) loop
+    select * into r from lms_ttl_rows(p_tutor, p_student) x where x.key = it -&gt;&gt; 'key';
+    if not found or not (r.state is null or r.state in ('later', 'returned')) then
+      raise exception '%', case when p_by = 'tutor' then 'This class was already handled. Please reopen the list.'
+                                else '이미 처리된 수업이 있어요. 창을 닫고 다시 열어 주세요.' end using hint = 'ttl';
+    end if;
+    if (it -&gt;&gt; 'later')::boolean is true then
+      perform lms_ttl_save(to_jsonb(r), 'later', null, null, v_batch, p_by, null);
+      continue;
+    end if;
+    if (it -&gt;&gt; 'sub')::boolean is true then
+      if not exists (select 1 from jsonb_array_elements(v_opt -&gt; 'rows') o
+                     where o -&gt;&gt; 'key' = r.key and jsonb_array_length(coalesce(o -&gt; 'cands', '[]'::jsonb)) = 0) then
+        raise exception '같은 주에 고를 수 있는 시간이 생겼어요. 창을 닫고 다시 열어 주세요.' using hint = 'ttl';
+      end if;
+      st := lms_ttl_to_sub(p_tutor, p_student, r.key, v_batch, p_by);
+      if st = 'substitute' then n_sub := n_sub + 1; elsif st = 'admin' then n_admin := n_admin + 1; end if;
+      continue;
+    end if;
+    v_at := case when (it -&gt;&gt; 'admin')::boolean is true then null else (it -&gt;&gt; 'at')::timestamptz end;
+    if v_at is null and (it -&gt;&gt; 'admin')::boolean is not true then
+      raise exception '%', case when p_by = 'tutor' then 'Choose a time for every class.' else '시간을 고르지 않은 수업이 있어요.' end using hint = 'ttl';
+    end if;
+    if p_by = 'tutor' then
+      if v_at is not null then
+        c := lms_ttl_conflict(r.tutor_id, r.student_id, r.enrollment_id, r.location_id, r.lesson_id, r.orig_starts_at, r.minutes, v_at);
+        if c is not null or not lms_tutor_available(r.tutor_id, v_at) then
+          raise exception 'One of the times is no longer available (%). Please reopen the list.', coalesce(c, 'hours') using hint = 'ttl';
+        end if;
+      end if;
+      perform lms_ttl_save(to_jsonb(r), 'proposed', v_at, null, v_batch, p_by, null);
+      n_sent := n_sent + 1;
+    else
+      st := lms_ttl_confirm_one(p_tutor, p_student, r.key, v_at, v_batch, p_by);
+      if st = 'confirmed' then n_ok := n_ok + 1; else n_admin := n_admin + 1; end if;
+      v_weeks := v_weeks || jsonb_build_object('e', r.enrollment_id, 'w', lms_rc_monday((r.orig_starts_at at time zone 'Asia/Seoul')::date));
+    end if;
+  end loop;
+  for w in select distinct (x -&gt;&gt; 'e')::uuid e, (x -&gt;&gt; 'w')::date wk from jsonb_array_elements(v_weeks) x loop
+    perform lms_ttl_reseq(w.e, w.wk);
+  end loop;
+  if p_by = 'tutor' then perform lms_ttl_proposed_mail(p_tutor, p_student, v_batch);
+  else perform lms_ttl_confirmed_mail(v_batch); end if;
+  return jsonb_build_object('ok', n_ok, 'admin', n_admin, 'sent', n_sent, 'sub', n_sub, 'batch', v_batch,
+    'left', (select count(*) from lms_ttl_rows(p_tutor, p_student) x where x.state is null or x.state in ('later', 'returned')));
+end $$;
+
+-- 대체강사를 못 구함 / 학생이 운영진에게 문의 → 운영진이 [운영진 확인으로 돌리기]: 기록 철회 + 그 회차 '운영진 확인'
+--  확정된 대체 수업은 먼저 휴무 화면 [다시 고르기]로 되돌린 뒤. 대체강사에게 요청 메일이 이미 갔으면 기존과 같이 '요청 끝' 메일이 감
+create or replace function admin_ttl_sub_back(p_item uuid)
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  me uuid := auth.uid();
+  it leave_items;
+  o tutor_time_off;
+begin
+  if not is_admin() then raise exception '운영자(추가 인증 완료)만 처리할 수 있습니다.' using errcode = '42501'; end if;
+  select * into it from leave_items where id = p_item for update;
+  if not found then raise exception '수업이 없습니다.'; end if;
+  select * into o from tutor_time_off where id = it.time_off_id for update;
+  if o.kind is distinct from 'temp_location' or it.withdrawn_at is not null then raise exception '임시 근무 지역 대체 수업이 아닙니다.'; end if;
+  if it.sub_stage = 'confirmed' then raise exception '확정된 대체 수업은 [다시 고르기]로 먼저 되돌려 주세요.'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('ttl:' || it.tutor_id, 0));
+  perform set_config('app.actor_id', me::text, true);
+  perform set_config('app.actor_via', 'admin_ttl_sub_back', true);
+  update lesson_notices set status = 'not_needed' where leave_item_id = it.id and status = 'pending';
+  update leave_items set choice = 'undecided', sub_tutor_id = null, sub_stage = null, sub_lesson_id = null,
+         decided_at = null, decided_by = null, withdrawn_at = now()
+  where id = it.id;
+  update tutor_time_off
+  set withdrawn_range = tstzrange(starts_at, ends_at), starts_at = timestamptz '1900-01-01 00:00:00+09', ends_at = timestamptz '1900-01-01 00:00:01+09',
+      withdrawn_at = now(), withdrawn_by = me, withdraw_note = '대체강사 없음 → 운영진 확인'
+  where id = o.id;
+  update temp_location_moves set state = 'admin', conflict = 'no_sub', by_kind = 'admin', decided_at = now(), orig_starts_at = it.starts_at
+  where leave_item_id = it.id;
+  return jsonb_build_object('state', 'admin');
+end $$;
+
+revoke all on function lms_ttl_to_sub(uuid, uuid, text, uuid, text), lms_ttl_rows(uuid, uuid), lms_ttl_items(uuid, uuid),
+  lms_ttl_submit(uuid, uuid, jsonb, text) from public, anon, authenticated;
+grant execute on function admin_ttl_sub_back(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------
+-- 기존 함수는 지금 DB 정의에 몇 군데만 끼워 넣음 (다른 세션 변경을 덮어쓰지 않게). 끼울 곳이 없으면 멈춤
+-- ---------------------------------------------------------------------
+do $$
+declare
+  d text;
+  n text;
+  v_ttl text := 'exists (select 1 from leave_items tli join tutor_time_off tto on tto.id = tli.time_off_id where tli.lesson_id = l.id and tli.withdrawn_at is null and tto.kind = ''temp_location'')';
+begin
+  -- 강사 화면: 임시 근무 지역 대체 수업 표시 ('Cover needed' / 'Cover confirmed')
+  d := pg_get_functiondef('tutor_screen'::regproc);
+  if position('ttl_cover' in d) = 0 then
+    n := replace(d, $x$'leave_open', l.state = 'scheduled' and exists (select 1 from leave_items li where li.lesson_id = l.id and li.lesson_gone_at is null$x$,
+                 $x$'ttl_cover', $x$ || v_ttl || $x$,
+        'leave_open', l.state = 'scheduled' and exists (select 1 from leave_items li where li.lesson_id = l.id and li.lesson_gone_at is null$x$);
+    n := replace(n, $x$'covering', false, 'covered_by_other', true,$x$, $x$'covering', false, 'covered_by_other', true, 'ttl_cover', $x$ || v_ttl || ',');
+    if (length(n) - length(replace(n, 'ttl_cover', ''))) / length('ttl_cover') &lt;&gt; 2 then raise exception 'tutor_screen: 끼울 곳을 못 찾음'; end if;
+    execute n;
+  end if;
+
+  -- 학생 화면: 수업 '🕒 대체강사 배정 중' · 대체강사 확인 창을 휴무 안내와 나눔
+  d := pg_get_functiondef('student_screen'::regproc);
+  if position('ttl_cover' in d) = 0 then
+    n := replace(d, $x$'leave_open', exists (select 1 from leave_items li where li.lesson_id = l.id and li.lesson_gone_at is null$x$,
+                 $x$'ttl_cover', $x$ || v_ttl || $x$,
+        'leave_open', exists (select 1 from leave_items li where li.lesson_id = l.id and li.lesson_gone_at is null$x$);
+    n := replace(n, $x$'off_from', o.starts_at, 'off_to', o.ends_at)$x$, $x$'off_from', o.starts_at, 'off_to', o.ends_at, 'off_kind', o.kind)$x$);
+    if position('ttl_cover' in n) = 0 or position('off_kind' in n) = 0 then raise exception 'student_screen: 끼울 곳을 못 찾음'; end if;
+    execute n;
+  end if;
+
+  -- 강사 일정 화면: 임시 근무 지역 기록은 막은 시간처럼 그리지 않음 (근무 시간 밖이라 이미 빈 칸, 수업 줄에 'Cover needed')
+  d := pg_get_functiondef('tutor_schedule'::regproc);
+  if position('temp_location' in d) = 0 then
+    n := replace(d, $x$from tutor_time_off o where o.tutor_id = v_tutor and o.starts_at &lt; v_b and v_a &lt; o.ends_at)$x$,
+                 $x$from tutor_time_off o where o.tutor_id = v_tutor and o.kind &lt;&gt; 'temp_location' and o.starts_at &lt; v_b and v_a &lt; o.ends_at)$x$);
+    if n = d then raise exception 'tutor_schedule: 끼울 곳을 못 찾음'; end if;
+    execute n;
+  end if;
+
+  -- 대체강사 요청 메일: 임시 근무 지역만인 묶음은 'unavailable at this time' (대표 11/25 '넣어')
+  d := pg_get_functiondef('lms_cover_mail_run'::regproc);
+  if position('unavailable at this time' in d) = 0 then
+    n := replace(d, $x$'One of our tutors is on leave. ' ||$x$,
+                 $x$case when exists (select 1 from leave_items i2 join tutor_time_off t2 on t2.id = i2.time_off_id where i2.id = any(v_ids) and t2.kind = 'leave')
+             then 'One of our tutors is on leave. ' else 'One of our tutors is unavailable at this time. ' end ||$x$);
+    if n = d then raise exception 'lms_cover_mail_run: 끼울 곳을 못 찾음'; end if;
+    execute n;
+  end if;
+
+  -- 임시 근무 지역 회차는 '기존 강사와 보강'(= 휴무 보강 + 수강기간 자동 연장)으로 못 바꿈 → 운영진 확인으로 돌리기
+  d := pg_get_functiondef('admin_leave_choose'::regproc);
+  if position('temp_location' in d) = 0 then
+    n := replace(d, $x$raise exception '휴무인 강사는 대체강사가 될 수 없습니다.'; end if;$x$,
+                 $x$raise exception '휴무인 강사는 대체강사가 될 수 없습니다.'; end if;
+    if p_choice = 'wait' and exists (select 1 from tutor_time_off t where t.id = it.time_off_id and t.kind = 'temp_location') then
+      raise exception '임시 근무 지역 수업은 보강으로 바꿀 수 없어요. [운영진 확인으로 돌리기]를 눌러 주세요.';
+    end if;$x$);
+    if n = d then raise exception 'admin_leave_choose: 끼울 곳을 못 찾음'; end if;
+    execute n;
+  end if;
+  d := pg_get_functiondef('lms_leave_choose_core'::regproc);
+  if position('temp_location' in d) = 0 then
+    n := replace(d, $x$raise exception '휴무인 강사는 대체강사가 될 수 없습니다.'; end if;$x$,
+                 $x$raise exception '휴무인 강사는 대체강사가 될 수 없습니다.'; end if;
+    if p_choice = 'wait' and exists (select 1 from tutor_time_off t where t.id = it.time_off_id and t.kind = 'temp_location') then
+      raise exception '임시 근무 지역 수업은 보강으로 바꿀 수 없어요. [운영진 확인으로 돌리기]를 눌러 주세요.';
+    end if;$x$);
+    if n = d then raise exception 'lms_leave_choose_core: 끼울 곳을 못 찾음'; end if;
+    execute n;
+  end if;
+  d := pg_get_functiondef('student_leave_answer'::regproc);
+  if position('temp_location' in d) = 0 then
+    n := replace(d, $x$  if p_answer = 'ok' then$x$,
+                 $x$  if p_answer = 'makeup' and exists (select 1 from leave_items i join tutor_time_off t on t.id = i.time_off_id
+                                        where i.id = any(p_items) and t.kind = 'temp_location') then
+    raise exception '운영진에게 문의해 주세요.' using hint = 'not_open';
+  end if;
+  if p_answer = 'ok' then$x$);
+    if n = d then raise exception 'student_leave_answer: 끼울 곳을 못 찾음'; end if;
+    execute n;
+  end if;
+end $$;
+
+-- &gt;&gt;&gt; 20261126110000_lms_ttl_substitute_any.sql
+-- 학생은 어느 회차든 '대체강사와 수업' 가능 (H26(218) 보충5, 대표 11/25: 강사가 연 시간 중 학생이 갈 수 있는 시간이 없을 때도)
+--  20261126100000 의 '같은 주 후보 0개만' 검사를 뺌. 학생만(강사 신청은 그대로 막음) · 배정·확정 절차는 그대로
+do $$
+declare d text; n text;
+begin
+  d := pg_get_functiondef('lms_ttl_submit(uuid, uuid, jsonb, text)'::regprocedure);
+  if position('같은 주에 고를 수 있는 시간이 생겼어요' in d) &gt; 0 then
+    n := replace(d, $x$      if not exists (select 1 from jsonb_array_elements(v_opt -&gt; 'rows') o
+                     where o -&gt;&gt; 'key' = r.key and jsonb_array_length(coalesce(o -&gt; 'cands', '[]'::jsonb)) = 0) then
+        raise exception '같은 주에 고를 수 있는 시간이 생겼어요. 창을 닫고 다시 열어 주세요.' using hint = 'ttl';
+      end if;
+$x$, '');
+    n := replace(n, $x$    v_opt := lms_ttl_options(p_tutor, p_student);
+$x$, '');
+    if position('같은 주에 고를 수 있는 시간이 생겼어요' in n) &gt; 0 or position('v_opt := ' in n) &gt; 0 then raise exception 'lms_ttl_submit: 뺄 곳을 못 찾음'; end if;
+    execute n;
+  end if;
+end $$;
+
+-- &gt;&gt;&gt; 20261129120000_lms_student_intro.sql
+-- 학생이 LMS에서 직접 쓰는 첫 수업 자기소개 7항목 (대표 11/17·11/29 결정, 시안 docs/lms/previews/student-intro-drafts.html)
+--  - 7개 모두 필수. 1~5번(+6·7 덧붙임 말)은 한국어 원문을 intro_ko 에 보관 → 운영진이 영어 칸(job 등)에 번역
+--  - 6·7번(교정 방식·수업 스타일)은 고른 값이 바로 correction_style·class_style 에 들어감 (번역 필요 없음)
+--  - 등록하자마자 학생 할 일에 뜨고 언제든 쓰고 고칠 수 있음. 고치면 운영진 '자기소개 번역'이 다시 뜸
+--  - 첫 수업 전이면 첫 수업까지 강사 Home Updates 에 'Student intro updated' 한 줄 (보여 주기만, 메일 없음)
+--  - 안 쓴 학생: 첫 수업 24시간 전(등록이 그 뒤면 바로) 학생 메일 1통 + 2시간 전에도 안 썼으면 1통 더,
+--    운영자 대시보드 처리할 일 '자기소개 아직'(첫 수업 24시간 전부터)
+-- 운영진이 카톡 답을 영어 칸에 직접 넣어 둔 기존 학생(job 이 있음)은 할 일·메일·처리할 일 모두 대상이 아님
+
+alter table students
+  add column if not exists intro_ko jsonb,
+  add column if not exists intro_submitted_at timestamptz,
+  add column if not exists intro_translated_at timestamptz;
+comment on column students.intro_ko is '학생이 직접 쓴 자기소개 한국어 원문 (job·hobbies·interests·improve·hopes·correction_note·class_style_note). 영어는 같은 이름 칸에 운영진이 번역';
+
+alter table tutor_updates drop constraint if exists tutor_updates_kind_check;
+alter table tutor_updates add constraint tutor_updates_kind_check
+  check (kind in ('new_student', 'renewal', 'schedule_change', 'class_moved', 'student_late', 'intro_updated'));
+
+-- 첫 수업 시각: 끝난 수업이 하나도 없고 앞으로 잡힌 수업이 있으면 그 가장 이른 시각 (아니면 null = 첫 수업 지남)
+create or replace function lms_intro_first_lesson(p_student uuid) returns timestamptz
+language sql stable security definer set search_path = public as $$
+  select case when exists (select 1 from lessons l where l.student_id = p_student and l.voided_at is null and l.state = 'done') then null
+              else (select min(l.starts_at) from lessons l where l.student_id = p_student and l.voided_at is null and l.state = 'scheduled' and l.starts_at &gt; now()) end
+$$;
+
+-- 아직 써야 하는 학생: 직접 쓴 적 없고, 운영진이 영어로 넣어 둔 답도 없고, 첫 수업 전(끝난 수업 없음)
+create or replace function lms_intro_needed(s students) returns boolean
+language sql stable security definer set search_path = public as $$
+  select s.intro_submitted_at is null and nullif(trim(coalesce(s.job, '')), '') is null
+     and not exists (select 1 from lessons l where l.student_id = s.id and l.voided_at is null and l.state = 'done')
+$$;
+
+-- 메일은 이 기능을 넣은 뒤 등록한 학생만 (넣는 순간 기존 학생에게 한꺼번에 가지 않게)
+insert into feature_flags (key, enabled, note)
+values ('intro_remind_since', false, '자기소개 안내 메일 시작 시각 — 이 줄의 updated_at 뒤에 만든 학생만 보냄 (스위치 아님)')
+on conflict (key) do nothing;
+
+-- 번역 대기: 학생이 쓴(고친) 뒤 운영진이 아직 번역 저장 안 함
+create or replace function lms_intro_untranslated(s students) returns boolean
+language sql stable as $$
+  select s.intro_submitted_at is not null and (s.intro_translated_at is null or s.intro_translated_at &lt; s.intro_submitted_at)
+$$;
+
+-- 학생 화면: 내 자기소개
+create or replace function student_intro(p_student uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  v uuid := lms_screen_student(p_student);
+  s students;
+begin
+  select * into s from students where id = v;
+  return jsonb_build_object('needed', lms_intro_needed(s), 'submitted_at', s.intro_submitted_at,
+    'ko', coalesce(s.intro_ko, '{}'::jsonb), 'correction_style', s.correction_style, 'class_style', s.class_style);
+end $$;
+revoke all on function student_intro(uuid) from public, anon;
+grant execute on function student_intro(uuid) to authenticated;
+
+-- 학생 본인(또는 운영자 대신)이 저장. 7개 모두 필수
+create or replace function student_intro_save(p_student uuid, p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  v uuid := lms_screen_student(p_student);
+  k text;
+  ko jsonb := '{}'::jsonb;
+  v_first timestamptz;
+  t uuid;
+begin
+  foreach k in array array['job', 'hobbies', 'interests', 'improve', 'hopes'] loop
+    if nullif(trim(coalesce(p -&gt;&gt; k, '')), '') is null then raise exception '모든 칸을 써 주세요.' using errcode = '22023'; end if;
+  end loop;
+  if coalesce(p -&gt;&gt; 'correction_style', '') not in ('immediate', 'major_only') then raise exception '교정 방식을 골라 주세요.' using errcode = '22023'; end if;
+  if coalesce(p -&gt;&gt; 'class_style', '') not in ('textbook', 'free_talking', 'not_sure') then raise exception '수업 스타일을 골라 주세요.' using errcode = '22023'; end if;
+  foreach k in array array['job', 'hobbies', 'interests', 'improve', 'hopes', 'correction_note', 'class_style_note'] loop
+    if nullif(trim(coalesce(p -&gt;&gt; k, '')), '') is not null then ko := ko || jsonb_build_object(k, left(trim(p -&gt;&gt; k), 1000)); end if;
+  end loop;
+  perform set_config('app.actor_id', auth.uid()::text, true);
+  perform set_config('app.actor_via', 'student_intro_save', true);
+  perform lms_student_apply(v, jsonb_build_object('correction_style', p -&gt;&gt; 'correction_style', 'class_style', p -&gt;&gt; 'class_style'),
+    array['correction_style', 'class_style'], case when is_admin() then 'admin' else 'student' end, 'student_intro_save');
+  update students set intro_ko = ko, intro_submitted_at = now() where id = v;
+
+  -- 첫 수업 전이면 앞으로 수업할 강사 Home Updates 에 한 줄 (같은 강사·학생은 한 줄만, 고칠 때마다 새로)
+  v_first := lms_intro_first_lesson(v);
+  if v_first is not null then
+    for t in select distinct l.tutor_id from lessons l
+             where l.student_id = v and l.voided_at is null and l.state = 'scheduled' and l.starts_at &gt; now() and l.tutor_id is not null loop
+      insert into tutor_updates (tutor_id, student_id, kind, info, visible_until, source_key)
+      values (t, v, 'intro_updated', jsonb_build_object('first', v_first, 'edited_at', now()), v_first, 'intro:' || v || ':' || t)
+      on conflict (source_key) do update set info = excluded.info, visible_until = excluded.visible_until, created_at = now();
+    end loop;
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+revoke all on function student_intro_save(uuid, jsonb) from public, anon;
+grant execute on function student_intro_save(uuid, jsonb) to authenticated;
+
+-- 운영자·강사 화면: 자기소개 상태 (한국어 원문은 운영자만)
+create or replace function student_intro_status(p_student uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  s students;
+  me uuid := my_tutor_id();
+begin
+  if not is_admin() and (me is null or lms_tutor_student_access(me, p_student) is null) then
+    raise exception 'This student is not assigned to you.' using errcode = '42501';
+  end if;
+  select * into s from students where id = p_student;
+  return jsonb_build_object('needed', lms_intro_needed(s), 'submitted_at', s.intro_submitted_at,
+    'untranslated', lms_intro_untranslated(s),
+    'ko', case when is_admin() then coalesce(s.intro_ko, '{}'::jsonb) end);
+end $$;
+revoke all on function student_intro_status(uuid) from public, anon;
+grant execute on function student_intro_status(uuid) to authenticated;
+
+-- 운영자: 번역 저장 → 학생이 쓴 칸이 모두 영어로 채워지면 '번역 완료'
+create or replace function admin_intro_translated(p_student uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  s students;
+  k text;
+begin
+  if not is_admin() then raise exception '운영자(추가 인증 완료)만 바꿀 수 있습니다.' using errcode = '42501'; end if;
+  select * into s from students where id = p_student;
+  if not lms_intro_untranslated(s) then return jsonb_build_object('done', true); end if;
+  for k in select jsonb_object_keys(coalesce(s.intro_ko, '{}'::jsonb)) loop
+    if nullif(trim(coalesce(to_jsonb(s) -&gt;&gt; k, '')), '') is null then return jsonb_build_object('done', false); end if;
+  end loop;
+  update students set intro_translated_at = now() where id = p_student;
+  return jsonb_build_object('done', true);
+end $$;
+revoke all on function admin_intro_translated(uuid) from public, anon;
+grant execute on function admin_intro_translated(uuid) to authenticated;
+
+-- 운영자 대시보드 처리할 일: 번역할 자기소개 · 첫 수업 24시간 안인데 안 쓴 학생
+create or replace function admin_intro_todos() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin() then return null; end if;
+  return jsonb_build_object(
+    'translate', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'code', s.code, 'name', s.name_ko) order by s.intro_submitted_at)
+                           from students s where lms_intro_untranslated(s)), '[]'::jsonb),
+    'missing', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'code', x.code, 'name', x.name_ko, 'first', x.f) order by x.f)
+                         from (select s.id, s.code, s.name_ko, lms_intro_first_lesson(s.id) as f from students s where lms_intro_needed(s)) x
+                         where x.f is not null and x.f &lt;= now() + interval '24 hours'), '[]'::jsonb));
+end $$;
+revoke all on function admin_intro_todos() from public, anon;
+grant execute on function admin_intro_todos() to authenticated;
+
+-- 학생 메일 (대표 11/29 '이대로 넣어'): 같은 문구로 ① 첫 수업 24시간 전(등록이 그 뒤면 바로) ② 2시간 전에도 안 썼으면
+create or replace function lms_intro_remind_mail(p_student uuid, p_stage text, p_first timestamptz) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  st students;
+  v_live boolean := coalesce((select f.enabled from feature_flags f where f.key = 'send_emails'), false);
+  v_intended text;
+  v_to text;
+  v_name text;
+  v_tz text;
+  v_when text;
+  v_title text := '[엣지영어] 첫 수업 전에 자기소개를 써 주세요';
+  v_l1 text;
+  v_l2 text := '강사님이 미리 볼 수 있게 자기소개를 써 주세요.';
+  v_btn text := '자기소개 쓰기';
+  v_link text := lms_url() || '/student?intro=1';
+  v_html text;
+  v_body text;
+  v_id uuid;
+begin
+  select * into st from students where id = p_student;
+  v_intended := lms_notice_recipient_email('student', p_student);
+  if v_intended is null then return; end if;
+  v_to := case when v_live then v_intended else 'support@edgeenglish.kr' end;
+  v_name := coalesce(nullif(st.name_ko, ''), st.name_en);
+  v_tz := coalesce(nullif(st.timezone, ''), 'Asia/Seoul');
+  v_when := lms_mail_ko_when(p_first, v_tz) || ' [' || lms_mail_ko_zone(v_tz) || ']';
+  if v_tz &lt;&gt; 'Asia/Seoul' then
+    v_when := v_when || ' / ' || case when lms_mail_ko_date(p_first, v_tz) = lms_mail_ko_date(p_first, 'Asia/Seoul')
+                                      then substr(lms_mail_ko_when(p_first, 'Asia/Seoul'), length(lms_mail_ko_date(p_first, 'Asia/Seoul')) + 2)
+                                      else lms_mail_ko_when(p_first, 'Asia/Seoul') end || ' [한국 시간]';
+  end if;
+  v_l1 := v_name || '님, 첫 수업은 ' || v_when || '이에요.';
+  v_body := v_l1 || E'\n' || v_l2 || E'\n\n' || v_btn || ': ' || v_link
+            || case when v_live then '' else E'\n\n(시험 발송 · 원래 받는 사람: ' || v_intended || ')' end;
+  v_html := '&lt;div style="font-family:sans-serif;font-size:15px;line-height:1.6;color:#1d1b2a;max-width:480px"&gt;'
+            || case when v_live then '' else '&lt;p style="background:#fff4d6;color:#5c3b00;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:600"&gt;시험 발송 · 원래 받는 사람: ' || lms_html(v_intended) || '&lt;/p&gt;' end
+            || '&lt;p&gt;' || lms_html(v_l1) || '&lt;br&gt;' || lms_html(v_l2) || '&lt;/p&gt;'
+            || '&lt;p&gt;&lt;a href="' || lms_html(v_link) || '" style="display:inline-block;background:#5b3df0;color:#fff;border-radius:10px;padding:11px 18px;font-weight:700;text-decoration:none"&gt;' || lms_html(v_btn) || '&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;';
+  insert into notifications (recipient_kind, recipient_id, email, locale, template, payload, dedupe_key)
+  values ('student', p_student, v_to, 'ko', 'student_intro_remind',
+          jsonb_build_object('intended_email', v_intended, 'subject', case when v_live then '' else '[시험 · ' || st.code || '] ' end || v_title,
+                             'html', v_html, 'text', v_body),
+          'intro_remind_' || p_stage || ':' || p_student)
+  on conflict (dedupe_key) do nothing
+  returning id into v_id;
+  if v_id is not null then perform lms_mail_dispatch(v_id); end if;
+end $$;
+revoke all on function lms_intro_remind_mail(uuid, text, timestamptz) from public, anon, authenticated;
+
+create or replace function lms_intro_remind_run() returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  r record;
+  v_sent24 timestamptz;
+begin
+  for r in select x.id, x.f from (select s.id, lms_intro_first_lesson(s.id) as f from students s
+                                  where lms_intro_needed(s) and s.created_at &gt;= (select f.updated_at from feature_flags f where f.key = 'intro_remind_since')) x
+           where x.f is not null and x.f &lt;= now() + interval '24 hours' loop
+    select n.created_at into v_sent24 from notifications n where n.dedupe_key = 'intro_remind_24h:' || r.id;
+    if v_sent24 is null then
+      perform lms_intro_remind_mail(r.id, '24h', r.f);
+    elsif r.f &lt;= now() + interval '2 hours' and v_sent24 &lt; r.f - interval '2 hours' then
+      perform lms_intro_remind_mail(r.id, '2h', r.f);
+    end if;
+  end loop;
+end $$;
+revoke all on function lms_intro_remind_run() from public, anon, authenticated;
+
+do $$
+begin
+  if to_regnamespace('cron') is not null then
+    perform cron.schedule('lms-intro-remind-mail', '*/10 * * * *', 'select lms_intro_remind_run(); select lms_mail_run();');
+  end if;
+end $$;
+
+revoke all on function lms_intro_first_lesson(uuid) from public, anon, authenticated;
+revoke all on function lms_intro_needed(students) from public, anon, authenticated;
+revoke all on function lms_intro_untranslated(students) from public, anon, authenticated;
+
+-- &gt;&gt;&gt; 20261129130000_lms_student_intro_active.sql
+-- 자기소개 할 일·메일·처리할 일은 수강 중이거나 수강 예정인 학생만 (수강이 끝난 옛 학생에게 '첫 수업 전 자기소개 쓰기'가 뜨지 않게)
+create or replace function lms_intro_needed(s students) returns boolean
+language sql stable security definer set search_path = public as $$
+  select s.intro_submitted_at is null and nullif(trim(coalesce(s.job, '')), '') is null
+     and not exists (select 1 from lessons l where l.student_id = s.id and l.voided_at is null and l.state = 'done')
+     and exists (select 1 from enrollments e where e.student_id = s.id and e.status not in ('completed', 'canceled'))
+$$;
+revoke all on function lms_intro_needed(students) from public, anon, authenticated;
+
 -- 이 DB의 프로젝트 이름 (복구 안전장치: 백업·복구가 이 이름을 확인)
 insert into lms_backup.project (name) values ('edgeenglish-lms');
 commit;</textarea>

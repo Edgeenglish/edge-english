@@ -1,3 +1,17 @@
+## ✅ 11/29 학생 자기소개 7항목 직접 쓰기 — **운영 반영 끝 (lms-prod 5748c2d, 운영 DB 백업 snapshots 97 → migration 20261129120000·20261129130000)** (브랜치 claude/bold-ramanujan-16spuq, 정책 원본 H26(225))
+- 시안 `docs/lms/previews/student-intro-drafts.html` (https://claude.ai/artifact/4xd6QfBdES9icCpg3YQEqg)
+- migration `20261129120000_lms_student_intro.sql` (시험 DB 적용): students.intro_ko·intro_submitted_at·intro_translated_at, tutor_updates kind 'intro_updated', 함수 student_intro·student_intro_save·student_intro_status·admin_intro_translated·admin_intro_todos·lms_intro_remind_mail·lms_intro_remind_run(cron lms-intro-remind-mail 10분), feature_flags 'intro_remind_since'(그 뒤 만든 학생만 메일)
+- 코드: 학생 `StudentHome.tsx`(할 일·IntroSheet·내 정보 '내 자기소개'·?intro=1) · `src/lms/student/live.ts`·`fake-data.ts` · 운영자 `StudentDetail.tsx`(학생 원문·번역 전/자기소개 아직 배지·번역 창) · `students-live.ts`(저장 뒤 admin_intro_translated) · 대시보드 `board.ts`·`live.ts`(student_intro 업무) · 강사 `updates.ts`·`StudentProfile.tsx`·`tutor/live.ts`(Being translated)
+- 시험 데이터: STU-0024(Alex, 번역 전) · STU-0026(Alex, 번역 완료) · Alex Updates 두 줄 · STU-0041 등 24시간 안 미작성 → 대시보드 '자기소개 아직'. 시험 메일 2통 support@ 확인(STU-0041 시드니 · STU-0005 한국). 할 일은 첫 수업 전 학생만이라 STU-0018엔 안 뜸 → 학생 화면은 /lms/student?demo=1
+- 운영 반영(11/29 대표 '응'): lms-prod 에는 이 기능 커밋만 골라 올림(lms-test 의 다른 세션 미승인 커밋 제외). 반영 시점 대상 학생 0명·메일 0통, check-public-pages·internal-marks 통과. 되돌리기 = snapshots 97 (tutor_updates 종류 제약 이전 정의 _meta 에 있음) + 화면 커밋 되돌림
+- Claude 운영자 로그인 시험(시험 사이트): 메일 코드(Gmail) + 대표 인증 앱 코드 → 대시보드·학생 상세 번역·학생 화면 쓰기 통과
+
+## ✅ 11/26 홈페이지 방문 통계 GA4 + Microsoft Clarity — **운영 반영 끝: 업계처럼 배너 없이 처리방침 안내 + /privacy [방문 통계 끄기/켜기]** (대표 11/26, lms-prod 718a8a4a, DB·메일 없음, 브랜치 claude/intelligent-feynman-go5w78)
+- 계정(support@): GA4 G-09WZ0EWZ51(대한민국·KRW·데이터 공유 끔·이벤트 보관 14개월) · Clarity zjpnloox4e(Masking Strict)
+- 코드: `src/lib/tracking.ts`(운영 주소만·/lms 제외·?notrack=1/0·[방문 통계 끄기]=localStorage edge_stats_consent 'no'·시험 사이트는 ?debugtrack=1 일 때 GA4 디버그만) · `src/components/SiteAnalytics.tsx`(페이지 보기, 수강신청(forms.gle)·카톡 링크 누름) · 레벨테스트 이벤트 level_test_start/question/complete · `src/components/legal/TrackingOptOut.tsx` · 처리방침 6번(Google 애널리틱스·Microsoft Clarity 국외 이전, 거부 = 9번 버튼)·9번(legal.ts) · 공지 '개인정보 처리방침 변경 안내'(운영 notices.json index 3)
+- 경과(11/26): 처음 동의 없이 켬 → ChatGPT 의견으로 되돌림 → 동의 배너로 운영 → 업계 조사(화상영어 11곳 배너 없음) 뒤 배너 없앰. 정책 근거는 추정(법률 검토 아님)
+- 확인: 운영에서 배너 없음·GA4·Clarity 요청됨·/privacy 버튼·공지 새 문구·check-public-pages 통과. 실제 수신은 GA4 실시간·Clarity Recordings 에서 대표 확인
+
 ## ✅ 11/25 홈 첫 화면 교체(운영진 사진)·후기 문구·'직접 심사하고' — **운영 반영 끝(lms-prod e78a56f2)** (브랜치 claude/sleepy-hypatia-yvxi5w)
 - 대표 확정 시안: 배지(미국·캐나다·호주 원어민 강사진) + 제목 '영어를 가르치는 사람들이 직접 만든 화상영어.' + 사진(///표시, 캡션 '엣지영어를 만든 사람들 시에나 & 탠저린') + 실제 숫자 3개 + 레벨테스트 카드(숫자 아래, 대표 11/25)(13년+·800만+·5단계 검증). 노란 고정 버튼은 그대로
 - 코드: `src/components/main/HomeHero.tsx`(새) · `src/app/page.tsx`(섹션 1 교체) · 사진 `public/images/main/founders.webp`(대표가 보낸 원본을 4:3으로 잘라 1400px). 운영 반영은 대표 '운영 반영해' 뒤에만(lms-prod 위에 이 3개 파일만)
@@ -16,6 +30,7 @@
 - 시험 DB(되돌림 시험): 공휴일 12/3 → 공휴일 무료(겨울 2회 그대로) · 12/1·12/24 겨울 → 남은 0 · 12/29 일반 변경권 · 겨울 보강 기한 2/22(종료 2/15+7) · 2/20 보강 → 종료일 2/20 · 그 보강 취소해도 2/20 유지 · 되돌리면 1회 반환 · 노쇼 3회 겹침 → 2/23 하나만(중복 없음). 시험 DB 공휴일 6개(운영과 같게)·공지 1건 넣음
 - 메일: 새 메일 없음(공지는 메일 안 감). 취소·보강 메일은 기존 그대로
 - 운영 확인(11/25): 함수 md5 = 시험 DB(lms_fault_sync_extension 은 운영 원래 정의가 달라 패치 문자열만 확인) · anon 실행 불가 · 학생 13·수업 219·연장 18 그대로 · 12/1 수업 미리 판정 = 겨울 무료(남은 1), 11/30 = 일반 변경권 · edgeenglish.kr JS 반영 · check-public-pages 통과. 추가 시험(시험 DB): 6시간 미만 취소는 겨울 차감 없음 · 2/2 수업은 일반 변경권 · 1/28 수업은 겨울
+- 11/28(H26(223)): 학생 10명 안내 메일 1통(support@ 받는 사람·학생 숨은참조) · 운영 공지 본문 메일과 같게 · 카드 작은 글씨 '12/1~1/31 수업용 · 지금 바로 사용 가능' + (?) 설명 → lms-prod 86eca96d. 시험 DB STU-0018 전 과정 시험(일반 변경권 0개 → 12/3 겨울 취소 → 보강 2/17 신청·확정 → 종료일 2/15→2/17 연장), 시험 데이터 그대로 둠
 - 되돌리기: DB = snapshots 96 `_functions_before` 9개 정의 실행 + 트리거 lessons_zzz_season_extension 삭제(새 표·함수는 남겨도 영향 없음) / 코드 = lms-prod 를 2fe71cbb 로
 
 ## ✅ 11/25 홈 '강사 채용 과정 5단계' 새 섹션 — **운영 반영 끝 (대표 '운영 반영해', lms-prod 2fe71cbb = 파일 4개: 홈·레벨테스트 카드·운영자 머리글 [홈페이지] 버튼·TutorHiring)** (브랜치 claude/sleepy-hypatia-yvxi5w)
@@ -89,7 +104,8 @@
 - **11/25 대체강사 경로 A+ 시험 DB·lms-test 반영** (H26(218) 보충3·보충4, 브랜치 claude/great-archimedes-e4hwxp): migration **20261126100000_lms_ttl_substitute** (시험 DB 적용) — tutor_time_off kind 'temp_location' · temp_location_moves state 'substitute'(+leave_item_id·time_off_id) · lms_ttl_to_sub · lms_ttl_submit {key, sub:true}(학생만, 같은 주 후보 0개만) · admin_ttl_sub_back(운영진 확인으로 돌리기) · 기존 함수는 DB 정의에 끼워 넣기(tutor_screen·student_screen ttl_cover/off_kind, tutor_schedule 기록 안 그림, lms_cover_mail_run 'unavailable at this time', admin_leave_choose·lms_leave_choose_core·student_leave_answer 보강 막음). 화면: TtlSheet 칩 '대체강사와 수업할게요' · StudentHome 할 일 '대체강사 수업을 확인해 주세요'·TtlCoverSheet·'🕒 대체강사 배정 중' · 강사 'Cover needed/Cover confirmed' · 운영진 휴무 화면 '임시 근무 지역' 칩·버튼 '대체 강사 없음 → 운영진 확인'·학생 카톡 글
 - 시험(되돌림): 학생 sub 2회 → 기록 2개(40분, kind temp_location)·학생 안내 0·휴무 목록 영향 없음 / 강사 sub 막힘 / 같은 회차 두 번 막힘 / 요청 메일 'unavailable at this time' / 보강(wait) 운영진·학생 모두 막힘 / 운영진 확인으로 돌리기 → 기록 철회·'운영진 확인' 줄 / 확정 → 대체강사 수업·원래 강사 'Cover confirmed'·노트 자동 생성 대상(lms_lesson_is_substitute)·수강기간 연장 0. 회귀: 실제 휴무 → leave_options 안내 생성·'on leave'·보강 → Tutor long-term leave 그대로
 - 시험 데이터(11/25, 대표 확인용): Alex Buenos Aires 가능 시간 14줄 effective_to 12/12(되돌리기 = effective_to null) · STU-0018 Alex 신청 4회 '다시 조정'으로 · 12/15 회차 대체강사(Emma, 메일 주소 없음) 가능 답 상태 · 12/17 회차 후보 0개
-- **남은 일**: 학생·강사 일정 목록에 '새 시간 선택 전' 표시(시안에 있음, 아직 안 넣음) · 운영 반영(migration 3개 + 20261126100000 의 admin_leave_choose 끼워 넣기 포함)
+- 11/25 추가(H26(218) 보충4·5): 학생 홈 할 일 세 줄에 이유 작은 글 '○○ 강사님의 임시 근무 지역 변경' · 대체 확인 창·고르기 1단계 안내 · [맞는 시간이 없어요] → 다른 수업 방법(대체강사·운영진·나중에) · 학생은 어느 회차든 대체강사 가능 = migration **20261126110000_lms_ttl_substitute_any**(시험 DB 적용). QA: 회차마다 다른 시간+대체강사 섞어 신청 통과(되돌림), 화면 STU-0018 휴대폰 확인
+- **남은 일**: 학생·강사 일정 목록에 '새 시간 선택 전' 표시(시안에 있음, 아직 안 넣음) · **운영 반영 = 기능 전체 처음**(migration 20261123140000·20261123150000·20261125100000·20261126100000·20261126110000 + 화면 파일만 골라서, lms-test 에 다른 세션 미승인 변경(대체 노트 등) 섞여 있음). 반영 전 운영 DB 로 메일 대상(ttl_pick 학생) 확인해 대표에게 알릴 것
 
 ## ✅ 11/23 학생 '담당 강사님 휴무 안내' 문구 개편 — **운영 반영 끝 (대표 '운영 반영해', lms-prod 3b3b5702 = lms-prod 위에 이 파일 3개만, 운영 DB 변경 없음)** (브랜치 claude/sleepy-hypatia-yvxi5w)
 - 대표 11/23 확정(시안 5차, 정책 원본 H26 기록은 아직 안 함): 맨 위 사과 문구 = 휴무 기간이 11월~1월과 겹치면 연말연초 문구('연말연초를 맞아 담당 강사님이 잠시 쉬어가실 예정이에요. 이 기간에는 기존 일정대로 수업을 진행하기 어렵습니다. 불편을 드려 죄송합니다. 🙇', 대표 11/23 최종), 아니면 일반 문구 — 학생 시간대 날짜로 자동(운영진 설정 없음) · 답변 필요 카드 제목('대체강사 수업 · 답변 필요')·'답변 필요 n회' 줄 뺌 · 그 카드 맨 위 ⭐추천 상자(원래 시간에 대체강사님과 수업해 보세요 / 평소 일정 유지 / 인기 강사님 중 한 분인 ○○ 선생님 / 강사 변경 사례 + 작은 회색 괄호) · 버튼 '대체강사님과 n회 수업할게요' / '기존 강사님과 n회 보강할게요'. 이미 확정된 카드에는 추천 상자 없음

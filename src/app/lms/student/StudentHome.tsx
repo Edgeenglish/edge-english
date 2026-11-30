@@ -24,7 +24,7 @@ import { CONFIRMED } from '@/lms/rules/policy';
 import { diffDays, formatInZone, hoursBetween, instantToKstDate, type KstDate } from '@/lms/rules/dates';
 import { MEET_MISSING_KO, meetRoomUrl } from '@/lms/rules/meet';
 import type { PreviewExtras } from '@/lms/student/fake-data';
-import type { LeaveRow, MakeupOption, MakeupRight, MyInfo, RegularSlot, StudentNotice, Reminders, StudentActions, StudentView, TimezoneState, SeasonCredits } from '@/lms/student/live';
+import type { IntroInput, StudentIntro, LeaveRow, MakeupOption, MakeupRight, MyInfo, RegularSlot, StudentNotice, Reminders, StudentActions, StudentView, TimezoneState, SeasonCredits } from '@/lms/student/live';
 import {
   cancelManySummary,
   cancelPreview,
@@ -70,6 +70,8 @@ type Overlay =
   | { kind: 'notice'; id: string }
   | { kind: 'points' }
   | { kind: 'consent' }
+  /** 첫 수업 자기소개 쓰기·고치기 (20261129120000) */
+  | { kind: 'intro' }
   | { kind: 'cancel'; lessonId: string | null }
   | { kind: 'leave' }
   /** 강사 임시 근무 지역 변경 대체 수업 확인 (H26(218) 보충3) */
@@ -299,6 +301,8 @@ export default function StudentHome(props: {
   openRenew?: boolean;
   /** 메일 바로가기 ?tab=me → '내 정보' 탭으로 바로 엶 (첫 학습 정보 등록 메일) */
   openTab?: string;
+  /** 메일 [자기소개 쓰기] ?intro=1 → 자기소개 창을 바로 엶 (20261129120000) */
+  openIntro?: boolean;
 }) {
   const { actions, extras, preview } = props;
   const now = useMemo(() => new Date(props.nowIso), [props.nowIso]);
@@ -567,6 +571,24 @@ export default function StudentHome(props: {
     actions.myInfo().then((x) => { if (alive) setInfo(x); }, () => {});
     return () => { alive = false; };
   }, [actions, s]);
+  // 첫 수업 자기소개 (20261129120000): 등록하자마자 할 일, 쓴 뒤에는 내 정보에서 보고 고침
+  const [intro, setIntro] = useState<StudentIntro | null>(null);
+  useEffect(() => {
+    let alive = true;
+    actions.intro().then((x) => {
+      if (!alive) return;
+      setIntro(x);
+      if (props.openIntro && x) {
+        setOverlay({ kind: 'intro' });
+        try {
+          const u = new URL(window.location.href);
+          u.searchParams.delete('intro');
+          window.history.replaceState(window.history.state, '', u.pathname + u.search);
+        } catch { /* 주소를 못 바꿔도 화면은 그대로 */ }
+      }
+    }, () => {});
+    return () => { alive = false; };
+  }, [actions]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 공지 (최신 2건 + 전체보기, 학생이 열면 확인함 — 11/11 대표) · 수강권 / 결제 내역
   const [notices, setNotices] = useState<StudentNotice[]>(props.preloaded?.notices ?? []);
@@ -792,15 +814,19 @@ export default function StudentHome(props: {
           {/* 겨울 특별 혜택 (H26(220) 보충 ⑧): 추가 안내 + 남은 횟수 */}
           {/* 대표 11/25: 기존 변경권 줄과 같은 모양 + 아래 작은 글씨로 사용 기간 */}
           {s.season && (
-            <p className="-mt-1 grid text-[12.5px] text-[#55526a]">
-              <span className="inline-flex min-h-[32px] items-center">❄️ {s.season.name}&nbsp;<b className="text-[19px] font-extrabold text-[#1d1b2b]">{s.season.left}개</b>&nbsp;/ 총 {s.season.granted}개</span>
-              <span className="text-[11.5px] text-[#6b6880]">{monthDay(s.season.startsOn)}~{monthDay(s.season.endsOn)} 수업</span>
+            <p className="relative -mt-1 grid text-[12.5px] text-[#55526a]">
+              <span className="inline-flex min-h-[32px] flex-wrap items-center gap-x-1">
+                <span>❄️ {s.season.name}&nbsp;<b className="text-[19px] font-extrabold text-[#1d1b2b]">{s.season.left}개</b>&nbsp;/ 총 {s.season.granted}개</span>
+                {/* 대표 11/28: 12월이 돼야 쓸 수 있다고 오해 → 지금 바로 사용 가능 + (?) 설명 */}
+                <HelpTip text={`${monthDay(s.season.startsOn)}~${monthDay(s.season.endsOn)}에 있는 수업을 바꿀 때 쓰여요. 지금 미리 바꿔도 돼요. 일반 변경권보다 먼저 쓰여요.`} />
+              </span>
+              <span className="text-[11.5px] text-[#6b6880]">{monthDay(s.season.startsOn)}~{monthDay(s.season.endsOn)} 수업용 · 지금 바로 사용 가능</span>
             </p>
           )}
           <p className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-[11.5px] leading-[1.45] text-[#55526a]">
             {/* 대표 11/18 시안 확정 (https://claude.ai/artifact/5eFCzRLSaMq6tKBzSTGWNE) */}
             <b className="font-bold text-[#3d3a52]">6시간 이상 남았을 때</b><span>변경권 1개 사용, 보강 가능</span>
-            <b className="font-bold text-[#3d3a52]">6시간 미만 남았을 때</b><span>변경권 사용 안 됨, 보강 불가<span className="whitespace-nowrap">(수업 1회 차감)</span></span>
+            <b className="font-bold text-[#3d3a52]">6시간 미만 남았을 때</b><span>보강 불가<span className="whitespace-nowrap">(수업 1회 차감)</span></span>
           </p>
         </div>
       </div>
@@ -835,21 +861,22 @@ export default function StudentHome(props: {
   const ttlTodo = ttlItems.filter((it) => { const st = ttlStatus(it); return st.kind === 'proposed' || (st.open > 0 && !it.rcPending); });
   const todoItems = (
     <>
+      {intro?.needed && <TodoBar n={0} text="첫 수업 전 자기소개 쓰기" onClick={() => setOverlay({ kind: 'intro' })} />}
       {schedulePending && <TodoBar n={0} text="수업 요일·시간을 카카오톡으로 알려주세요" onClick={() => window.open('https://pf.kakao.com/_blxgib/friend', '_blank', 'noopener,noreferrer')} />}
       {leaveAsk.length > 0 && <TodoBar n={leaveAsk.length} text="담당 강사님 휴무 안내" onClick={() => setOverlay({ kind: 'leave' })} />}
-      {ttlCoverAsk.length > 0 && <TodoBar n={ttlCoverAsk.length} text="대체강사 수업을 확정해 주세요" sub={`${ttlCoverTutor} 강사님의 임시 근무 지역 변경으로 인한 수업 조정`} onClick={() => setOverlay({ kind: 'ttl_cover' })} />}
+      {ttlCoverAsk.length > 0 && <TodoBar n={ttlCoverAsk.length} text="대체강사 수업을 확정해 주세요" sub={`${ttlCoverTutor} 강사님의 임시 근무 지역 변경`} onClick={() => setOverlay({ kind: 'ttl_cover' })} />}
       {openRights.length > 0 && <TodoBar n={openRights.length} text={openRights.some((m) => m.carryIn) ? '수업 날짜 고르기' : '보강 날짜 고르기'} onClick={() => setOverlay({ kind: 'makeup', right: openRights.length === 1 ? openRights[0] : null })} />}
       {choosing.length > 0 && <TodoBar n={choosing.length} text="보강 시간 고르기" onClick={() => (choosing.length === 1 ? setOverlay({ kind: 'request', id: choosing[0].id }) : setTab('requests'))} />}
       {todos.length > 0 && <TodoBar n={todos.length} text={todos.length === 1 ? todos[0].label : `${todos.length}가지 확인이 필요해요`} onClick={() => setOverlay({ kind: 'consent' })} />}
       {ttlTodo.map((it) => {
         const st = ttlStatus(it);
         return st.kind === 'proposed'
-          ? <TodoBar key={it.tutorId + it.city} n={st.proposed} text="선생님이 신청한 수업 시간을 확인해 주세요" sub={`${it.tutor} 강사님의 임시 근무 지역 변경으로 인한 수업 조정`} onClick={() => setOverlay({ kind: 'ttl', tutorId: it.tutorId, review: true })} />
-          : <TodoBar key={it.tutorId + it.city} n={st.open} text="수업 시간 변경이 필요해요" sub={`${it.tutor} 강사님의 임시 근무 지역 변경으로 인한 수업 조정`} onClick={() => setOverlay({ kind: 'ttl', tutorId: it.tutorId, review: false })} />;
+          ? <TodoBar key={it.tutorId + it.city} n={st.proposed} text="선생님이 신청한 수업 시간을 확인해 주세요" sub={`${it.tutor} 강사님의 임시 근무 지역 변경`} onClick={() => setOverlay({ kind: 'ttl', tutorId: it.tutorId, review: true })} />
+          : <TodoBar key={it.tutorId + it.city} n={st.open} text="수업 시간 변경이 필요해요" sub={`${it.tutor} 강사님의 임시 근무 지역 변경`} onClick={() => setOverlay({ kind: 'ttl', tutorId: it.tutorId, review: false })} />;
       })}
     </>
   );
-  const todoCount = (schedulePending ? 1 : 0) + (leaveAsk.length > 0 ? 1 : 0) + (ttlCoverAsk.length > 0 ? 1 : 0) + (openRights.length > 0 ? 1 : 0) + (choosing.length > 0 ? 1 : 0) + (todos.length > 0 ? 1 : 0) + ttlTodo.length;
+  const todoCount = (intro?.needed ? 1 : 0) + (schedulePending ? 1 : 0) + (leaveAsk.length > 0 ? 1 : 0) + (ttlCoverAsk.length > 0 ? 1 : 0) + (openRights.length > 0 ? 1 : 0) + (choosing.length > 0 ? 1 : 0) + (todos.length > 0 ? 1 : 0) + ttlTodo.length;
   // 할 일: 처리할 일이 있을 때만 (11/11 대표 최신 지시), 제목 옆 전체 숫자 없음
   const todoBars = todoCount > 0 && (
     <section aria-label="할 일" className="overflow-hidden rounded-[18px] border-2 border-[#f0a33a] bg-white">
@@ -1182,6 +1209,21 @@ export default function StudentHome(props: {
                     )}
                   </section>
                 )}
+                {intro?.submittedAt && (
+                  <section className={`${card} grid p-4`}>
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <h2 className="text-[15px] font-bold">내 자기소개</h2>
+                      <button type="button" onClick={() => setOverlay({ kind: 'intro' })} className="min-h-[38px] rounded-[10px] border border-[#d7d1ef] bg-white px-3 text-[13px] font-extrabold text-[#4b30b5]">수정</button>
+                    </div>
+                    <InfoBlock label="직업">{intro.ko.job}</InfoBlock>
+                    <InfoBlock label="취미">{intro.ko.hobbies}</InfoBlock>
+                    <InfoBlock label="관심사">{intro.ko.interests}</InfoBlock>
+                    <InfoBlock label="개선하고 싶은 부분">{intro.ko.improve}</InfoBlock>
+                    <InfoBlock label="바라는 점·분위기">{intro.ko.hopes}</InfoBlock>
+                    <InfoBlock label="교정 방식">{INTRO_CORRECTION.find(([k]) => k === intro.correctionStyle)?.[1]}{intro.ko.correction_note && <span className="block text-[13px] text-[#55526a]">{intro.ko.correction_note}</span>}</InfoBlock>
+                    <InfoBlock label="수업 스타일">{INTRO_STYLE.find(([k]) => k === intro.classStyle)?.[1]}{intro.ko.class_style_note && <span className="block text-[13px] text-[#55526a]">{intro.ko.class_style_note}</span>}</InfoBlock>
+                  </section>
+                )}
                 {levelTest && (
                   <section className={`${card} grid p-4`}>
                     <h2 className="mb-1 text-[15px] font-bold">내 레벨테스트 결과</h2>
@@ -1330,6 +1372,9 @@ export default function StudentHome(props: {
             </button>)}
           </div>}
 
+          {overlay.kind === 'intro' && intro && (
+            <IntroSheet intro={intro} onSave={async (v) => { await actions.saveIntro(v); setIntro(await actions.intro()); setOverlay(null); }} />
+          )}
           {overlay.kind === 'consent' && (
             <div className="grid gap-3">
               <h2 className="text-[18px] font-bold">새 수업 안내 확인</h2>
@@ -2174,6 +2219,66 @@ function LearnedBand({ minutes }: { minutes: number }) {
 }
 
 const NotYet = () => <span className="text-[#8b88a0]">아직 작성 전이에요</span>;
+
+/** 첫 수업 자기소개 7항목 (시안 student-intro-drafts B, 대표 11/29: 7개 모두 필수 · 맨 위 안내 한 줄 · 언제든 고침) */
+const INTRO_TEXT: { key: 'job' | 'hobbies' | 'interests' | 'improve' | 'hopes'; label: string; ex: string; tall?: boolean }[] = [
+  { key: 'job', label: '1. 직업', ex: '예: 마케팅 회사 다녀요' },
+  { key: 'hobbies', label: '2. 취미', ex: '예: 러닝, 넷플릭스 보기' },
+  { key: 'interests', label: '3. 관심사', ex: '예: 요즘 좋아하는 것, 빠져 있는 것' },
+  { key: 'improve', label: '4. 영어에서 개선하고 싶은 부분', ex: '예: 어휘, 리딩, 리스닝, 스피킹, 라이팅, 발음', tall: true },
+  { key: 'hopes', label: '5. 수업에서 바라는 점·분위기', ex: '예: 천천히 진행해 주셨으면 좋겠어요, 발음을 자세히 교정받고 싶어요', tall: true },
+];
+const INTRO_CORRECTION: [string, string][] = [['immediate', '바로바로 교정'], ['major_only', '큰 실수 위주만']];
+const INTRO_STYLE: [string, string][] = [['textbook', '교재'], ['free_talking', '프리토킹'], ['not_sure', '아직 잘 모르겠음']];
+function IntroSheet({ intro, onSave }: { intro: StudentIntro; onSave: (v: IntroInput) => Promise<void> }) {
+  const [v, setV] = useState<Record<string, string>>(() => ({ ...intro.ko, correction_style: intro.correctionStyle ?? '', class_style: intro.classStyle ?? '' }));
+  const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const empty = (k: string) => !(v[k] ?? '').trim();
+  const missing = [...INTRO_TEXT.map((f) => f.key), 'correction_style', 'class_style'].filter(empty);
+  const miss = (k: string, msg: string) => tried && empty(k) && <p className="text-[13px] font-semibold text-[#c0392b]">{msg}</p>;
+  const field = 'w-full rounded-[10px] border border-[#e6e3ef] bg-white px-3 py-2.5 text-[15px] text-[#1d1b2b] placeholder:text-[#a9a6b8]';
+  const chip = (on: boolean) => `min-h-[42px] rounded-[10px] border px-3.5 text-[14px] font-bold ${on ? 'border-[#5b3df0] bg-[#5b3df0] text-white' : 'border-[#e6e3ef] bg-white text-[#1d1b2b]'}`;
+  async function submit() {
+    setTried(true);
+    if (missing.length) return;
+    setBusy(true); setErr('');
+    try {
+      await onSave({ job: v.job, hobbies: v.hobbies, interests: v.interests, improve: v.improve, hopes: v.hopes, correction_style: v.correction_style, class_style: v.class_style,
+        correction_note: v.correction_note ?? '', class_style_note: v.class_style_note ?? '' });
+    } catch (e) { setErr(e instanceof Error ? e.message : '저장하지 못했어요.'); } finally { setBusy(false); }
+  }
+  return (
+    <div className="grid gap-4">
+      <h2 className="text-[19px] font-extrabold">자기소개</h2>
+      <p className="rounded-[10px] border border-[#5b3df0] bg-white px-3 py-2.5 text-[14px] font-bold text-[#5b3df0]">한국어로 써 주시면 영어로 옮겨 강사님께 전해 드려요.</p>
+      {INTRO_TEXT.map((f) => (
+        <div key={f.key} className="grid gap-1.5">
+          <label htmlFor={`intro-${f.key}`} className="text-[14px] font-bold">{f.label}</label>
+          {f.tall
+            ? <textarea id={`intro-${f.key}`} rows={2} maxLength={1000} value={v[f.key] ?? ''} placeholder={f.ex} onChange={(e) => setV({ ...v, [f.key]: e.target.value })} className={field} />
+            : <input id={`intro-${f.key}`} maxLength={1000} value={v[f.key] ?? ''} placeholder={f.ex} onChange={(e) => setV({ ...v, [f.key]: e.target.value })} className={field} />}
+          {miss(f.key, '이 칸을 써 주세요')}
+        </div>
+      ))}
+      <div className="grid gap-1.5">
+        <span className="text-[14px] font-bold">6. 수업 중 교정은 어떻게 받는 게 편하세요?</span>
+        <div className="flex flex-wrap gap-1.5">{INTRO_CORRECTION.map(([k, l]) => <button key={k} type="button" aria-pressed={v.correction_style === k} onClick={() => setV({ ...v, correction_style: k })} className={chip(v.correction_style === k)}>{l}</button>)}</div>
+        {miss('correction_style', '하나를 골라 주세요')}
+        <input id="intro-correction_note" aria-label="교정 방식 더 하고 싶은 말" maxLength={1000} value={v.correction_note ?? ''} placeholder="더 하고 싶은 말 (선택)" onChange={(e) => setV({ ...v, correction_note: e.target.value })} className={field} />
+      </div>
+      <div className="grid gap-1.5">
+        <span className="text-[14px] font-bold">7. 선호하는 수업 스타일</span>
+        <div className="flex flex-wrap gap-1.5">{INTRO_STYLE.map(([k, l]) => <button key={k} type="button" aria-pressed={v.class_style === k} onClick={() => setV({ ...v, class_style: k })} className={chip(v.class_style === k)}>{l}</button>)}</div>
+        {miss('class_style', '하나를 골라 주세요')}
+        <input id="intro-class_style_note" aria-label="수업 스타일 더 하고 싶은 말" maxLength={1000} value={v.class_style_note ?? ''} placeholder="더 하고 싶은 말 (선택)" onChange={(e) => setV({ ...v, class_style_note: e.target.value })} className={field} />
+      </div>
+      {err && <p className="text-[13px] font-semibold text-[#c0392b]">{err}</p>}
+      <button type="button" disabled={busy} onClick={submit} className="min-h-[50px] rounded-[12px] bg-[#5b3df0] text-[15px] font-extrabold text-white disabled:opacity-60">제출</button>
+    </div>
+  );
+}
 
 function InfoBlock({ label, children }: { label: string; children: React.ReactNode }) {
   return (

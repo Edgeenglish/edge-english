@@ -18,7 +18,7 @@ export function Row({ k, v, strong }: { k: ReactNode; v: ReactNode; strong?: boo
   );
 }
 
-export function Box({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+export function Box({ title, action, children }: { title: ReactNode; action?: ReactNode; children: ReactNode }) {
   return (
     <section className="rounded-[14px] border border-[#e6e3ef] bg-white px-4 py-3">
       <div className="mb-1 flex items-center justify-between gap-2">

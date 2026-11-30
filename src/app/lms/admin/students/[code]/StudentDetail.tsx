@@ -53,6 +53,8 @@ const FIELD_KO: Record<string, string> = {
 };
 const STATUS_STYLE: Record<StudentStatus, string> = { active: 'bg-[#e3f5ea] text-[#13623a]', upcoming: 'bg-[#efebff] text-[#5b3fe0]', pending: 'bg-[#fff1d6] text-[#8a5300]', ended: 'bg-[#f0eef6] text-[#6b6880]', none: 'bg-[#fff1d6] text-[#8a5300]' };
 const NA = <i className="text-[#b9b6c8]">미응답</i>;
+// 학생이 직접 쓴 한국어 원문 (20261129120000) — 영어 칸 아래 한 줄
+const koLine = (d: StudentDetailData, k: string) => (d.intro?.ko[k] ? <span className="block whitespace-pre-wrap text-[12.5px] text-[#6b6880]">학생: {d.intro.ko[k]}</span> : null);
 const or = (v: string | null | undefined, fallback: ReactNode = <i className="text-[#b9b6c8]">없음</i>) => (v ? v : fallback);
 
 /** 재등록·보강 이월·적립금 (20261109130000). DB 에 아직 없으면 null → 그 칸·버튼을 안 보임 */
@@ -241,14 +243,15 @@ export default function StudentDetail({ data, nowIso, actions, extra }: { data: 
             <Row k="Google Docs" v={s.classNoteUrl ? <a href={s.classNoteUrl} target="_blank" rel="noreferrer" className="font-semibold text-[#5b3fe0] underline">수업 노트 열기 ↗</a> : or(null)} />
           </Box>
 
-          <Box title="자기소개 · 수업 선호 (수강생 답)" action={<button type="button" className={btnSmall} onClick={() => setSheet('answers')}>수정</button>}>
-            <Row k="1 직업" v={or(s.job, NA)} />
-            <Row k="2 취미" v={or(s.hobbies, NA)} />
-            <Row k="3 관심사" v={or(s.interests, NA)} />
-            <Row k="4 개선하고 싶은 부분" v={s.improve ? <>{s.improve}{s.improveTutorAt && <span className="block text-[12.5px] text-[#6b6880]">강사가 첫 수업에서 직접 확인 · {md(instantToKstDate(s.improveTutorAt))}</span>}</> : NA} />
-            <Row k="5 바라는 점·분위기" v={or(s.hopes, NA)} />
-            <Row k="6 선호 교정 방식" v={s.correctionStyle ? <>{CORRECTION[s.correctionStyle]}{s.correctionNote && <span className="block text-[12.5px] text-[#6b6880]">{s.correctionNote}</span>}</> : NA} />
-            <Row k="7 선호 수업 스타일" v={s.classStyle ? <>{CLASS_STYLE[s.classStyle]}{s.classStyleNote && <span className="block text-[12.5px] text-[#6b6880]">{s.classStyleNote}</span>}</> : NA} />
+          <Box title={<>자기소개 · 수업 선호 (수강생 답){data.intro?.untranslated && <span className="ml-1.5 rounded-full bg-[#fff4d6] px-2 py-0.5 text-[12px] font-bold text-[#7a4a00]">번역 전</span>}{data.intro?.needed && <span className="ml-1.5 rounded-full bg-[#efecfd] px-2 py-0.5 text-[12px] font-bold text-[#5034b8]">자기소개 아직</span>}</>}
+            action={<button type="button" className={btnSmall} onClick={() => setSheet('answers')}>{data.intro?.untranslated ? '번역' : '수정'}</button>}>
+            <Row k="1 직업" v={<>{or(s.job, NA)}{koLine(data, 'job')}</>} />
+            <Row k="2 취미" v={<>{or(s.hobbies, NA)}{koLine(data, 'hobbies')}</>} />
+            <Row k="3 관심사" v={<>{or(s.interests, NA)}{koLine(data, 'interests')}</>} />
+            <Row k="4 개선하고 싶은 부분" v={<>{s.improve ? <>{s.improve}{s.improveTutorAt && <span className="block text-[12.5px] text-[#6b6880]">강사가 첫 수업에서 직접 확인 · {md(instantToKstDate(s.improveTutorAt))}</span>}</> : NA}{koLine(data, 'improve')}</>} />
+            <Row k="5 바라는 점·분위기" v={<>{or(s.hopes, NA)}{koLine(data, 'hopes')}</>} />
+            <Row k="6 선호 교정 방식" v={s.correctionStyle ? <>{CORRECTION[s.correctionStyle]}{s.correctionNote && <span className="block text-[12.5px] text-[#6b6880]">{s.correctionNote}</span>}{koLine(data, 'correction_note')}</> : NA} />
+            <Row k="7 선호 수업 스타일" v={s.classStyle ? <>{CLASS_STYLE[s.classStyle]}{s.classStyleNote && <span className="block text-[12.5px] text-[#6b6880]">{s.classStyleNote}</span>}{koLine(data, 'class_style_note')}</> : NA} />
             {s.answersAt && <p className="pt-1 text-[12px] text-[#6b6880]">마지막 수정 {md(instantToKstDate(s.answersAt))}</p>}
             {(s.selfIntroEn || s.correctionPref) && (
               <details className="mt-1 text-[13px]">
@@ -341,7 +344,7 @@ export default function StudentDetail({ data, nowIso, actions, extra }: { data: 
       )}
       {sheet === 'extend' && e && <ExtendSheet enrollment={e} studentTz={s.timezone} today={today} extend={actions.extend} onClose={() => setSheet(null)} onSaved={async () => { await actions.reload(); setSheet(null); }} />}
       {sheet === 'profile' && <ProfileSheet student={s} update={actions.update} onClose={() => setSheet(null)} onSaved={async () => { await actions.reload(); setSheet(null); }} />}
-      {sheet === 'answers' && <AnswersSheet student={s} update={actions.update} onClose={() => setSheet(null)} onSaved={async () => { await actions.reload(); setSheet(null); }} />}
+      {sheet === 'answers' && <AnswersSheet ko={data.intro?.ko ?? {}} student={s} update={actions.update} onClose={() => setSheet(null)} onSaved={async () => { await actions.reload(); setSheet(null); }} />}
       {sheet === 'renew' && extra && ctx?.prev && (
         <RenewSheet who={who} ctx={ctx} today={today} actions={extra.actions} request={extra.request ?? null} onClose={() => setSheet(null)} onSaved={actions.reload} onCarry={() => setSheet('carry')} />
       )}
@@ -581,6 +584,7 @@ function FieldsSheet({ title, fields, student, update, onClose, onSaved, foot }:
         {fields.map((f) => (
           <div key={f.key}>
             <label htmlFor={`f-${f.key}`} className={label}>{f.title}</label>
+            {f.hint && <p className="-mt-0.5 mb-1 whitespace-pre-wrap text-[13px] text-[#55526a]">{f.hint}</p>}
             {f.kind === 'select' ? (
               <select id={`f-${f.key}`} value={v[f.key] ?? ''} onChange={(e) => set(f.key, e.target.value)} className={input}>
                 {f.options!.map(([val, t]) => <option key={val} value={val}>{t}</option>)}
@@ -606,9 +610,11 @@ function ProfileSheet(p: { student: StudentProfile; update: DetailActions['updat
   return <FieldsSheet title="프로필 수정" fields={PROFILE_FIELDS} {...p}
     foot={<p className="mt-3 text-[12px] text-[#6b6880]">영어 이름 칸은 따로 없어요 — 영문 이름(여권) 하나만 씁니다. 강사 화면에는 ‘{p.student.nameEn}{p.student.displayName ? ` (${p.student.displayName})` : ''}’로 보여요. 누가 언제 무엇을 바꿨는지 기록돼요.</p>} />;
 }
-function AnswersSheet(p: { student: StudentProfile; update: DetailActions['update']; onClose: () => void; onSaved: () => Promise<void> }) {
-  return <FieldsSheet title="자기소개 · 수업 선호 (수강생 답 입력)" fields={ANSWER_FIELDS} {...p}
-    foot={<p className="mt-3 text-[12px] text-[#6b6880]">첫 수업 전 카톡으로 받은 답을 그대로 적어요. 받지 않은 항목은 비워 두면 ‘미응답’으로 저장돼요 (추측해서 적지 않기). 기존 시트 자기소개는 원문 그대로 따로 보관돼요.</p>} />;
+function AnswersSheet({ ko, ...p }: { ko: Record<string, string>; student: StudentProfile; update: DetailActions['update']; onClose: () => void; onSaved: () => Promise<void> }) {
+  // 학생이 직접 쓴 칸은 제목 아래 한국어 원문 → 영어로 옮겨 적기 (20261129120000)
+  const fields = ANSWER_FIELDS.map((f) => (ko[f.key] ? { ...f, hint: `학생: ${ko[f.key]}` } : f));
+  return <FieldsSheet title="자기소개 · 수업 선호 (수강생 답 입력)" fields={fields} {...p}
+    foot={Object.keys(ko).length > 0 ? undefined : <p className="mt-3 text-[12px] text-[#6b6880]">첫 수업 전 카톡으로 받은 답을 그대로 적어요. 받지 않은 항목은 비워 두면 ‘미응답’으로 저장돼요 (추측해서 적지 않기). 기존 시트 자기소개는 원문 그대로 따로 보관돼요.</p>} />;
 }
 
 // 수강생 로그인 계정 (전에는 수강생 화면 운영자 띠에 있던 것 — 같은 DB 함수). 이미 연결돼 있으면 입력칸 없이 '연결됨'만

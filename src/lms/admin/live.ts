@@ -288,6 +288,15 @@ async function loadOpenMakeups(sb: SupabaseClient) {
   return r.error?.code === '42703' ? q('created_at, student:students(id, name_ko, code)') : r;
 }
 
+type IntroTodoRows = { translate: { id: string; code: string; name: string }[]; missing: { id: string; code: string; name: string; first: string }[] };
+/** 학생 자기소개 (20261129120000): 번역할 것 · 첫 수업 24시간 안인데 안 쓴 학생 */
+export function toStudentIntros(j: IntroTodoRows, now: Date): TaskSource[] {
+  return [
+    ...(j.translate ?? []).map((x) => ({ kind: 'student_intro' as const, id: `${x.code}:translate`, mode: 'translate' as const, studentCode: x.code, studentName: x.name, firstAt: null, createdAt: now })),
+    ...(j.missing ?? []).map((x) => ({ kind: 'student_intro' as const, id: `${x.code}:missing`, mode: 'missing' as const, studentCode: x.code, studentName: x.name, firstAt: new Date(x.first), createdAt: new Date(x.first) })),
+  ];
+}
+
 /** Class Record 미기록 (2000): 강사마다 한 줄 */
 export function toMissingRecords(rows: MissingRecord[]): TaskSource[] {
   const out = new Map<string, Extract<TaskSource, { kind: 'class_record_missing' }>>();
@@ -606,6 +615,8 @@ export async function loadAdminBoard(sb: SupabaseClient, now: Date) {
   const timeOffReqs = await sb.rpc('admin_time_off_requests');
   // 정규 시간 변경 신청·강사 변경 상담 (20261117140000 전 DB 는 건너뜀)
   const changeReqs = await sb.rpc('admin_change_requests');
+  // 학생 자기소개 번역·미작성 (20261129120000 전 DB 는 건너뜀)
+  const intros = await sb.rpc('admin_intro_todos');
   if (!mailSent.error) for (const r of (mailSent.data ?? []) as { enrollment_id: string; sent_at: string }[]) if (!sent.has(r.enrollment_id)) sent.set(r.enrollment_id, r.sent_at);
   const endingRows = (ending.data ?? []) as unknown as EndingRow[];
   const trial = (r: { student?: { is_trial_account?: boolean | null } | { is_trial_account?: boolean | null }[] | null }) => {
@@ -632,6 +643,7 @@ export async function loadAdminBoard(sb: SupabaseClient, now: Date) {
       ...(extReviews.error ? [] : toExtensionReviews((extReviews.data ?? []) as ExtensionReviewRow[])),
       ...(timeOffReqs.error ? [] : toTimeOffRequests((timeOffReqs.data ?? []) as TimeOffRequestRow[])),
       ...(changeReqs.error || !changeReqs.data ? [] : toChangeRequests(changeReqs.data as Parameters<typeof toChangeRequests>[0])),
+      ...(intros.error || !intros.data ? [] : toStudentIntros(intros.data as IntroTodoRows, now)),
     ]), decided),
     today: toLessonItems(todayRows, new Set(ns.map((n) => n.lesson?.id).filter((x): x is string => !!x)), { ...todayExtras, now }),
     stats: {
