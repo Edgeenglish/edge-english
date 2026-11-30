@@ -21,14 +21,33 @@ font, seg_line, fit_size = B.font, B.seg_line, B.fit_size
 INTRO = 1.3  # 접속 화면 길이 (main 에서 편 설정값으로 바꿈)
 
 
+XF = 0.5  # 기다리는 구간 이어 붙일 때 겹치는 길이
+
+
+def loop_pieces(s):
+    """기다리는 구간 늘리기: 느리게 하지 않고, 원래 속도 그대로 [시작~b] → [a~b] 반복 → [a~끝] 을 부드럽게 겹쳐 이음"""
+    lp = s["loop"]; a, b, T = lp["a"], lp["b"], lp["target"]
+    pieces = [(s["start"], b)]
+    while sum(e - st for st, e in pieces) + (s["end"] - a) - XF * len(pieces) < T:
+        pieces.append((a, b))
+    pieces.append((a, s["end"]))
+    return pieces
+
+
+def seg_len(s):
+    if s.get("loop"):
+        P = loop_pieces(s); return sum(e - st for st, e in P) - XF * (len(P) - 1)
+    return (s["end"] - s["start"]) * s.get("slow", 1.0)
+
+
 def tmap(segs, t):
     """원본 시각 → 결과 시각 (앞 접속 화면 포함)"""
     out = INTRO
     for s in segs:
-        f = s.get("slow", 1.0)
         if t <= s["end"]:
-            return out + (max(t, s["start"]) - s["start"]) * f
-        out += (s["end"] - s["start"]) * f
+            frac = (max(t, s["start"]) - s["start"]) / (s["end"] - s["start"])
+            return out + frac * seg_len(s)
+        out += seg_len(s)
     return out
 
 
@@ -252,12 +271,31 @@ def main():
         f = s.get("slow", 1.0)
         v = f"[0:v]trim={s['start']}:{s['end']},setpts=PTS-STARTPTS"
         a = f"[0:a]atrim={s['start']}:{s['end']},asetpts=PTS-STARTPTS"
+        if s.get("loop"):
+            P = loop_pieces(s)
+            for q, (st, en) in enumerate(P):
+                fc.append(f"[0:v]trim={st}:{en},setpts=PTS-STARTPTS,fps={fps},setsar=1,format=yuv420p[lv{k}_{q}]")
+                fc.append(f"[0:a]atrim={st}:{en},asetpts=PTS-STARTPTS[la{k}_{q}]")
+            cv, ca, acc = f"[lv{k}_0]", f"[la{k}_0]", P[0][1] - P[0][0]
+            for q in range(1, len(P)):
+                off = acc - XF
+                fc.append(f"{cv}[lv{k}_{q}]xfade=transition=fade:duration={XF}:offset={off:.3f}[xv{k}_{q}]")
+                fc.append(f"{ca}[la{k}_{q}]acrossfade=d={XF}[xa{k}_{q}]")
+                cv, ca = f"[xv{k}_{q}]", f"[xa{k}_{q}]"
+                acc += (P[q][1] - P[q][0]) - XF
+            sd = acc
+            fc.append(f"{cv}setsar=1[v{k}]")
+            fc.append(f"{ca}afade=in:d=0.015,afade=out:st={sd - 0.015:.3f}:d=0.015[a{k}]")
+            vl.append(f"[v{k}]"); al.append(f"[a{k}]")
+            continue
         if f != 1.0:
             v += f",setpts={f}*PTS,minterpolate=fps={fps}:mi_mode=blend"
             r = 1 / f; chain = []
             while r < 0.5: chain.append("atempo=0.5"); r /= 0.5
             chain.append(f"atempo={r:.4f}"); a += "," + ",".join(chain)
-        fc.append(v + f",fps={fps},setsar=1[v{k}]"); fc.append(a + f"[a{k}]")
+        sd = (s["end"] - s["start"]) * f
+        a += f",afade=in:d=0.015,afade=out:st={sd - 0.015:.3f}:d=0.015"  # 구간 이음새 '찍' 소리 방지
+        fc.append(v + f",fps={fps},setsar=1,format=yuv420p[v{k}]"); fc.append(a + f"[a{k}]")
         vl.append(f"[v{k}]"); al.append(f"[a{k}]")
     fc.append("".join(x + y for x, y in zip(vl, al)) + f"concat=n={len(segs)}:v=1:a=1[vc][ac]")
     fc.append(f"[vc]scale={W}:{H}:flags=lanczos,crop={W}:{H - ct}:0:{ct},pad={W}:{H - ct + BAND}:0:{BAND}:black,crop={W}:{H}:0:0,"
