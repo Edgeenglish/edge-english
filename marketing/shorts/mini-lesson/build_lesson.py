@@ -98,11 +98,11 @@ def icons_layer(ep):
 
 def teacher_line(ln):
     im, d = layer()
-    fe = fit_size([[[ln["en"], "white"]]], "ExtraBold", 62, SAFE_TXT)
+    fe = fit_size([[[ln["en"], "white"]]], "ExtraBold", 62, SAFE_TXT)  # 가운데 정렬, 오른쪽 버튼 피함
     fk = fit_size([[[ln["ko"], "white"]]], "Bold", 44, SAFE_TXT)
-    y = 1290
-    seg_line(d, [[ln["en"], "white"]], fe, W / 2, y, 7)
-    seg_line(d, [[ln["ko"], "white"]], fk, W / 2, y + int(fe.size * 1.25), 6)
+    y = 1230
+    seg_line(d, [[ln["en"], "white"]], fe, CX, y, 7)
+    seg_line(d, [[ln["ko"], "white"]], fk, CX, y + int(fe.size * 1.25), 6)
     return im
 
 
@@ -111,15 +111,16 @@ def answer_bubble(ln):
     fe = fit_size([[[ln["en"], "white"]]], "ExtraBold", 58, SAFE_TXT - 90)
     fk = font("Bold", 40); fl = font("Bold", 30)
     bw = max(fe.getlength(ln["en"]), fk.getlength(ln["ko"])) + 90
-    x0, y0 = W / 2 - bw / 2, 1270
+    x0, y0 = (SAFE_L + SAFE_R) / 2 - bw / 2, SAFE_BOTTOM - 210
     d.rounded_rectangle([x0, y0, x0 + bw, y0 + 200], radius=36, fill=(20, 20, 24, 200), outline=YEL, width=4)
-    d.text((W / 2, y0 + 36), "내 대답", font=fl, fill=YEL, anchor="mm")
-    d.text((W / 2, y0 + 98), ln["en"], font=fe, fill=(255, 255, 255, 255), anchor="mm")
-    d.text((W / 2, y0 + 160), ln["ko"], font=fk, fill=(225, 225, 225, 255), anchor="mm")
+    d.text((CX, y0 + 36), "내 대답", font=fl, fill=YEL, anchor="mm")
+    d.text((CX, y0 + 98), ln["en"], font=fe, fill=(255, 255, 255, 255), anchor="mm")
+    d.text((CX, y0 + 160), ln["ko"], font=fk, fill=(225, 225, 225, 255), anchor="mm")
     return im
 
 
 SAFE_TXT = 820      # 가운데 정렬 글의 최대 폭 (쇼츠·릴스 오른쪽 버튼 피함)
+CX = (55 + 918) / 2  # 안전 영역 가운데 (글자 가운데 정렬 기준)
 CARD_R = 920        # 선택지 칸 오른쪽 끝 (오른쪽 버튼 피함)
 
 
@@ -157,12 +158,36 @@ def cards_height(options, gap=12, big=False):
     return sum(24 + lh * len(wrap_en(o["en"], fe, CARD_R - 30 - 145)) + (58 if big else 46) + gap for o in options) - gap
 
 
+SAFE_BOTTOM, SAFE_L, SAFE_R = 1392, 55, 918  # 쇼츠·릴스 공통 안전 영역 (아래·왼쪽·오른쪽)
+
+
+def choice_cards(d, options, y):
+    fe = font("ExtraBold", 46); fk = font("Bold", 32); lh = 54; tx = SAFE_L + 82
+    for i, o in enumerate(options):
+        en = wrap_en(o["en"], fe, SAFE_R - 24 - tx)
+        h = 18 + lh * len(en) + 40
+        d.rounded_rectangle([SAFE_L, y, SAFE_R, y + h], radius=22, fill=(20, 20, 24, 215))
+        cy = y + 18 + lh / 2
+        d.ellipse([SAFE_L + 18, cy - 24, SAFE_L + 66, cy + 24], fill=YEL)
+        d.text((SAFE_L + 42, cy), str(i + 1), font=font("Black", 30), fill=(17, 17, 17, 255), anchor="mm")
+        for k, t in enumerate(en):
+            d.text((tx, cy + lh * k), t, font=fe, fill=(255, 255, 255, 255), anchor="lm")
+        d.text((tx, cy + lh * len(en) - 6), o["ko"], font=fk, fill=(215, 215, 215, 255), anchor="lm")
+        y += h + 8
+    return y
+
+
+def choice_cards_height(options):
+    fe = font("ExtraBold", 46); tx = SAFE_L + 82
+    return sum(18 + 54 * len(wrap_en(o["en"], fe, SAFE_R - 24 - tx)) + 40 + 8 for o in options) - 8
+
+
 def choices(ln):
+    """선택지: 화면 전체 너비 영상 위, 아래 끝을 안전선(1392)에 맞추고 안내 문구는 바로 위 (얼굴·입 안 가림)"""
     im, d = layer()
-    fg = font("Black", 46)
-    y = ln.get("top", 1222)
-    d.text((W / 2, y), ln["guide"], font=fg, fill=YEL, anchor="mm", stroke_width=6, stroke_fill=(0, 0, 0, 255))
-    option_cards(d, ln["options"], y + 40)
+    top = SAFE_BOTTOM - choice_cards_height(ln["options"])
+    d.text(((SAFE_L + SAFE_R) / 2, top - 38), ln["guide"], font=font("Black", 44), fill=YEL, anchor="mm", stroke_width=6, stroke_fill=(0, 0, 0, 255))
+    choice_cards(d, ln["options"], top)
     return im
 
 
@@ -251,7 +276,8 @@ def main():
     lay = os.path.join(base, "output", "layers", ep["name"]); os.makedirs(lay, exist_ok=True)
     fps = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0", src],
                          capture_output=True, text=True).stdout.strip()
-    segs = ep["segments"]; ct = ep.get("crop_top", 0)
+    segs = ep["segments"]; ct = ep.get("crop_top", 0); Z = ep.get("zoom", 1.0)  # 영상 확대(위로 올려도 아래가 비지 않게)
+    assert int(H * Z) - ct >= H - BAND, "영상 아래가 비어요: zoom 을 키우거나 crop_top 을 줄이세요"
     scene_end = tmap(segs, segs[-1]["end"]); C = ep["cta"]; R = ep["review"]
     dur = lambda f: float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", os.path.join(base, f)], capture_output=True, text=True).stdout)
     rv_at = scene_end + 0.1; rv_len = dur(R["voice"])
@@ -331,7 +357,7 @@ def main():
         fc.append(v + f",fps={fps},setsar=1,format=yuv420p[v{k}]"); fc.append(a + f"[a{k}]")
         vl.append(f"[v{k}]"); al.append(f"[a{k}]")
     fc.append("".join(x + y for x, y in zip(vl, al)) + f"concat=n={len(segs)}:v=1:a=1[vc][ac]")
-    fc.append(f"[vc]scale={W}:{H}:flags=lanczos,crop={W}:{H - ct}:0:{ct},pad={W}:{H - ct + BAND}:0:{BAND}:black,crop={W}:{H}:0:0,"
+    fc.append(f"[vc]scale={int(W * Z / 2) * 2}:{int(H * Z / 2) * 2}:flags=lanczos,crop={W}:{H - BAND}:(iw-{W})/2:{ct},pad={W}:{H}:0:{BAND}:black,"
               f"tpad=start_mode=clone:start_duration={INTRO}:stop_mode=clone:stop_duration={total - scene_end:.3f}[v0]")
     extras = ep.get("extra_sources", [])
     inputs = ["-i", src] + sum((["-i", os.path.join(base, x)] for x in extras), [])

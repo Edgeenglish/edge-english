@@ -1,6 +1,6 @@
 {
   "name": "HowHaveYouBeen",
-  "source": "source/emma-01-how-have-you-been.mp4",
+  "source": "source/emma-v4-full.mov",
   "teacher": "Emma",
   "title": [
     [
@@ -16,92 +16,39 @@
       ]
     ]
   ],
-  "crop_top": 380,
+  "crop_top": 642,
   "segments": [
     {
       "start": 0.0,
-      "end": 1.94
-    },
-    {
-      "start": 1.94,
-      "end": 3.49,
-      "pieces": [
-        [
-          1.94,
-          2.24,
-          0
-        ],
-        [
-          3.625,
-          6.458,
-          1
-        ],
-        [
-          3.19,
-          3.49,
-          0
-        ]
-      ],
-      "xf": 0.2
-    },
-    {
-      "start": 3.49,
-      "end": 5.45
-    },
-    {
-      "start": 5.45,
-      "end": 8.86,
-      "pieces": [
-        [
-          5.45,
-          5.75,
-          0
-        ],
-        [
-          0.875,
-          9.958,
-          1
-        ],
-        [
-          8.56,
-          8.86,
-          0
-        ]
-      ],
-      "xf": 0.2
-    },
-    {
-      "start": 8.86,
-      "end": 10.0,
-      "video_end": 9.86
+      "end": 18.2
     }
   ],
   "lines": [
     {
       "type": "teacher",
-      "start": 0.5,
-      "end": 1.94,
+      "start": 0.6,
+      "end": 2.25,
       "en": "Hi! Can you hear me?",
       "ko": "안녕하세요! 제 목소리 들리세요?"
     },
     {
       "type": "answer",
-      "start": 1.94,
-      "end": 3.49,
+      "start": 2.25,
+      "end": 4.4,
       "en": "Yes, I can hear you!",
       "ko": "네, 잘 들려요!"
     },
     {
       "type": "teacher",
-      "start": 3.49,
-      "end": 5.62,
+      "start": 4.4,
+      "end": 7.05,
       "en": "Great! So, how have you been?",
       "ko": "좋아요! 그동안 어떻게 지내셨어요?"
     },
     {
       "type": "choices",
-      "start": 5.62,
-      "end": 8.86,
+      "start": 7.05,
+      "end": 16.0,
       "guide": "내 상황에 맞는 답변을 골라 말해 보세요!",
       "options": [
         {
@@ -120,8 +67,8 @@
     },
     {
       "type": "teacher",
-      "start": 8.86,
-      "end": 10.0,
+      "start": 16.0,
+      "end": 18.2,
       "en": "Ah, I see!",
       "ko": "아, 그렇군요!"
     }
@@ -148,7 +95,7 @@
   ],
   "guide_voice": {
     "file": "audio/guide_1.5x.mp3",
-    "at": 5.62,
+    "at": 7.05,
     "volume": 1.1
   },
   "review": {
@@ -175,7 +122,5 @@
     "volume": 1.15,
     "title": "자연스러운 발음으로 따라 해 보세요!"
   },
-  "extra_sources": [
-    "source/emma-listening-10s.mp4"
-  ]
+  "zoom": 1.08
 }
