@@ -43,12 +43,15 @@ def ui_layer(ep):
     f = fit_size(ep["title"], "Black", 104, W - 80); lh = int(f.size * 1.25); y = 303
     for segs in ep["title"]:
         seg_line(d, segs, f, W / 2, y, 0); y += lh
-    # AI 표시 (작게, 오른쪽 위)
-    fa = font("SemiBold", 28); t = "AI 가상 강사 체험"
-    tw = fa.getlength(t); d.rounded_rectangle([W - 40 - tw - 32, BAND + 24, W - 40, BAND + 24 + 48], radius=24, fill=(0, 0, 0, 120))
-    d.text((W - 40 - tw / 2 - 16, BAND + 48), t, font=fa, fill=(255, 255, 255, 230), anchor="mm")
+    # 고정 이름표 (왼쪽 위): 'AI 엣지강사' 노랑 + 이름 흰색, 반투명 검은 칸
+    t1 = ep.get("tag_prefix", "AI 엣지강사 "); t2 = ep.get("teacher", "Emma")
+    f1 = font("SemiBold", 30); f2 = font("Bold", 34)
+    tw = f1.getlength(t1) + f2.getlength(t2) + 48; x0, y0, th = 40, BAND + 24, 60
+    d.rounded_rectangle([x0, y0, x0 + tw, y0 + th], radius=14, fill=(24, 25, 30, 190))
+    d.text((x0 + 24, y0 + th / 2), t1, font=f1, fill=YEL, anchor="lm")
+    d.text((x0 + 24 + f1.getlength(t1), y0 + th / 2), t2, font=f2, fill=(255, 255, 255, 255), anchor="lm")
     # 아래 아이콘 (마이크·카메라·종료)
-    cy = 1700
+    cy = ep.get("icons_y", 1745)
     for k, cx in enumerate([390, 540, 690]):
         r = 44
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(220, 50, 50, 235) if k == 2 else (40, 40, 44, 200))
@@ -69,8 +72,8 @@ def ui_layer(ep):
 
 def teacher_line(ln):
     im, d = layer()
-    fe = fit_size([[[ln["en"], "white"]]], "ExtraBold", 62, W - 120)
-    fk = fit_size([[[ln["ko"], "white"]]], "Bold", 44, W - 120)
+    fe = fit_size([[[ln["en"], "white"]]], "ExtraBold", 62, SAFE_TXT)
+    fk = fit_size([[[ln["ko"], "white"]]], "Bold", 44, SAFE_TXT)
     y = 1290
     seg_line(d, [[ln["en"], "white"]], fe, W / 2, y, 7)
     seg_line(d, [[ln["ko"], "white"]], fk, W / 2, y + int(fe.size * 1.25), 6)
@@ -79,7 +82,7 @@ def teacher_line(ln):
 
 def answer_bubble(ln):
     im, d = layer()
-    fe = fit_size([[[ln["en"], "white"]]], "ExtraBold", 58, W - 220)
+    fe = fit_size([[[ln["en"], "white"]]], "ExtraBold", 58, SAFE_TXT - 90)
     fk = font("Bold", 40); fl = font("Bold", 30)
     bw = max(fe.getlength(ln["en"]), fk.getlength(ln["ko"])) + 90
     x0, y0 = W / 2 - bw / 2, 1270
@@ -90,21 +93,68 @@ def answer_bubble(ln):
     return im
 
 
+SAFE_TXT = 820      # 가운데 정렬 글의 최대 폭 (쇼츠·릴스 오른쪽 버튼 피함)
+CARD_R = 920        # 선택지 칸 오른쪽 끝 (오른쪽 버튼 피함)
+
+
+def wrap_en(text, f, avail):
+    """한 줄에 안 들어가면 문장(. ! ?) 경계에서 자연스럽게 두 줄로"""
+    if f.getlength(text) <= avail:
+        return [text]
+    cuts = [k + 1 for k, ch in enumerate(text) if ch in ".!?" and k + 1 < len(text) and text[k + 1] == " "]
+    if not cuts:
+        cuts = [k for k, ch in enumerate(text) if ch == " "]
+    k = min(cuts, key=lambda c: abs(c - len(text) / 2))
+    return [text[:k].strip(), text[k:].strip()]
+
+
+def option_cards(d, options, y, hl=None, gap=12):
+    fe = font("ExtraBold", 46); fk = font("Bold", 32); lh = 56
+    for i, o in enumerate(options):
+        en = wrap_en(o["en"], fe, CARD_R - 30 - 145)
+        h = 24 + lh * len(en) + 46
+        on = hl == i
+        d.rounded_rectangle([50, y, CARD_R, y + h], radius=24, fill=(20, 20, 24, 205), outline=YEL if on else None, width=5 if on else 0)
+        d.ellipse([72, y + 22, 122, y + 72], fill=YEL)
+        d.text((97, y + 47), str(i + 1), font=font("Black", 32), fill=(17, 17, 17, 255), anchor="mm")
+        for k, t in enumerate(en):
+            d.text((145, y + 47 + lh * k), t, font=fe, fill=YEL if on else (255, 255, 255, 255), anchor="lm")
+        d.text((145, y + 47 + lh * len(en) - 8), o["ko"], font=fk, fill=(215, 215, 215, 255), anchor="lm")
+        y += h + gap
+    return y
+
+
+def cards_height(options, gap=12):
+    fe = font("ExtraBold", 46)
+    return sum(24 + 56 * len(wrap_en(o["en"], fe, CARD_R - 30 - 145)) + 46 + gap for o in options) - gap
+
+
 def choices(ln):
     im, d = layer()
     fg = font("Black", 46)
-    y = 1240
+    y = ln.get("top", 1222)
     d.text((W / 2, y), ln["guide"], font=fg, fill=YEL, anchor="mm", stroke_width=6, stroke_fill=(0, 0, 0, 255))
-    y += 50
-    fe = fit_size([[[o["en"], "white"]] for o in ln["options"]], "ExtraBold", 46, W - 170)
-    fk = font("Bold", 32)
-    for i, o in enumerate(ln["options"]):
-        d.rounded_rectangle([50, y, W - 50, y + 112], radius=24, fill=(20, 20, 24, 195))
-        d.ellipse([72, y + 30, 122, y + 80], fill=YEL)
-        d.text((97, y + 55), str(i + 1), font=font("Black", 32), fill=(17, 17, 17, 255), anchor="mm")
-        d.text((145, y + 36), o["en"], font=fe, fill=(255, 255, 255, 255), anchor="lm")
-        d.text((145, y + 84), o["ko"], font=fk, fill=(215, 215, 215, 255), anchor="lm")
-        y += 124
+    option_cards(d, ln["options"], y + 40)
+    return im
+
+
+def blur_bg(frame):
+    bg = Image.open(frame).convert("RGB").resize((W, H)).filter(ImageFilter.GaussianBlur(40))
+    return Image.eval(bg, lambda p: int(p * 0.65)).convert("RGBA")
+
+
+def review(options, frame, hl):
+    """발음 복습: 선택지 3개를 한 화면에, 지금 읽는 문장만 노랑"""
+    im = blur_bg(frame); d = ImageDraw.Draw(im)
+    h = cards_height(options)
+    option_cards(d, options, 960 - h / 2, hl)
+    return im
+
+
+def promo(lines, size=36, top=165):
+    im, d = layer(); f = font("Medium", size); y = top
+    for t in lines:
+        d.text((W / 2, y), t, font=f, fill=(255, 255, 255, 255), anchor="mt", stroke_width=2, stroke_fill=(0, 0, 0, 255)); y += int(size * 1.3)
     return im
 
 
@@ -136,20 +186,23 @@ def connecting(ep, base, dots):
     return im
 
 
-def cta(ep, frame):
+def cta(ep, frame, stage):
+    """마지막 홈페이지 유도: 1단계 질문 2줄 → 2단계 + '무료 영어 레벨테스트'(가장 강조) + 프로필 링크"""
     c = ep["cta"]
-    bg = Image.open(frame).convert("RGB").resize((W, H)).filter(ImageFilter.GaussianBlur(40))
-    bg = Image.eval(bg, lambda p: int(p * 0.65)).convert("RGBA")
-    d = ImageDraw.Draw(bg)
-    f = fit_size([[[t, "white"]] for t in c["lines"]], "Black", 72, W - 100); pitch = int(f.size * 1.45)
-    y = 830
+    im = blur_bg(frame); d = ImageDraw.Draw(im)
+    f = fit_size([[[t, "white"]] for t in c["lines"]], "Black", 72, SAFE_TXT + 120); pitch = int(f.size * 1.45)
+    y = 760 if stage else 900
     for t in c["lines"]:
         d.text((W / 2, y), t, font=f, fill=(255, 255, 255, 255), anchor="mm", stroke_width=6, stroke_fill=(0, 0, 0, 255)); y += pitch
-    fb = fit_size([[[c["button"], "white"]]], "Black", 62, W - 200); tw = fb.getlength(c["button"]); bh = int(fb.size * 1.8)
-    y += 50
-    d.rounded_rectangle([W / 2 - tw / 2 - 56, y, W / 2 + tw / 2 + 56, y + bh], radius=bh // 2, fill=YEL)
-    d.text((W / 2, y + bh / 2), c["button"], font=fb, fill=(17, 17, 17, 255), anchor="mm")
-    return bg
+    if stage:
+        fb = fit_size([[[c["button"], "white"]]], "Black", 76, SAFE_TXT); tw = fb.getlength(c["button"]); bh = int(fb.size * 1.8)
+        y += 60
+        d.rounded_rectangle([W / 2 - tw / 2 - 60, y, W / 2 + tw / 2 + 60, y + bh], radius=bh // 2, fill=YEL)
+        d.text((W / 2, y + bh / 2), c["button"], font=fb, fill=(17, 17, 17, 255), anchor="mm")
+        y += bh + 70
+        fs = font("Bold", 46)
+        d.text((W / 2, y), c["sub"], font=fs, fill=(255, 255, 255, 255), anchor="mm", stroke_width=5, stroke_fill=(0, 0, 0, 255))
+    return im
 
 
 def main():
@@ -163,7 +216,11 @@ def main():
     fps = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0", src],
                          capture_output=True, text=True).stdout.strip()
     segs = ep["segments"]; ct = ep.get("crop_top", 0)
-    scene_end = tmap(segs, segs[-1]["end"]); C = ep["cta"]; total = scene_end + C["duration"]
+    scene_end = tmap(segs, segs[-1]["end"]); C = ep["cta"]; R = ep["review"]
+    dur = lambda f: float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", os.path.join(base, f)], capture_output=True, text=True).stdout)
+    rv_at = scene_end + 0.1; rv_len = dur(R["voice"])
+    cta_start = rv_at + rv_len + 0.25; cta_at = cta_start + 0.1; cta_len = dur(C["voice"])
+    total = cta_at + cta_len + C.get("hold", 0.4)
 
     # 그림 레이어
     L = []  # (path, start, end, fade)
@@ -172,14 +229,22 @@ def main():
     for k in range(n_d):  # 점이 하나씩 늘어나는 아주 작은 로딩 느낌
         p = f"{lay}/connecting{k}.png"; connecting(ep, base, k + 1).save(p)
         L.append((p, INTRO * k / n_d, INTRO if k == n_d - 1 else INTRO * (k + 1) / n_d, 0))
-    p = f"{lay}/name.png"; name_tag(ep).save(p)
-    nt0 = INTRO + 0.2; L.append((p, nt0, nt0 + 1.4, ("inout", 0.25)))
     for i, ln in enumerate(ep["lines"]):
         im = {"teacher": teacher_line, "answer": answer_bubble, "choices": choices}[ln["type"]](ln)
         p = f"{lay}/line{i}.png"; im.save(p)
         L.append((p, tmap(segs, ln["start"]), tmap(segs, ln["end"]), 0.15 if ln["type"] != "teacher" else 0))
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(segs[-1]["end"] - 0.1), "-i", src, "-frames:v", "1", "-vf", f"scale={W}:{H}", f"{lay}/last.png"], check=True)
-    p = f"{lay}/cta.png"; cta(ep, f"{lay}/last.png").save(p); L.append((p, scene_end, total + 1, 0.3))
+    fr = f"{lay}/last.png"
+    hs = [rv_at + t - 0.05 for t in R["highlight_at"]]
+    marks = [scene_end] + hs + [cta_start]
+    for k in range(len(marks) - 1):
+        p = f"{lay}/review{k}.png"; review(R["options"], fr, None if k == 0 else k - 1).save(p)
+        L.append((p, marks[k], marks[k + 1], 0.3 if k == 0 else 0))
+    if ep.get("promo"):  # 작은 고정 홍보 문구: 복습 화면이 뜨고 0.8초 뒤 서서히
+        p = f"{lay}/promo.png"; promo(ep["promo"]).save(p); L.append((p, scene_end + 0.8, cta_start, 0.5))
+    cb = cta_at + C["stage2_at"] - 0.05
+    p = f"{lay}/cta0.png"; cta(ep, fr, 0).save(p); L.append((p, cta_start, cb, 0.3))
+    p = f"{lay}/cta1.png"; cta(ep, fr, 1).save(p); L.append((p, cb, total + 1, 0))
 
     # 영상: 원본 → 구간별(듣는 구간만 느리게, 프레임 섞어 부드럽게) → 1080x1920 → 제목 띠 아래로
     fc, vl, al = [], [], []
@@ -196,7 +261,7 @@ def main():
         vl.append(f"[v{k}]"); al.append(f"[a{k}]")
     fc.append("".join(x + y for x, y in zip(vl, al)) + f"concat=n={len(segs)}:v=1:a=1[vc][ac]")
     fc.append(f"[vc]scale={W}:{H}:flags=lanczos,crop={W}:{H - ct}:0:{ct},pad={W}:{H - ct + BAND}:0:{BAND}:black,crop={W}:{H}:0:0,"
-              f"tpad=start_mode=clone:start_duration={INTRO}:stop_mode=clone:stop_duration={C['duration']}[v0]")
+              f"tpad=start_mode=clone:start_duration={INTRO}:stop_mode=clone:stop_duration={total - scene_end:.3f}[v0]")
     inputs = ["-i", src]
     cur = "v0"
     for j, (p, st, en, fd) in enumerate(L, start=1):
@@ -209,23 +274,28 @@ def main():
             fc.append(f"{s_in}format=rgba,fade=in:st={st:.3f}:d={fd}:alpha=1[f{j}]"); s_in = f"[f{j}]"
         fc.append(f"[{cur}]{s_in}overlay=0:0:enable='between(t,{st:.3f},{en - 0.001:.3f})'[o{j}]"); cur = f"o{j}"
     fc.append(f"[{cur}]format=yuv420p[vout]")
-    # 소리: 접속음 + 원본(0.5초 뒤) + 시그니처
+    # 소리: 접속음 + 원본 + 안내 음성 + 복습 음성 + 마지막 음성 (+ 시그니처는 설정할 때만)
     n = len(L) + 1
-    sig = os.path.join(SS, "audio", "signature-edge-best.mp3")
-    inputs += ["-i", sig]
     fc.append("sine=f=880:d=0.12,afade=out:st=0.06:d=0.06,volume=0.25[c1];sine=f=1320:d=0.16,afade=out:st=0.08:d=0.08,volume=0.25,adelay=120|120[c2];"
               "[c1][c2]amix=inputs=2:normalize=0,aresample=48000,aformat=channel_layouts=stereo[chime]")
     fc.append(f"[ac]aresample=48000,aformat=channel_layouts=stereo,adelay={int(INTRO * 1000)}|{int(INTRO * 1000)},apad=whole_dur={total:.3f}[main]")
-    ms = int((scene_end + C["signature_at"]) * 1000)
-    fc.append(f"[{n}:a]atrim=start=0.10,asetpts=PTS-STARTPTS,atempo=1.35,aresample=48000,aformat=channel_layouts=stereo,adelay={ms}|{ms}[sig]")
-    fc.append("[main][chime][sig]amix=inputs=3:duration=first:normalize=0[aout]")
+    vo = [(ep["guide_voice"]["file"], tmap(segs, ep["guide_voice"]["at"]) + 0.1, ep["guide_voice"].get("volume", 1.0)),
+          (R["voice"], rv_at, R.get("volume", 1.0)), (C["voice"], cta_at, C.get("volume", 1.0))]
+    if C.get("signature"):
+        vo.append((os.path.relpath(os.path.join(SS, "audio", "signature-edge-best.mp3"), base), cta_at + cta_len + 0.05, 1.0))
+    mix = ["[main]", "[chime]"]
+    for k, (f, at, vol) in enumerate(vo):
+        inputs += ["-i", os.path.join(base, f)]
+        ms = int(at * 1000)
+        fc.append(f"[{n + k}:a]aresample=48000,aformat=channel_layouts=stereo,volume={vol},adelay={ms}|{ms}[x{k}]"); mix.append(f"[x{k}]")
+    fc.append(f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:normalize=0[aout]")
 
     out = os.path.join(base, "output", f"{ep['name']}_편집본_{W}x{H}.mp4")
     common = ["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", ";".join(fc), "-map", "[vout]", "-map", "[aout]", "-t", f"{total:.3f}"]
     venc = ["-c:v", "libx264", "-preset", "slow", "-profile:v", "high", "-pix_fmt", "yuv420p", "-b:v", "8M", "-maxrate", "12M", "-bufsize", "16M", "-passlogfile", f"{lay}/pass"]
     subprocess.run(common + venc + ["-pass", "1", "-an", "-f", "null", os.devnull], check=True)
     subprocess.run(common + venc + ["-pass", "2", "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-movflags", "+faststart", out], check=True)
-    print(out, round(total, 2))
+    print(out, round(total, 2), "scene_end", round(scene_end, 2), "review", round(rv_at, 2), "cta", round(cta_start, 2), "highlights", [round(x, 2) for x in hs])
     for ln in ep["lines"]:
         print(ln["type"], round(tmap(segs, ln["start"]), 2), round(tmap(segs, ln["end"]), 2), round(tmap(segs, ln["end"]) - tmap(segs, ln["start"]), 2))
 

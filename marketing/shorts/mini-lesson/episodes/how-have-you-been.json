@@ -34,7 +34,7 @@
     {
       "start": 5.62,
       "end": 8.86,
-      "slow": 2.3
+      "slow": 2.75
     },
     {
       "start": 8.86,
@@ -92,19 +92,55 @@
     }
   ],
   "cta": {
+    "voice": "audio/cta_1.2x.wav",
+    "volume": 0.85,
     "lines": [
-      "내 영어 실력은 어느 정도일까?",
-      "프로필 링크에서 무료로 확인해 보세요!"
+      "실제 원어민 선생님과도",
+      "이렇게 대화해 보고 싶다면?"
     ],
-    "button": "무료 레벨테스트 | edgeenglish.kr",
-    "duration": 2.6,
-    "signature_at": 0.35
+    "stage2_at": 3.22,
+    "button": "무료 영어 레벨테스트",
+    "sub": "프로필 링크 | edgeenglish.kr",
+    "hold": 0.5,
+    "signature": false
   },
-  "intro": 1.3,
+  "intro": 1.5,
   "profile": "assets/emma-profile.jpg",
   "profile_crop": [
     0.535,
     0.36,
     0.62
+  ],
+  "guide_voice": {
+    "file": "audio/guide_1.15x.wav",
+    "at": 5.62,
+    "volume": 1.1
+  },
+  "review": {
+    "voice": "audio/review_ko1.15x.wav",
+    "highlight_at": [
+      2.86,
+      6.31,
+      10.26
+    ],
+    "options": [
+      {
+        "en": "I've been good! Just busy with work.",
+        "ko": "잘 지냈어요! 그냥 일 때문에 좀 바빴어요."
+      },
+      {
+        "en": "Pretty good. I've been a little tired lately.",
+        "ko": "꽤 잘 지냈어요. 요즘 좀 피곤했어요."
+      },
+      {
+        "en": "Same as always. Nothing much.",
+        "ko": "늘 똑같죠, 뭐. 별일 없었어요."
+      }
+    ],
+    "volume": 1.15
+  },
+  "promo": [
+    "영어만 하면 작아지는 어른들을 위한 곳",
+    "무료 레벨테스트 | edgeenglish.kr"
   ]
 }
