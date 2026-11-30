@@ -24,22 +24,7 @@
     },
     {
       "start": 1.94,
-      "end": 3.49,
-      "pieces": [
-        [
-          1.94,
-          2.79
-        ],
-        [
-          2.0,
-          2.79
-        ],
-        [
-          2.0,
-          3.49
-        ]
-      ],
-      "xf": 0
+      "end": 3.49
     },
     {
       "start": 3.49,
@@ -158,11 +143,11 @@
     "volume": 1.1
   },
   "review": {
-    "voice": "audio/review_1.5x.mp3",
+    "voice": "audio/review.mp3",
     "highlight_at": [
-      2.54,
-      4.8,
-      7.28
+      3.5,
+      6.95,
+      10.9
     ],
     "options": [
       {

@@ -134,25 +134,27 @@ def wrap_en(text, f, avail):
     return [text[:k].strip(), text[k:].strip()]
 
 
-def option_cards(d, options, y, hl=None, gap=12):
-    fe = font("ExtraBold", 46); fk = font("Bold", 32); lh = 56
+def option_cards(d, options, y, hl=None, gap=12, big=False):
+    # big: 발음 복습 화면용 (글씨 크게, 화면 꽉 차게)
+    fe = font("ExtraBold", 60 if big else 46); fk = font("Bold", 40 if big else 32); lh = 72 if big else 56
     for i, o in enumerate(options):
         en = wrap_en(o["en"], fe, CARD_R - 30 - 145)
-        h = 24 + lh * len(en) + 46
+        h = 24 + lh * len(en) + (58 if big else 46)
         on = hl == i
         d.rounded_rectangle([50, y, CARD_R, y + h], radius=24, fill=(20, 20, 24, 205), outline=YEL if on else None, width=5 if on else 0)
-        d.ellipse([72, y + 22, 122, y + 72], fill=YEL)
-        d.text((97, y + 47), str(i + 1), font=font("Black", 32), fill=(17, 17, 17, 255), anchor="mm")
+        cy0 = y + (56 if big else 47)
+        d.ellipse([72, cy0 - 25, 122, cy0 + 25], fill=YEL)
+        d.text((97, cy0), str(i + 1), font=font("Black", 32), fill=(17, 17, 17, 255), anchor="mm")
         for k, t in enumerate(en):
-            d.text((145, y + 47 + lh * k), t, font=fe, fill=YEL if on else (255, 255, 255, 255), anchor="lm")
-        d.text((145, y + 47 + lh * len(en) - 8), o["ko"], font=fk, fill=(215, 215, 215, 255), anchor="lm")
+            d.text((145, cy0 + lh * k), t, font=fe, fill=YEL if on else (255, 255, 255, 255), anchor="lm")
+        d.text((145, cy0 + lh * len(en) - 8), o["ko"], font=fk, fill=(215, 215, 215, 255), anchor="lm")
         y += h + gap
     return y
 
 
-def cards_height(options, gap=12):
-    fe = font("ExtraBold", 46)
-    return sum(24 + 56 * len(wrap_en(o["en"], fe, CARD_R - 30 - 145)) + 46 + gap for o in options) - gap
+def cards_height(options, gap=12, big=False):
+    fe = font("ExtraBold", 60 if big else 46); lh = 72 if big else 56
+    return sum(24 + lh * len(wrap_en(o["en"], fe, CARD_R - 30 - 145)) + (58 if big else 46) + gap for o in options) - gap
 
 
 def choices(ln):
@@ -175,11 +177,11 @@ def review(options, frame, hl, title=None):
     for yy in range(H):  # 어두운 은은한 그라데이션 (강사 얼굴 없음)
         t = yy / H; gd.line([(0, yy), (W, yy)], fill=(int(22 + 14 * t), int(23 + 14 * t), int(30 + 18 * t)))
     base_ = im.convert("RGBA"); im = base_.copy(); d = ImageDraw.Draw(im)
-    h = cards_height(options)
-    y0 = 1000 - h / 2
+    h = cards_height(options, gap=22, big=True)
+    y0 = 1010 - h / 2
     if title:
-        d.text((W / 2, y0 - 80), title, font=font("Black", 52), fill=YEL, anchor="mm", stroke_width=6, stroke_fill=(0, 0, 0, 255))
-    option_cards(d, options, y0, hl)
+        d.text((W / 2, y0 - 100), title, font=fit_size([[[title, "white"]]], "Black", 66, SAFE_TXT + 60), fill=YEL, anchor="mm", stroke_width=7, stroke_fill=(0, 0, 0, 255))
+    option_cards(d, options, y0, hl, gap=22, big=True)
     if title is not None or True:
         out_ = base_.copy(); out_.alpha_composite(im); im = out_  # 반투명 카드 구멍 메우기 (뒤 영상 안 비침)
     return im
