@@ -818,7 +818,7 @@ export default function StudentHome(props: {
               <span className="inline-flex min-h-[32px] flex-wrap items-center gap-x-1">
                 <span>❄️ {s.season.name}&nbsp;<b className="text-[19px] font-extrabold text-[#1d1b2b]">{s.season.left}개</b>&nbsp;/ 총 {s.season.granted}개</span>
                 {/* 대표 11/28: 12월이 돼야 쓸 수 있다고 오해 → 지금 바로 사용 가능 + (?) 설명 */}
-                <HelpTip text={`${monthDay(s.season.startsOn)}~${monthDay(s.season.endsOn)}에 있는 수업을 바꿀 때 쓰여요. 지금 미리 바꿔도 돼요. 일반 변경권보다 먼저 쓰여요.`} />
+                <HelpTip text={`수업 일이 ${monthDay(s.season.startsOn)}~${monthDay(s.season.endsOn)}인 수업을 변경할 때 쓸 수 있습니다. 일반 변경권보다 먼저 쓰여요.`} />
               </span>
               <span className="text-[11.5px] text-[#6b6880]">{monthDay(s.season.startsOn)}~{monthDay(s.season.endsOn)} 수업용 · 지금 바로 사용 가능</span>
             </p>
