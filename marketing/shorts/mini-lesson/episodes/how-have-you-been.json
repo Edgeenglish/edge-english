@@ -109,7 +109,7 @@
     "stage2_at": 3.22,
     "button": "무료 영어 레벨테스트",
     "sub": "프로필 링크 | edgeenglish.kr",
-    "hold": 0.5,
+    "hold": 0.3,
     "signature": false
   },
   "intro": 1.5,
@@ -125,11 +125,11 @@
     "volume": 1.1
   },
   "review": {
-    "voice": "audio/review_ko1.15x.wav",
+    "voice": "audio/review_ko1.15x_tight.wav",
     "highlight_at": [
       2.86,
-      6.31,
-      10.26
+      6.08,
+      9.47
     ],
     "options": [
       {
@@ -145,10 +145,7 @@
         "ko": "늘 똑같죠, 뭐. 별일 없었어요."
       }
     ],
-    "volume": 1.15
-  },
-  "promo": [
-    "영어만 하면 작아지는 어른들을 위한 곳",
-    "무료 레벨테스트 | edgeenglish.kr"
-  ]
+    "volume": 1.15,
+    "title": "자연스러운 발음으로 따라 해 보세요!"
+  }
 }

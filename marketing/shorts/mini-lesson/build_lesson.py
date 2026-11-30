@@ -13,7 +13,7 @@ SS = os.path.join(HERE, "..", "situation-series")
 spec = importlib.util.spec_from_file_location("b", os.path.join(SS, "build.py"))
 B = importlib.util.module_from_spec(spec); spec.loader.exec_module(B)
 B.FONT_DIR = B.ensure_fonts() if False else os.path.join(SS, "fonts")
-W, H, BAND = 1080, 1920, 560
+W, H, BAND = 1080, 1920, 490  # 제목 띠 (11/30 560→490, 12.5% 축소)
 YEL = (254, 209, 0, 255)
 font, seg_line, fit_size = B.font, B.seg_line, B.fit_size
 
@@ -59,17 +59,22 @@ def ui_layer(ep):
     """고정 화면: 제목 띠 + 이름표 + AI 표시 + 아래 아이콘"""
     im, d = layer()
     d.rectangle([0, 0, W, BAND], fill=(0, 0, 0, 255))
-    f = fit_size(ep["title"], "Black", 104, W - 80); lh = int(f.size * 1.25); y = 303
+    f = fit_size(ep["title"], "Black", 104, W - 80); lh = int(f.size * 1.25); y = BAND - 257
     for segs in ep["title"]:
         seg_line(d, segs, f, W / 2, y, 0); y += lh
-    # 고정 이름표 (왼쪽 위): 'AI 엣지강사' 노랑 + 이름 흰색, 반투명 검은 칸
-    t1 = ep.get("tag_prefix", "AI 엣지강사 "); t2 = ep.get("teacher", "Emma")
-    f1 = font("SemiBold", 30); f2 = font("Bold", 34)
-    tw = f1.getlength(t1) + f2.getlength(t2) + 48; x0, y0, th = 40, BAND + 24, 60
+    # 고정 이름표 (왼쪽 위): 이름 흰색 크게 + 'AI 엣지강사' 노랑 작게, 반투명 검은 칸
+    t1 = ep.get("teacher", "Emma"); t2 = ep.get("tag_suffix", "AI 엣지강사")
+    f1 = font("Bold", 42); f2 = font("SemiBold", 26); gap = 14
+    tw = f1.getlength(t1) + gap + f2.getlength(t2) + 48; x0, y0, th = 40, BAND + 24, 66
     d.rounded_rectangle([x0, y0, x0 + tw, y0 + th], radius=14, fill=(24, 25, 30, 190))
-    d.text((x0 + 24, y0 + th / 2), t1, font=f1, fill=YEL, anchor="lm")
-    d.text((x0 + 24 + f1.getlength(t1), y0 + th / 2), t2, font=f2, fill=(255, 255, 255, 255), anchor="lm")
-    # 아래 아이콘 (마이크·카메라·종료)
+    d.text((x0 + 24, y0 + th / 2), t1, font=f1, fill=(255, 255, 255, 255), anchor="lm")
+    d.text((x0 + 24 + f1.getlength(t1) + gap, y0 + th / 2 + 3), t2, font=f2, fill=YEL, anchor="lm")
+    return im
+
+
+def icons_layer(ep):
+    """아래 화상통화 아이콘 (선택지가 떠 있는 동안은 숨김)"""
+    im, d = layer()
     cy = ep.get("icons_y", 1745)
     for k, cx in enumerate([390, 540, 690]):
         r = 44
@@ -158,15 +163,18 @@ def choices(ln):
 
 
 def blur_bg(frame):
-    bg = Image.open(frame).convert("RGB").resize((W, H)).filter(ImageFilter.GaussianBlur(40))
+    bg = Image.open(frame).convert("RGB").resize((W, H)).filter(ImageFilter.GaussianBlur(60))
     return Image.eval(bg, lambda p: int(p * 0.65)).convert("RGBA")
 
 
-def review(options, frame, hl):
-    """발음 복습: 선택지 3개를 한 화면에, 지금 읽는 문장만 노랑"""
+def review(options, frame, hl, title=None):
+    """발음 복습: 선택지 3개를 한 화면에, 지금 읽는 문장만 노랑 (위에 안내 한 줄)"""
     im = blur_bg(frame); d = ImageDraw.Draw(im)
     h = cards_height(options)
-    option_cards(d, options, 960 - h / 2, hl)
+    y0 = 1000 - h / 2
+    if title:
+        d.text((W / 2, y0 - 80), title, font=font("Black", 52), fill=YEL, anchor="mm", stroke_width=6, stroke_fill=(0, 0, 0, 255))
+    option_cards(d, options, y0, hl)
     return im
 
 
@@ -244,6 +252,12 @@ def main():
     # 그림 레이어
     L = []  # (path, start, end, fade)
     p = f"{lay}/ui.png"; ui_layer(ep).save(p); L.append((p, 0, scene_end, 0))
+    ch = [ln for ln in ep["lines"] if ln["type"] == "choices"]
+    p = f"{lay}/icons.png"; icons_layer(ep).save(p)
+    if ch:
+        L.append((p, 0, tmap(segs, ch[0]["start"]), 0)); L.append((p, tmap(segs, ch[0]["end"]), scene_end, 0.2))
+    else:
+        L.append((p, 0, scene_end, 0))
     n_d = 3
     for k in range(n_d):  # 점이 하나씩 늘어나는 아주 작은 로딩 느낌
         p = f"{lay}/connecting{k}.png"; connecting(ep, base, k + 1).save(p)
@@ -257,8 +271,8 @@ def main():
     hs = [rv_at + t - 0.05 for t in R["highlight_at"]]
     marks = [scene_end] + hs + [cta_start]
     for k in range(len(marks) - 1):
-        p = f"{lay}/review{k}.png"; review(R["options"], fr, None if k == 0 else k - 1).save(p)
-        L.append((p, marks[k], marks[k + 1], 0.3 if k == 0 else 0))
+        p = f"{lay}/review{k}.png"; review(R["options"], fr, None if k == 0 else k - 1, R.get("title")).save(p)
+        L.append((p, marks[k], marks[k + 1], 0.12 if k == 0 else 0))
     if ep.get("promo"):  # 작은 고정 홍보 문구: 복습 화면이 뜨고 0.8초 뒤 서서히
         p = f"{lay}/promo.png"; promo(ep["promo"]).save(p); L.append((p, scene_end + 0.8, cta_start, 0.5))
     cb = cta_at + C["stage2_at"] - 0.05
