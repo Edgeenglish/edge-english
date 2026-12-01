@@ -145,7 +145,7 @@ const K={
   move:e=>({y:e.top_promo&&e.title_band?P('top_promo','title_top'):P('title_y')}),fields:e=>titleFields(e.title,'title')},
  st_promo:{name:()=>'맨 위 홍보 문구',draw(c,e){const pr=e.top_promo,s=pr.size||40;let y=pr.top??160;const y0=y;for(const t of pr.lines){txt(c,t,540,y,'Medium',s,'#fff',2,'#000','mt');y+=Math.floor(s*1.3)}return{y:y0}},
   move:()=>({y:P('top_promo','top')}),fields:e=>e.top_promo.lines.map((_,i)=>({l:`${i+1}줄`,p:P('top_promo','lines',i)}))},
- st_sub:{name:(e,el)=>`대화 자막 ${el.i+1}`,draw(c,e,el){const sb=e.subs[el.i];const fe=fit(c,sb.en,'ExtraBold',66,TW),fk=fit(c,sb.ko.map(k=>[[k,'white']]),'Bold',sb.ko_size||50,TW);
+ st_sub:{name:(e,el)=>`대화 자막 ${el.i+1}`,draw(c,e,el){const sb=e.subs[el.i];const fe=fit(c,sb.en,'ExtraBold',sb.en_size||66,TW),fk=fit(c,sb.ko.map(k=>[[k,'white']]),'Bold',sb.ko_size||50,TW);
    let y=sb.top??1120;const y0=y;for(const sg of sb.en){segLine(c,sg,'ExtraBold',fe,540,y,7);y+=Math.floor(fe*1.2)}y+=10;for(const k of sb.ko){segLine(c,[[k,'white']],'Bold',fk,540,y,6);y+=Math.floor(fk*1.3)}return{y:y0}},
   move:(e,el)=>({y:P('subs',el.i,'top')}),fields:(e,el)=>{const sb=e.subs[el.i],o=[];sb.en.forEach((sg,li)=>sg.forEach((_,si)=>o.push({l:`영어${sb.en.length>1?' '+(li+1)+'줄':''}${sg.length>1?' · '+(si+1):''}`,p:P('subs',el.i,'en',li,si,0)})));sb.ko.forEach((_,k)=>o.push({l:`한국어${sb.ko.length>1?' '+(k+1)+'줄':''}`,p:P('subs',el.i,'ko',k)}));return o}},
  st_badge:{name:(e,el)=>`코믹 자막 ${el.i+1}`,draw(c,e,el){const b=e.badges[el.i];const lines=String(b.text).split('\n');const s=fit(c,lines.map(t=>[[t,'white']]),'ExtraBold',b.size||44,TW);

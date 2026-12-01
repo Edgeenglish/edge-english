@@ -149,7 +149,7 @@ def render_title(ep, path):
 def render_sub(sub, path):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    fe = fit_size(sub["en"], "ExtraBold", 66, SUB_W)
+    fe = fit_size(sub["en"], "ExtraBold", sub.get("en_size", 66), SUB_W)
     fk = fit_size([[[k, "white"]] for k in sub["ko"]], "Bold", sub.get("ko_size", 50), SUB_W)
     y = sub.get("top", SUB_TOP)
     for segs in sub["en"]:

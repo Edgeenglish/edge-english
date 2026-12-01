@@ -93,3 +93,7 @@ python3 build.py episodes/ep02-xxx.json --src source/ep02.mp4 --out output
 | ep01 영어 못 알아들었는데 일단 대답하는 한국인 특 | output/ep01-uh-good.mp4 | 15초 |
 | ep02 한국인에게 영어로 주말에 뭐 했냐고 물어보면 | output/ep02-nothing.mp4 (실제 올린 것: reference/ep02-final-uploaded.mp4) | 24.7초 |
 | ep03 오션뷰 예약했는데 이게 맞아..? | output/ep03-hotel-oceanview.mp4 | 27.2초 |
+
+## 📱 인스타 릴스 문구 규칙 (12/1 대표 '기억해')
+- 인스타그램용은 '구독' 대신 **'팔로우'**를 쓴다 (예: '팔로우하시고 짧지만 기억에 확 남는 영어 꿀팁 받아보세요!'). 유튜브용만 '구독'
+- 음성도 인스타용은 '팔로우하시고'로 녹음한 파일을 쓴다 (화면 글과 음성이 같아야 함)
