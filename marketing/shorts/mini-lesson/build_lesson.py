@@ -116,15 +116,15 @@ def answer_bubble(ln):
         fe, EL = B.fit_or_wrap([[[ln["en"], "white"]]], "ExtraBold", ln.get("en_size", 58), SAFE_TXT - 90, True)
         fk, KL = B.fit_or_wrap([[[ln["ko"], "white"]]], "Bold", ln.get("ko_size", 40), SAFE_TXT - 90, True)
         EL = ["".join(x[0] for x in sg) for sg in EL]; KL = ["".join(x[0] for x in sg) for sg in KL]
-        fl = font("Bold", 30); pe, pk = int(fe.size * 1.2), int(fk.size * 1.3)
+        ls = ln.get("label_size", 30); fl = font("Bold", ls); pe, pk = int(fe.size * 1.2), int(fk.size * 1.3)  # label_size: '내 대답' 글자, ko_gap: 영어 마지막 줄 ~ 한국어 사이
         bw = max([fe.getlength(t) for t in EL] + [fk.getlength(t) for t in KL]) + 90
         x0, y0 = CX - bw / 2, ln.get("top", SAFE_BOTTOM - 220)
-        yk = y0 + 98 + pe * (len(EL) - 1) + 62
+        ye = y0 + 98 + (ls - 30); yk = ye + pe * (len(EL) - 1) + ln.get("ko_gap", 62)
         h = yk + pk * (len(KL) - 1) + 40 - y0
         d.rounded_rectangle([x0, y0, x0 + bw, y0 + h], radius=36, fill=(20, 20, 24, 200), outline=YEL, width=4)
-        d.text((CX, y0 + 36), "내 대답", font=fl, fill=YEL, anchor="mm")
+        d.text((CX, y0 + 36 + (ls - 30) / 2), "내 대답", font=fl, fill=YEL, anchor="mm")
         for k, t in enumerate(EL):
-            d.text((CX, y0 + 98 + pe * k), t, font=fe, fill=(255, 255, 255, 255), anchor="mm")
+            d.text((CX, ye + pe * k), t, font=fe, fill=(255, 255, 255, 255), anchor="mm")
         for k, t in enumerate(KL):
             d.text((CX, yk + pk * k), t, font=fk, fill=(225, 225, 225, 255), anchor="mm")
         return im
