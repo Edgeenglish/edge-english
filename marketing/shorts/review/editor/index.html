@@ -15,6 +15,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0d1f);--panel:light-dark(#f4f2ff,#1a1733);--line:light-dark(#dcd6ff,#332e5c);--ink:light-dark(#140f33,#eeeaff);--mute:light-dark(#5b5677,#a9a3cc);--acc:#7D5FFF;--acc-ink:#ffffff;--warn:light-dark(#c4161c,#ff6b6b);--done:light-dark(#9a97ab,#5d5a74)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 P-Medium,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .wrap{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
 header{padding-block:14px 6px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
@@ -26,7 +27,9 @@ textarea{resize:vertical;min-height:64px}
 .chip{flex:none;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 13px;font:14px P-SemiBold,sans-serif;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
 .work{display:grid;gap:18px;align-items:start}
-@media(min-width:1100px){.work{grid-template-columns:minmax(0,1fr) 380px}.panel{position:sticky;top:12px;max-height:calc(100vh - 110px);overflow:auto}}
+/* 보면서 고치기: PC 는 화면(왼쪽)과 입력칸(오른쪽)이 나란히 고정, 휴대폰은 화면이 위에 붙어 있고 입력칸만 스크롤 */
+@media(min-width:760px){.work{grid-template-columns:minmax(0,1fr) 360px}.stage{position:sticky;top:8px}.panel{position:sticky;top:8px;max-height:calc(100vh - 96px);overflow:auto;overscroll-behavior:contain}}
+@media(max-width:759px){.stage{position:sticky;top:0;z-index:4;background:var(--bg);padding-block:6px 6px;border-bottom:1.5px solid var(--line)}.stage .tools{margin-bottom:6px}}
 .tools{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;background:transparent;color:var(--ink);padding:8px 12px;font:14px P-SemiBold,sans-serif;cursor:pointer}
@@ -42,7 +45,7 @@ textarea{resize:vertical;min-height:64px}
 .cv{display:grid;gap:6px;justify-items:center}
 .cv b{font:13px P-Bold,sans-serif;color:var(--mute)}
 canvas{display:block;border-radius:14px;background:#000;touch-action:none;box-shadow:0 0 0 1px var(--line)}
-#warn{color:var(--warn);font:14px/1.45 P-SemiBold,sans-serif;margin-top:8px}
+#warn{color:var(--warn);font:14px/1.45 P-SemiBold,sans-serif;margin-top:6px}
 #warn p{margin:2px 0}
 .panel{background:var(--panel);border-radius:16px;padding:14px}
 .grp{border-radius:12px;padding:10px 10px 4px;margin-bottom:10px;border:1.5px solid transparent}
@@ -68,7 +71,7 @@ canvas{display:block;border-radius:14px;background:#000;touch-action:none;box-sh
 </header>
 <nav class="wrap chips" id="scenes" aria-label="장면"></nav>
 <main class="wrap work">
-  <section>
+  <section class="stage">
     <div class="tools">
       <div class="seg" id="mode" role="group" aria-label="보기">
         <button data-m="raw">원본</button><button data-m="ig">인스타 UI</button><button data-m="yt">유튜브 UI</button>
@@ -97,7 +100,7 @@ const EMO=/(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)/u;
 const $=id=>document.getElementById(id);
 const clone=o=>JSON.parse(JSON.stringify(o));
 const S={data:null,ep:null,sc:0,mode:'raw',sel:null,cur:[],base:[],undo:[],saved:null,applied:null,db:null,unsub:[],boxes:[],imgs:{}};
-let wide=matchMedia('(min-width:760px)').matches;
+const WIDE_Q='(min-width:1250px)';let wide=matchMedia(WIDE_Q).matches;
 
 /* ---------- 그리기 도구 (build.py · build_lesson.py 와 같은 계산) ---------- */
 let BOX=null;
@@ -269,7 +272,7 @@ function render(){const sc=scene(),modes=wide?['raw','ig','yt']:[S.mode];const b
   if(box.children.length!==modes.length||box.dataset.m!==modes.join()){box.innerHTML='';box.dataset.m=modes.join();
     for(const m of modes){const d=document.createElement('div');d.className='cv';const cv=document.createElement('canvas');cv.dataset.m=m;
       if(wide){const b=document.createElement('b');b.textContent={raw:'원본',ig:'인스타 UI',yt:'유튜브 UI'}[m];d.append(b)}d.append(cv);box.append(d);hook(cv)}}
-  const avail=box.clientWidth||340,cw=Math.floor(Math.min(wide?(avail-24)/3:avail,(innerHeight*(wide?.78:.62))*9/16,420)),dpr=devicePixelRatio||1;
+  const avail=box.clientWidth||340,maxH=innerWidth<760?innerHeight*.44:innerHeight-(box.getBoundingClientRect().top+scrollY)-110,cw=Math.floor(Math.min(wide?(avail-24)/3:avail,maxH*9/16,460)),dpr=devicePixelRatio||1;
   S.boxes=[];let first=true;
   for(const cv of box.querySelectorAll('canvas')){cv.style.width=cw+'px';cv.style.height=Math.round(cw*16/9)+'px';cv.width=Math.round(cw*dpr);cv.height=Math.round(cw*16/9*dpr);
     const c=cv.getContext('2d');c.setTransform(cv.width/W,0,0,cv.height/H,0,0);c.fillStyle='#000';c.fillRect(0,0,W,H);if(sc.bg&&S.imgs[sc.bg])c.drawImage(S.imgs[sc.bg],0,0,W,H);
@@ -298,7 +301,7 @@ function moveTo(el,mv,pos,dx,dy){const e=S.cur[el.f];
   if(mv.xy)setP(e,mv.xy,[Math.round(pos.xy[0]+dx),Math.round(pos.xy[1]+dy)]);else{if(Math.round(dy))setP(e,mv.y,Math.round(pos.y+dy));if(mv.x&&Math.round(dx))setP(e,mv.x,Math.round((pos.dx||0)+dx))}later()}
 function nudge(dx,dy){if(S.sel==null)return;const el=scene().els[S.sel],mv=K[el.kind].move(S.cur[el.f],el);if(!mv)return;pushUndo();moveTo(el,mv,clone(S.boxes[S.sel].pos),dx,dy)}
 function select(k,quiet){S.sel=k;document.querySelectorAll('.grp').forEach(g=>g.classList.toggle('sel',+g.dataset.k===k));
-  if(k!=null&&!quiet){const g=document.querySelector(`.grp[data-k="${k}"]`);if(g&&!wide)g.scrollIntoView({block:'nearest',behavior:'smooth'})}later()}
+  if(k!=null&&(!quiet||innerWidth>=760)){const g=document.querySelector(`.grp[data-k="${k}"]`);if(g)g.scrollIntoView({block:'nearest',behavior:'smooth'})}later()}
 function updMove(){document.querySelectorAll('.grp').forEach(g=>{const k=+g.dataset.k,s=g.querySelector('.mv .pos');if(!s||!S.boxes[k])return;const p=S.boxes[k].pos;
   s.textContent=p.xy?`위치 x ${p.xy[0]} · y ${p.xy[1]}`:(p.dx?`옆 ${p.dx>0?'+':''}${p.dx} · `:'')+(p.dy?`학습 화면 전체 ${p.y>=0?'+':''}${p.y}`:p.y!=null?`위치 y ${Math.round(p.y)}`:'')})}
 /* 글자 크기: 영상과 같은 계산으로 실제로 바뀌는지 확인 → 안 바뀌면 버튼을 못 누르게 */
@@ -352,7 +355,7 @@ $('prev').onclick=()=>showScene(Math.max(0,S.sc-1));$('next').onclick=()=>showSc
 $('ep').onchange=e=>openEp(e.target.value);
 $('mode').onclick=ev=>{const m=ev.target.dataset.m;if(!m)return;S.mode=m;try{localStorage.setItem('shorts-mode',m)}catch(e){}setMode();render()};
 function setMode(){$('mode').hidden=wide;[...$('mode').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode))}
-addEventListener('resize',()=>{const w=matchMedia('(min-width:760px)').matches;if(w!==wide){wide=w;setMode()}later()});
+addEventListener('resize',()=>{const w=matchMedia(WIDE_Q).matches;if(w!==wide){wide=w;setMode()}later()});
 async function start(){try{S.mode=localStorage.getItem('shorts-mode')||'raw'}catch(e){}setMode();
   const [data]=await Promise.all([fetch('data.json').then(r=>r.json()),...['Black','ExtraBold','Bold','SemiBold','Medium'].map(w=>document.fonts.load(`40px P-${w}`,'가A')),
     loadImg(OVL.ig),loadImg(OVL.yt)]);makeMask('ig');makeMask('yt');
