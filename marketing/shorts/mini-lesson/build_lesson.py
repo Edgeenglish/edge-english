@@ -112,6 +112,22 @@ def teacher_line(ln):
 
 def answer_bubble(ln):
     im, d = layer()
+    if ln.get("wrap"):  # 검수·편집 화면에서 글자를 키워 다음 줄로 내려간 경우: 말풍선 높이가 줄 수만큼 늘어남
+        fe, EL = B.fit_or_wrap([[[ln["en"], "white"]]], "ExtraBold", ln.get("en_size", 58), SAFE_TXT - 90, True)
+        fk, KL = B.fit_or_wrap([[[ln["ko"], "white"]]], "Bold", ln.get("ko_size", 40), SAFE_TXT - 90, True)
+        EL = ["".join(x[0] for x in sg) for sg in EL]; KL = ["".join(x[0] for x in sg) for sg in KL]
+        fl = font("Bold", 30); pe, pk = int(fe.size * 1.2), int(fk.size * 1.3)
+        bw = max([fe.getlength(t) for t in EL] + [fk.getlength(t) for t in KL]) + 90
+        x0, y0 = CX - bw / 2, ln.get("top", SAFE_BOTTOM - 220)
+        yk = y0 + 98 + pe * (len(EL) - 1) + 62
+        h = yk + pk * (len(KL) - 1) + 40 - y0
+        d.rounded_rectangle([x0, y0, x0 + bw, y0 + h], radius=36, fill=(20, 20, 24, 200), outline=YEL, width=4)
+        d.text((CX, y0 + 36), "내 대답", font=fl, fill=YEL, anchor="mm")
+        for k, t in enumerate(EL):
+            d.text((CX, y0 + 98 + pe * k), t, font=fe, fill=(255, 255, 255, 255), anchor="mm")
+        for k, t in enumerate(KL):
+            d.text((CX, yk + pk * k), t, font=fk, fill=(225, 225, 225, 255), anchor="mm")
+        return im
     fe = fit_size([[[ln["en"], "white"]]], "ExtraBold", ln.get("en_size", 58), SAFE_TXT - 90)  # 말풍선 폭이 756 안에
     fk = font("Bold", ln.get("ko_size", 40)); fl = font("Bold", 30)
     bw = max(fe.getlength(ln["en"]), fk.getlength(ln["ko"])) + 90
