@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""엣지영어 미니 수업 '실시간 교정' 빌더 (Emma 3편, 12/1).
+가로(16:9) Emma 영상 여러 개 + 학생 음성 + Google Docs 클래스노트 실시간 입력 화면.
+사용: python3 build_correction.py episodes/realtime-correction.json [유튜브|인스타] [--draft]
+- 원본에서 바로 1080x1920 (720p 는 3:2 로 가운데만 잘라 1080x720 그대로, 1080p 는 1620x1080 → 1080x720 한 번만 줄임. 업스케일·샤프닝·보간 없음)
+- 출력: H.264 High, VBR 평균 8Mbps 2패스, 24fps, AAC 48kHz 320kbps
+- 디자인(제목 띠·이름표·Connecting·자막·내 대답·마지막 홍보)은 build_lesson.py 를 그대로 씀
+"""
+import json, os, random, subprocess, sys, importlib.util
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location("m", os.path.join(HERE, "build_lesson.py"))
+M = importlib.util.module_from_spec(spec); spec.loader.exec_module(M)
+W, H = M.W, M.H
+LIB = "/usr/share/fonts/truetype/liberation/LiberationSans-{}.ttf"  # Arial 과 글자 폭이 같은 글꼴 (Google Docs 기본 Arial)
+DOC_RED = (217, 26, 26)  # 클래스노트 원본 문서의 빨강 #d91a1a
+FPS = 24
+
+
+def arial(bold, size):
+    return ImageFont.truetype(LIB.format("Bold" if bold else "Regular"), size)
+
+
+def probe(path, entry):
+    return subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", entry, "-of", "csv=p=0", path],
+                          capture_output=True, text=True).stdout.strip()
+
+
+def dur(path):
+    return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
+                                capture_output=True, text=True).stdout)
+
+
+def piece_times(ep):
+    """조각마다 결과(장면) 시작 시각. 이음새는 xf 초 겹쳐 부드럽게"""
+    xf = ep.get("xf", 0.3); out = []; acc = 0.0
+    for k, p in enumerate(ep["pieces"]):
+        st = acc if k == 0 else acc - xf
+        out.append(st); acc = st + (p["end"] - p["start"])
+    return out, acc
+
+
+# ---------- 클래스노트 (Google Docs 화면) ----------
+def note_chars(note):
+    """줄마다 (글자, 색) 목록"""
+    return [[(ch, col) for t, col in segs for ch in t] for segs in note["lines"]]
+
+
+def typing_schedule(note):
+    """글자마다 입력되는 시각 (사람이 치듯 조금씩 불규칙, 띄어쓰기는 조금 더 길게)"""
+    rnd = random.Random(7); chars = note_chars(note); sched = []
+    last = {tp["line"]: k for k, tp in enumerate(note["typing"])}  # 줄의 마지막 입력은 그 줄 끝까지 (글자를 고쳐도 맞게)
+    for k, tp in enumerate(note["typing"]):
+        to = len(chars[tp["line"]]) if last[tp["line"]] == k else tp["to"]
+        tp = dict(tp, to=to)
+        seg = chars[tp["line"]][tp["from"]:tp["to"]]
+        w = [(1.5 if c == " " else 1.0) * rnd.uniform(0.7, 1.3) for c, _ in seg]
+        tot = sum(w); t = tp["start"]
+        for i, wi in enumerate(w):
+            sched.append((t, tp["line"], tp["from"] + i + 1))
+            t += (tp["end"] - tp["start"]) * wi / tot
+    return sched
+
+
+def note_state(note, sched, t):
+    """시각 t 에 줄마다 몇 글자 보이는지 + 커서 위치 + 입력 중인지"""
+    n = [0] * len(note["lines"]); cur = (0, 0); last = -9
+    for ts, ln, k in sched:
+        if ts <= t:
+            n[ln] = k; cur = (ln, k); last = ts
+    return n, cur, (t - last) < 0.45
+
+
+def draw_note(note, n, cur=None, caret=True, base=None, panel_only=False):
+    """노트 화면(그림 전체 1080x1920 중 note.top~bottom). n = 줄마다 보이는 글자 수"""
+    im = base.copy() if base else Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im); top, bot = note["top"], note["bottom"]
+    if base is None:
+        d.rectangle([0, top, W, bot], fill=(236, 238, 242, 255))  # Docs 바탕
+        d.rectangle([30, top + 42, W - 30, bot], fill=(255, 255, 255, 255))  # 문서 종이
+        d.line([30, top + 42, W - 30, top + 42], fill=(218, 220, 224, 255), width=2)
+        hx = 40; d.rounded_rectangle([hx, top + 10, hx + 18, top + 33], radius=3, fill=(66, 133, 244, 255))  # 문서 아이콘
+        for k in range(3):
+            d.line([hx + 4, top + 17 + k * 5, hx + 14, top + 17 + k * 5], fill=(255, 255, 255, 255), width=2)
+        d.text((hx + 30, top + 21), note.get("header", "Class Notes – Google Docs"), font=arial(False, 24), fill=(95, 99, 104, 255), anchor="lm")
+        if panel_only:
+            return im
+        d.text((note["x"] + note.get("dx", 0), note["date_top"]), note["date"], font=arial(True, note.get("date_size", 40)), fill=(0, 0, 0, 255), anchor="lt")
+    size = note.get("size", 56); chars = note_chars(note); fr, fb = arial(False, size), arial(True, size)
+    caret_xy = None
+    asc = fr.getmetrics()[0]
+    for li, segs in enumerate(note["lines"]):
+        x = note["x"] + note.get("dx", 0); y = note["date_top"] + note.get("date_gap", 78) + li * note.get("line_gap", 80); left = n[li]
+        for t, col in segs:  # 조각(색)마다 문자열로 그림 (글자 사이 간격이 실제 문서와 같게)
+            if left <= 0:
+                break
+            part = t[:left]; left -= len(part); f = fb if col == "red" else fr
+            d.text((x, y + asc), part, font=f, fill=(*DOC_RED, 255) if col == "red" else (0, 0, 0, 255), anchor="ls")
+            x += f.getlength(part)
+        if cur and cur[0] == li:
+            caret_xy = (x + 2, y)
+    if caret and caret_xy:
+        x, y = caret_xy
+        d.rectangle([x, y - 4, x + 2, y + int(size * 1.08)], fill=(0, 0, 0, 255))
+    return im
+
+
+def note_frames(ep, scene_len, path, draft):
+    """노트 부분만 영상(무손실)으로: 글자가 하나씩 쳐지고 커서가 깜빡임"""
+    note = ep["note"]; sched = typing_schedule(note); top, bot = note["top"], note["bottom"]
+    base = draw_note(note, [0] * len(note["lines"]), caret=False)
+    nfr = int(scene_len * FPS) + 2
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{bot - top}", "-r", str(FPS), "-i", "-",
+                          "-c:v", "ffv1", path], stdin=subprocess.PIPE)
+    cache = {}
+    for i in range(nfr):
+        t = i / FPS
+        n, cur, busy = note_state(note, sched, t)
+        if not any(n):
+            cur = (0, 0)
+        on = busy or (int(t / 0.53) % 2 == 0)  # 입력 중엔 커서 계속, 쉬는 동안 0.53초 깜빡
+        key = (tuple(n), cur, on)
+        if key not in cache:
+            cache.clear()
+            cache[key] = draw_note(note, n, cur, on, base).crop((0, top, W, bot)).convert("RGB").tobytes()
+        p.stdin.write(cache[key])
+    p.stdin.close(); p.wait()
+    return sched
+
+
+def bottom_area(ep):
+    """노트 아래 ~ 화면 끝: 검정 (인스타·유튜브 아래 글씨가 잘 보이게)"""
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(im).rectangle([0, ep["note"]["bottom"], W, H], fill=(0, 0, 0, 255))
+    return im
+
+
+def place_bottom(im, bottom):
+    """자막 그림을 아래 끝(bottom)에 맞춰 올림 (Emma 영상 아래쪽, 얼굴 안 가림)"""
+    bb = im.getbbox()
+    if not bb:
+        return im
+    out = Image.new("RGBA", im.size, (0, 0, 0, 0)); out.paste(im, (0, bottom - bb[3]), im)
+    return out
+
+
+def line_img(ln, ep):
+    im = {"teacher": M.teacher_line, "answer": M.answer_bubble}[ln["type"]](ln)
+    if "top" not in ln:
+        im = place_bottom(im, ep.get("sub_bottom", 1262))
+    return M.B.shift(im, ln.get("dx", 0))
+
+
+def main():
+    ep_path = sys.argv[1]
+    plat = sys.argv[2] if len(sys.argv) > 2 and not sys.argv[2].startswith("--") else "유튜브"
+    draft = "--draft" in sys.argv
+    ep = json.load(open(ep_path, encoding="utf-8")); base = os.path.join(os.path.dirname(os.path.abspath(ep_path)), "..")
+    M.BAND = ep.get("band", 560); M.INTRO = INTRO = ep.get("intro", 1.5)
+    lay = os.path.join(base, "output", "layers", ep["name"]); os.makedirs(lay, exist_ok=True)
+    starts, scene_len = piece_times(ep)
+    scene_end = INTRO + scene_len
+    C = ep["cta"]; cta_start = scene_end; cta_at = cta_start + 0.15; cta_len = dur(os.path.join(base, C["voice"]))
+    total = cta_at + cta_len + C.get("hold", 0.4)
+
+    # ---- 그림 레이어 (path, 시작, 끝, 페이드)
+    L = []
+    note_vid = f"{lay}/note.mkv"; sched = note_frames(ep, scene_len, note_vid, draft)
+    p = f"{lay}/bottom.png"; bottom_area(ep).save(p); L.append((p, 0, scene_end, 0))
+    p = f"{lay}/ui.png"; M.ui_layer(ep).save(p); L.append((p, 0, scene_end, 0))
+    for i, ln in enumerate(ep["lines"]):
+        p = f"{lay}/line{i}.png"; line_img(ln, ep).save(p)
+        L.append((p, INTRO + ln["start"], INTRO + ln["end"], 0.15 if ln["type"] != "teacher" else 0))
+    for k in range(3):
+        p = f"{lay}/connecting{k}.png"; M.connecting(ep, base, k + 1).save(p)
+        L.append((p, INTRO * k / 3, INTRO if k == 2 else INTRO * (k + 1) / 3, 0))
+    prof = C["profiles"][plat]; bgc, arr = M.cta(ep, base, prof)
+    p = f"{lay}/cta_{plat}.png"; bgc.save(p); L.append((p, cta_start, total + 1, 0))
+    if ep.get("promo"):
+        p = f"{lay}/promo.png"; M.promo(ep["promo"], size=ep.get("promo_size", 36), top=ep.get("promo_top", 251), dx=ep.get("promo_dx", 0)).save(p)
+        L.append((p, cta_start, total + 1, 0))
+    pa = f"{lay}/cta_arrow_{plat}.png"; arr.save(pa); L.append((pa, cta_start, total + 1, "bob"))
+
+    # ---- 영상: 조각마다 원본에서 잘라 3:2 → 1080x720, 이음새 겹침
+    V = ep["video"]; VH = V["height"]; VW = int(VH * V["aspect"]); assert VW == W
+    srcs = [os.path.join(base, s["file"]) for s in ep["sources"]]
+    inputs = sum((["-i", s] for s in srcs), [])
+    fc = []; xf = ep.get("xf", 0.3)
+    for k, pc in enumerate(ep["pieces"]):
+        s = pc["src"]; sw, sh = map(int, probe(srcs[s], "stream=width,height").split(","))
+        cw = int(round(sh * V["aspect"] / 2)) * 2; scale = "" if (cw, sh) == (W, VH) else f",scale={W}:{VH}:flags=lanczos"
+        fc.append(f"[{s}:v]trim={pc['start']}:{pc['end']},setpts=PTS-STARTPTS,crop={cw}:{sh}:{(sw - cw) // 2}:0{scale},fps={FPS},setsar=1,format=yuv420p[pv{k}]")
+        vol = ep["sources"][s].get("volume", 1.0)
+        fc.append(f"[{s}:a]atrim={pc['start']}:{pc['end']},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,volume={vol}[pa{k}]")
+    cv, ca = "[pv0]", "[pa0]"
+    for k in range(1, len(ep["pieces"])):
+        fc.append(f"{cv}[pv{k}]xfade=transition=fade:duration={xf}:offset={starts[k]:.3f}[xv{k}]")
+        fc.append(f"{ca}[pa{k}]acrossfade=d={xf}[xa{k}]"); cv, ca = f"[xv{k}]", f"[xa{k}]"
+    fc.append(f"{cv}pad={W}:{H}:0:{V['top']}:black,tpad=start_mode=clone:start_duration={INTRO}:stop_mode=clone:stop_duration={total - scene_end + 0.5:.3f}[v0]")
+    nI = len(srcs)
+    inputs += ["-i", note_vid]
+    fc.append(f"[{nI}:v]setpts=PTS+{INTRO}/TB,format=yuv420p[nv]")
+    fc.append(f"[v0][nv]overlay=0:{ep['note']['top']}:eof_action=repeat:enable='lt(t,{scene_end:.3f})'[vn]")
+    cur = "vn"; j0 = nI + 1
+    for j, (p, st, en, fd) in enumerate(L, start=j0):
+        inputs += ["-loop", "1", "-t", f"{total:.3f}", "-i", p]; s_in = f"[{j}:v]"
+        if fd == "bob":
+            fc.append(f"[{cur}]{s_in}overlay=x=0:y='14*sin(2*PI*1.6*(t-{st:.3f}))':eval=frame:enable='between(t,{st:.3f},{en - 0.001:.3f})'[o{j}]"); cur = f"o{j}"; continue
+        if fd:
+            fc.append(f"{s_in}format=rgba,fade=in:st={st:.3f}:d={fd}:alpha=1[f{j}]"); s_in = f"[f{j}]"
+        fc.append(f"[{cur}]{s_in}overlay=0:0:enable='between(t,{st:.3f},{en - 0.001:.3f})'[o{j}]"); cur = f"o{j}"
+    fc.append(f"[{cur}]format=yuv420p[vout]")
+
+    # ---- 소리: 접속음 + Emma + 학생 음성 + 마지막 홍보
+    n = j0 + len(L)
+    fc.append("sine=f=880:d=0.12,afade=out:st=0.06:d=0.06,volume=0.25[c1];sine=f=1320:d=0.16,afade=out:st=0.08:d=0.08,volume=0.25,adelay=120|120[c2];"
+              "[c1][c2]amix=inputs=2:normalize=0,aresample=48000,aformat=channel_layouts=stereo[chime]")
+    ms = int(INTRO * 1000)
+    fc.append(f"{ca}afade=in:d=0.02,adelay={ms}|{ms},apad=whole_dur={total:.3f}[main]")
+    vo = [(s["file"], INTRO + s["at"], s.get("volume", 1.0)) for s in ep["students"]] + [(C["voice"], cta_at, C.get("volume", 1.0))]
+    mix = ["[main]", "[chime]"]
+    for k, (f, at, vol) in enumerate(vo):
+        inputs += ["-i", os.path.join(base, f)]; d_ = int(at * 1000)
+        fc.append(f"[{n + k}:a]aresample=48000,aformat=channel_layouts=stereo,volume={vol},adelay={d_}|{d_}[x{k}]"); mix.append(f"[x{k}]")
+    fc.append(f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:normalize=0,alimiter=limit=0.95[aout]")
+
+    out = os.path.join(base, "output", f"{ep['name']}_{'시안_' if draft else ''}편집본_{plat}_{W}x{H}.mp4")
+    nf = int(round(total * FPS))
+    common = ["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", ";".join(fc), "-map", "[vout]", "-map", "[aout]", "-frames:v", str(nf), "-r", str(FPS)]
+    if draft:
+        subprocess.run(common + ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", out], check=True)
+    else:
+        venc = ["-c:v", "libx264", "-preset", "slow", "-profile:v", "high", "-pix_fmt", "yuv420p", "-b:v", "8M", "-maxrate", "12M", "-bufsize", "16M", "-passlogfile", f"{lay}/pass"]
+        subprocess.run(common + venc + ["-pass", "1", "-an", "-f", "null", os.devnull], check=True)
+        subprocess.run(common + venc + ["-pass", "2", "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-movflags", "+faststart", out], check=True)
+    print(out, "total", round(total, 2), "scene_end", round(scene_end, 2), "cta", round(cta_start, 2))
+    print("조각 시작(장면 기준):", [round(x, 2) for x in starts])
+    print("노트 입력:", [(round(INTRO + a, 2), ln, k) for a, ln, k in sched[::6]])
+
+
+if __name__ == "__main__":
+    main()

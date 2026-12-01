@@ -1,0 +1,319 @@
+{
+  "name": "RealtimeCorrection",
+  "builder": "build_correction.py",
+  "teacher": "Emma",
+  "title": [
+    [
+      [
+        "내가 말한 영어를",
+        "white"
+      ]
+    ],
+    [
+      [
+        "실시간으로 교정해 주는 수업",
+        "yellow"
+      ]
+    ]
+  ],
+  "band": 560,
+  "title_top": 303,
+  "title_size": 104,
+  "title_lh": 1.25,
+  "intro": 1.5,
+  "profile": "assets/emma-hiking.webp",
+  "profile_crop": [
+    0.5,
+    0.5,
+    0.97
+  ],
+  "sources": [
+    {
+      "file": "source/emma-03/Woman_teaching_online_English_le__eff60702.mp4",
+      "volume": 1.0,
+      "memo": "1번: 인사 + How was your day? (720p)"
+    },
+    {
+      "file": "source/emma-03/Tutor_teaching_English_lesson_d6044a83_1080p.mp4",
+      "volume": 1.35,
+      "memo": "2번: 듣기 + 공감 + 교정 (1080p)"
+    },
+    {
+      "file": "source/emma-03/emma-03-listening-720p.mp4",
+      "volume": 1.25,
+      "memo": "3번: 따라 말하기 + 칭찬 (720p)"
+    }
+  ],
+  "video": {
+    "top": 560,
+    "height": 720,
+    "aspect": 1.5
+  },
+  "pieces": [
+    {
+      "src": 0,
+      "start": 0.0,
+      "end": 3.9
+    },
+    {
+      "src": 0,
+      "start": 3.15,
+      "end": 9.9
+    },
+    {
+      "src": 1,
+      "start": 0.8,
+      "end": 9.6
+    },
+    {
+      "src": 2,
+      "start": 0.5,
+      "end": 10.02
+    }
+  ],
+  "xf": 0.3,
+  "students": [
+    {
+      "file": "audio/emma-03/student-1-hey-good-to-see-you-too.mp3",
+      "at": 2.3,
+      "volume": 1.35
+    },
+    {
+      "file": "audio/emma-03/student-2-i-have-many-works-today.mp3",
+      "at": 6.6,
+      "volume": 0.9
+    },
+    {
+      "file": "audio/emma-03/student-3-i-had-a-lot-of-work-today.mp3",
+      "at": 22.0,
+      "volume": 1.9
+    }
+  ],
+  "lines": [
+    {
+      "type": "teacher",
+      "start": 0.0,
+      "end": 2.3,
+      "en": "Hey, good to see you again!",
+      "ko": "안녕하세요, 또 만나서 반가워요!",
+      "en_size": 56,
+      "ko_size": 44,
+      "wrap": true,
+      "top": 1134
+    },
+    {
+      "type": "answer",
+      "start": 2.3,
+      "end": 4.75,
+      "en": "Hey! Good to see you too!",
+      "ko": "안녕하세요! 저도 반가워요!",
+      "en_size": 50,
+      "ko_size": 38,
+      "wrap": true,
+      "label_size": 34,
+      "ko_gap": 70,
+      "top": 1049
+    },
+    {
+      "type": "teacher",
+      "start": 4.75,
+      "end": 6.6,
+      "en": "So, how was your day?",
+      "ko": "오늘 하루는 어땠어요?",
+      "en_size": 56,
+      "ko_size": 44,
+      "wrap": true,
+      "top": 1139
+    },
+    {
+      "type": "answer",
+      "start": 6.6,
+      "end": 11.85,
+      "en": "Um... I have many many works today. I'm very tired.",
+      "ko": "음... 오늘 일이 엄청 많았어요. 너무 피곤해요.",
+      "en_size": 50,
+      "ko_size": 38,
+      "wrap": true,
+      "label_size": 34,
+      "ko_gap": 70,
+      "top": 989
+    },
+    {
+      "type": "teacher",
+      "start": 11.85,
+      "end": 14.8,
+      "en": "Oh, that sounds exhausting.",
+      "ko": "아, 정말 힘들었겠어요.",
+      "en_size": 54,
+      "ko_size": 44,
+      "wrap": true,
+      "top": 1134
+    },
+    {
+      "type": "teacher",
+      "start": 14.8,
+      "end": 18.55,
+      "en": "You can say, \"I had a lot of work today.\"",
+      "ko": "이렇게 말하면 돼요. \"오늘 일이 많았어요.\"",
+      "en_size": 56,
+      "ko_size": 44,
+      "wrap": true,
+      "top": 1069
+    },
+    {
+      "type": "teacher",
+      "start": 18.55,
+      "end": 22.0,
+      "en": "Can you try saying that?",
+      "ko": "한번 말해 볼까요?",
+      "en_size": 56,
+      "ko_size": 44,
+      "wrap": true,
+      "top": 1140
+    },
+    {
+      "type": "answer",
+      "start": 22.0,
+      "end": 25.2,
+      "en": "I had a lot of work today.",
+      "ko": "오늘 일이 많았어요.",
+      "en_size": 50,
+      "ko_size": 38,
+      "wrap": true,
+      "label_size": 34,
+      "ko_gap": 70,
+      "top": 1049
+    },
+    {
+      "type": "teacher",
+      "start": 25.2,
+      "end": 27.9,
+      "en": "Perfect! That's it!",
+      "ko": "완벽해요! 바로 그거예요!",
+      "en_size": 56,
+      "ko_size": 44,
+      "wrap": true,
+      "top": 1140
+    }
+  ],
+  "sub_bottom": 1262,
+  "note": {
+    "top": 1280,
+    "bottom": 1600,
+    "header": "Class Notes – Google Docs",
+    "date": "Tue, 12/1/2026",
+    "date_size": 40,
+    "size": 56,
+    "x": 100,
+    "date_top": 1350,
+    "lines": [
+      [
+        [
+          "I have many many works today.",
+          "black"
+        ]
+      ],
+      [
+        [
+          "--> I ",
+          "black"
+        ],
+        [
+          "had a lot of work",
+          "red"
+        ],
+        [
+          " today.",
+          "black"
+        ]
+      ]
+    ],
+    "typing": [
+      {
+        "line": 0,
+        "from": 0,
+        "to": 29,
+        "start": 11.75,
+        "end": 14.6
+      },
+      {
+        "line": 1,
+        "from": 0,
+        "to": 4,
+        "start": 15.0,
+        "end": 15.45
+      },
+      {
+        "line": 1,
+        "from": 4,
+        "to": 30,
+        "start": 16.2,
+        "end": 18.3
+      }
+    ],
+    "date_gap": 78,
+    "line_gap": 80
+  },
+  "cta": {
+    "voice": "audio/emma-03/cta-realtime-correction.mp3",
+    "volume": 1.0,
+    "button": "무료 영어 레벨테스트",
+    "hold": 0.4,
+    "signature": false,
+    "arrow_text": "프로필에서 바로 보실 수 있어요",
+    "top": 400,
+    "profiles": {
+      "유튜브": {
+        "capture": "assets/youtube-profile-capture.png",
+        "hide": [
+          [
+            295,
+            312,
+            946,
+            406
+          ],
+          [
+            295,
+            224,
+            946,
+            256
+          ]
+        ],
+        "crop": [
+          10,
+          78,
+          700,
+          392
+        ],
+        "link": [
+          300,
+          277,
+          575,
+          300
+        ]
+      },
+      "인스타": {
+        "capture": "../situation-series/assets/instagram-profile-capture.jpg",
+        "hide": [],
+        "crop": [
+          20,
+          135,
+          1160,
+          771
+        ],
+        "link": [
+          45,
+          700,
+          525,
+          755
+        ]
+      }
+    },
+    "text_size": 58
+  },
+  "promo": [
+    "내가 말한 영어를 실시간으로 교정해주는 곳, 엣지영어"
+  ],
+  "promo_top": 251,
+  "promo_size": 36
+}

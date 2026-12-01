@@ -30,3 +30,11 @@
 
 ## 🔊 안내 음성 고정 (12/1 대표)
 - '내 상황에 맞는 답변을 골라 말해 보세요!' 음성은 앞으로 모든 편에 `audio/guide_1.5x.mp3` 를 그대로 쓴다. 편 설정에는 나오는 시각(`guide_voice.at`)만 적는다
+
+## 🆕 실시간 교정 편 (Emma 3편~, 12/1) — `build_correction.py`
+- 가로(16:9) Emma 영상 여러 개를 이어 붙이고 학생 음성·Google Docs 클래스노트 실시간 입력을 넣는 편
+- 실행: `python3 build_correction.py episodes/realtime-correction.json 유튜브|인스타 [--draft]` (`--draft` = 검수용 시안)
+- 편 설정: `sources`(원본·음량) / `pieces`(조각, 이음새 0.3초 겹침) / `students`(학생 음성 시각, 장면 기준 초) / `lines`(자막, 장면 기준 초) / `note`(노트 글·입력 시각)
+- 화면: 제목 띠 560 · Emma 3:2(1080x720, y 560~1280) · 노트 1280~1600 · 그 아래 검정. 720p 는 확대 없음, 1080p 는 한 번만 줄임
+- 노트 모양은 강사 교육 자료 'How to Write Class Notes' 그대로: 날짜 굵게 → 학생 문장 → `--> ` 교정 문장(고친 부분 빨강 굵게 #d91a1a), Arial(=Liberation Sans)
+- 3편 원본 순서(소리로 확인): 1번 Woman_…eff60702(인사·How was your day?) → 2번 Tutor_…1080p(공감 'Oh, that sounds exhausting.'·교정) → 3번 emma-03-listening-720p(따라 말하기·Perfect!)

@@ -11,6 +11,8 @@
 @font-face{font-family:P-ExtraBold;src:url(fonts/Pretendard-ExtraBold.woff2) format("woff2");font-display:block}
 @font-face{font-family:P-Bold;src:url(fonts/Pretendard-Bold.woff2) format("woff2");font-display:block}
 @font-face{font-family:P-SemiBold;src:url(fonts/Pretendard-SemiBold.woff2) format("woff2");font-display:block}
+@font-face{font-family:P-DocR;src:url(fonts/LiberationSans-Regular.ttf) format("truetype");font-display:block}
+@font-face{font-family:P-DocB;src:url(fonts/LiberationSans-Bold.ttf) format("truetype");font-display:block}
 @font-face{font-family:P-Medium;src:url(fonts/Pretendard-Medium.woff2) format("woff2");font-display:block}
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0d1f);--panel:light-dark(#f4f2ff,#1a1733);--line:light-dark(#dcd6ff,#332e5c);--ink:light-dark(#140f33,#eeeaff);--mute:light-dark(#5b5677,#a9a3cc);--acc:#7D5FFF;--acc-ink:#ffffff;--warn:light-dark(#c4161c,#ff6b6b);--done:light-dark(#9a97ab,#5d5a74)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -200,6 +202,14 @@ const K={
   move:()=>({y:P('review','center'),x:P('review','dx')}),fields:e=>[{l:'위 안내 한 줄',p:P('review','title')},...e.review.options.flatMap((_,k)=>[{l:`문장 ${k+1} 영어`,p:P('review','options',k,'en')},{l:`문장 ${k+1} 한국어`,p:P('review','options',k,'ko')}])]},
  ml_cta:{name:()=>'마지막 홍보 화면',draw(c,e,el){return{y:linkCard(c,e.cta,el.cap,'무료 영어 레벨테스트','arrow_text','')}},
   move:()=>({y:P('cta','top'),x:P('cta','dx')}),fields:()=>[{l:'노란 버튼',p:P('cta','button')},{l:'아래 안내 한 줄',p:P('cta','arrow_text')}]},
+ ml_note:{name:()=>'클래스노트 (Google Docs)',draw(c,e,el){const N=e.note,s=N.size||56,ds=N.date_size||40,A=.905,x0=N.x;
+   const put=(t,x,y,w,sz,fill)=>{c.font=F(w,sz);c.fillStyle=fill;c.fillText(t,x,y+A*sz);const tw=c.measureText(t).width;grow(x,y,x+tw,y+sz*1.15);return tw};
+   put(N.date,x0,N.date_top,'DocB',ds,'#000');
+   N.lines.forEach((segs,li)=>{let x=x0,left=(el.n||[])[li]??1e9;const y=N.date_top+(N.date_gap??78)+li*(N.line_gap??80);
+     for(const [t,col] of segs){if(left<=0)break;const part=String(t).slice(0,left);left-=part.length;x+=put(part,x,y,col==='red'?'DocB':'DocR',s,col==='red'?'#d91a1a':'#000')}});
+   return{y:N.date_top}},
+  move:()=>({y:P('note','date_top'),x:P('note','dx')}),
+  fields:e=>[{l:'날짜',p:P('note','date')},...e.note.lines.flatMap((sg,li)=>sg.map((x,si)=>({l:`${li+1}줄${sg.length>1?' · '+(x[1]==='red'?'빨강 굵게':(si?'뒤':'앞')):''}`,p:P('note','lines',li,si,0)})))]},
 };
 /* 글자 크기 (최대 크기: 줄이 756 폭을 넘으면 영상과 똑같이 자동으로 줄어듦) */
 const SZ={
@@ -216,6 +226,7 @@ const SZ={
  ml_choices:(e,el)=>[{l:'안내 문구',p:P('lines',el.i,'guide_size'),d:42,wp:P('lines',el.i,'wrap')},{l:'영어',p:P('lines',el.i,'en_size'),d:42},{l:'한국어',p:P('lines',el.i,'ko_size'),d:34}],
  ml_review:()=>[{l:'위 안내',p:P('review','title_size'),d:66,wp:P('review','wrap')},{l:'영어',p:P('review','en_size'),d:58},{l:'한국어',p:P('review','ko_size'),d:40}],
  ml_cta:()=>[{l:'노란 버튼',p:P('cta','button_size'),d:88},{l:'안내 한 줄',p:P('cta','text_size'),d:62,wp:P('cta','wrap')}],
+ ml_note:()=>[{l:'노트 문장',p:P('note','size'),d:56},{l:'날짜',p:P('note','date_size'),d:40},{t:'날짜~문장 간격',l:'간격',p:P('note','date_gap'),d:78},{t:'문장 줄 간격',l:'간격',p:P('note','line_gap'),d:80}],
 };
 function titleFields(T,key){const o=[];T.forEach((sg,li)=>sg.forEach((_,si)=>{o.push({l:`${li+1}줄${sg.length>1?' · '+(si+1):''}`,p:P(key,li,si,0),color:P(key,li,si,1)})}));return o}
 
@@ -361,7 +372,7 @@ $('mode').onclick=ev=>{const m=ev.target.dataset.m;if(!m)return;S.mode=m;try{loc
 function setMode(){$('mode').hidden=wide;[...$('mode').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode))}
 addEventListener('resize',()=>{const w=matchMedia(WIDE_Q).matches;if(w!==wide){wide=w;setMode()}later()});
 async function start(){try{S.mode=localStorage.getItem('shorts-mode')||'raw'}catch(e){}setMode();
-  const [data]=await Promise.all([fetch('data.json').then(r=>r.json()),...['Black','ExtraBold','Bold','SemiBold','Medium'].map(w=>document.fonts.load(`40px P-${w}`,'가A')),
+  const [data]=await Promise.all([fetch('data.json').then(r=>r.json()),...['Black','ExtraBold','Bold','SemiBold','Medium'].map(w=>document.fonts.load(`40px P-${w}`,'가A')),document.fonts.load('40px P-DocR','A'),document.fonts.load('40px P-DocB','A'),
     loadImg(OVL.ig),loadImg(OVL.yt)]);makeMask('ig');makeMask('yt');
   S.data=data;for(const e of data.episodes)$('ep').add(new Option(e.name,e.id));await openEp(data.episodes[0].id);
   if(window.claude&&window.claude.use){S.db=await window.claude.use('db');if(S.db)watch();status()}}
