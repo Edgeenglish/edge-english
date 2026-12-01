@@ -35,7 +35,7 @@
     {
       "start": 0.4,
       "end": 1.4,
-      "top": 1580,
+      "top": 1250,
       "en": [
         [
           [
@@ -51,7 +51,7 @@
     {
       "start": 1.4,
       "end": 2.75,
-      "top": 1580,
+      "top": 1250,
       "en": [
         [
           [
@@ -67,7 +67,7 @@
     {
       "start": 2.75,
       "end": 4.62,
-      "top": 1580,
+      "top": 1250,
       "en": [
         [
           [
@@ -208,39 +208,26 @@
       "dur": 0.6
     },
     "link_card": {
-      "label": "유튜브",
-      "tag": "yt",
+      "label": "인스타",
+      "tag": "ig",
       "duration": 3.0,
-      "top": 400,
+      "top": 360,
       "button": "무료 영어 레벨테스트",
       "text": "프로필에서 바로 보실 수 있어요",
       "profile": {
-        "capture": "assets/youtube-profile-capture.png",
-        "hide": [
-          [
-            295,
-            312,
-            946,
-            406
-          ],
-          [
-            295,
-            224,
-            946,
-            256
-          ]
-        ],
+        "capture": "assets/instagram-profile-capture.jpg",
+        "hide": [],
         "crop": [
-          10,
-          78,
-          700,
-          392
+          20,
+          135,
+          1160,
+          771
         ],
         "link": [
-          300,
-          277,
-          575,
-          300
+          45,
+          700,
+          525,
+          755
         ]
       }
     }
