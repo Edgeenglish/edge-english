@@ -11,7 +11,7 @@
     ],
     [
       [
-        "미니 영어회화 수업",
+        "미니 화상영어 수업",
         "yellow"
       ]
     ]
@@ -62,7 +62,8 @@
           "en": "Same as always. Nothing much.",
           "ko": "늘 똑같죠, 뭐. 별일 없었어요."
         }
-      ]
+      ],
+      "bottom": 1600
     },
     {
       "type": "teacher",
@@ -158,5 +159,8 @@
   "promo": [
     "영어 못해도 괜찮은 곳, 엣지영어"
   ],
-  "promo_top": 205
+  "promo_top": 255,
+  "title_size": 104,
+  "title_lh": 1.25,
+  "icons_y": 1560
 }
