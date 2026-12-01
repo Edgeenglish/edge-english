@@ -7,7 +7,7 @@
   "title_band": 560,
   "top_promo": {
     "lines": [
-      "영어만 하면 작아지는 어른들을 위한 곳",
+      "1:1 프리미엄 원어민 화상영어, 엣지영어",
       "무료 레벨테스트 | edgeenglish.kr"
     ],
     "size": 36,
@@ -145,8 +145,8 @@
     "hold": 0.4,
     "text_scale": 1.35,
     "voice": {
-      "file": "audio/ep04-learn-voice-final.wav",
-      "timing": "audio/ep04-learn-voice-final.timing.json",
+      "file": "audio/ep04-learn-voice-v3.wav",
+      "timing": "audio/ep04-learn-voice-v3.timing.json",
       "at": 0.05,
       "volume": 1.0
     },
@@ -204,8 +204,45 @@
     ],
     "content_dy": 60,
     "underline_anim": {
-      "start": 11.074,
+      "start": 12.454,
       "dur": 0.6
+    },
+    "link_card": {
+      "label": "유튜브",
+      "tag": "yt",
+      "duration": 3.0,
+      "top": 400,
+      "button": "무료 영어 레벨테스트",
+      "text": "프로필에서 바로 보실 수 있어요",
+      "profile": {
+        "capture": "assets/youtube-profile-capture.png",
+        "hide": [
+          [
+            295,
+            312,
+            946,
+            406
+          ],
+          [
+            295,
+            224,
+            946,
+            256
+          ]
+        ],
+        "crop": [
+          10,
+          78,
+          700,
+          392
+        ],
+        "link": [
+          300,
+          277,
+          575,
+          300
+        ]
+      }
     }
   },
   "name": "ShutUp"

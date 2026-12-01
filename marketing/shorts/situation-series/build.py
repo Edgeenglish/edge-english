@@ -28,7 +28,8 @@ C = {
 TITLE_TOP = 128
 SUB_TOP = 1120
 SAFE_W = 880
-SUB_W = 800  # 오른쪽 좋아요·댓글 버튼 피하기
+SUB_W = 756  # 글자 폭: 화면 정중앙 대칭 162~918 (인스타·유튜브 오른쪽 버튼·양옆 잘림 피함, 12/1)
+TEXT_W = 756
 
 
 def ensure_fonts():
@@ -162,9 +163,9 @@ def render_sub(sub, path):
 def render_badge(b, path):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    f = font("ExtraBold", b.get("size", 44))
-    cx, cy = b["center"]
     lines = b["text"].split("\n")
+    f = fit_size([[[t, "white"]] for t in lines], "ExtraBold", b.get("size", 44), TEXT_W)  # 양옆 잘림 방지
+    cx, cy = b["center"]
     pitch = int(f.size * 1.25)
     y0 = cy - pitch * (len(lines) - 1) / 2
     for i, t in enumerate(lines):
@@ -425,7 +426,7 @@ def render_learn(ep, bg_frame, lay, end, v, timing):
         return img, d
 
     def ko_lines(d, lines, cy, size=57, underline=None, px=None):
-        f = fit_size([[[t, "white"]] for t in lines], "Black", px or Z(size), W - 80)
+        f = fit_size([[[t, "white"]] for t in lines], "Black", px or Z(size), TEXT_W)
         pitch = int(f.size * 1.49)
         y0 = cy - pitch * (len(lines) - 1) / 2
         for i, t in enumerate(lines):
@@ -456,7 +457,7 @@ def render_learn(ep, bg_frame, lay, end, v, timing):
         return p
 
     steps = o["steps"]
-    EN_PX = min(fit_size([[[st["en"], "white"]]], "Black", Z(87), W - 70).size for st in steps if st["type"] == "expr")
+    EN_PX = min(fit_size([[[st["en"], "white"]]], "Black", Z(87), TEXT_W).size for st in steps if st["type"] == "expr")
     starts = []
     for st in steps:
         starts.append(end if st["type"] == "intro" else T0 + seg[st["line"]]["start"] - 0.08)
@@ -495,14 +496,14 @@ def render_learn(ep, bg_frame, lay, end, v, timing):
                     n = len(ln.split(" "))
                     lines_.append(line_segs((k, k + n)))
                     k += n
-                fe = fit_size(lines_, "Black", Z(87), W - 70)
-            elif f1.getlength(full) <= W - 70 or not o.get("en_wrap", False):  # 기본: 한 줄 (가독성 우선, 억지로 키우지 않음)
+                fe = fit_size(lines_, "Black", Z(87), TEXT_W)
+            elif f1.getlength(full) <= TEXT_W or not o.get("en_wrap", False):  # 기본: 한 줄 (가독성 우선, 억지로 키우지 않음)
                 lines_ = [line_segs((0, len(words)))]
-                fe = fit_size(lines_, "Black", Z(87), W - 40)  # 한 줄로 들어가는 가장 큰 크기
+                fe = fit_size(lines_, "Black", Z(87), TEXT_W)  # 한 줄로 들어가는 가장 큰 크기
             else:
                 best = min(range(1, len(words)), key=lambda k: abs(len(" ".join(words[:k])) - len(" ".join(words[k:]))))
                 lines_ = [line_segs((0, best)), line_segs((best, len(words)))]
-                fe = fit_size(lines_, "Black", Z(87), W - 70)
+                fe = fit_size(lines_, "Black", Z(87), TEXT_W)
             pitch = int(fe.size * 1.15)
             extra = pitch * (len(lines_) - 1)
             ko_lines(d, [st["ko"]], 757 + e * 2 - extra / 2, px=min(Z(57), int(fe.size * 0.9)))  # 한국어가 영어보다 커지지 않게
@@ -513,7 +514,7 @@ def render_learn(ep, bg_frame, lay, end, v, timing):
             fp = font("SemiBold", min(Z(46), int(fe.size * 0.8)))
             d.text((W / 2, 1058 + e * 4 + extra / 2), st["pron"], font=fp, fill=(228, 228, 228, 255), anchor="mm", stroke_width=4, stroke_fill=C["black"])
             if st.get("note"):  # 짧은 주의 문구 (발음 아래, 작게)
-                fn = fit_size([[[st["note"], "white"]]], "SemiBold", Z(34), W - 80)
+                fn = fit_size([[[st["note"], "white"]]], "SemiBold", Z(34), TEXT_W)
                 d.text((W / 2, 1058 + e * 4 + extra / 2 + Z(78)), st["note"], font=fn, fill=(228, 228, 228, 255), anchor="mm", stroke_width=3, stroke_fill=C["black"])
             en_start = T0 + seg[st["en_line"]]["start"] - 0.08
             out.append((save(img, f"learn{j}b"), en_start, nxt, 0.2))
@@ -543,6 +544,40 @@ def render_learn(ep, bg_frame, lay, end, v, timing):
                     ko_lines(d, [st.get("brand", "엣지영어")], yb, 62)
             out.append((save(img, f"learn{j}"), starts[j], nxt, 0))
     return out
+
+
+def render_link_card(lc, ep_dir, lay, tag):
+    """마지막 링크 클릭 유도 화면 (12/1): 노란 '무료 영어 레벨테스트' + 실제 프로필 캡처(링크 빨간 테두리) + 흔들리는 빨간 화살표 + 안내 한 줄. 정중앙 대칭, 글자 폭 756"""
+    YEL = (254, 209, 0, 255); CX = W / 2
+    im = Image.new("RGB", (W, H)); gd = ImageDraw.Draw(im)
+    for yy in range(H):
+        t = yy / H; gd.line([(0, yy), (W, yy)], fill=(int(22 + 14 * t), int(23 + 14 * t), int(30 + 18 * t)))
+    im = im.convert("RGBA"); d = ImageDraw.Draw(im)
+    prof = lc["profile"]
+    raw = Image.open(os.path.join(ep_dir, prof["capture"])).convert("RGB")
+    for r in prof.get("hide", []):
+        ImageDraw.Draw(raw).rectangle(r, fill=(255, 255, 255))
+    cx0, cy0, cx1, cy1 = prof["crop"]; cap = raw.crop((cx0, cy0, cx1, cy1))
+    t = lc.get("button", "무료 영어 레벨테스트"); fb = fit_size([[[t, "white"]]], "Black", 88, TEXT_W - 90); tw = fb.getlength(t); bh = int(fb.size * 1.8); y = lc.get("top", 400)
+    d.rounded_rectangle([CX - tw / 2 - 45, y, CX + tw / 2 + 45, y + bh], radius=bh // 2, fill=YEL)
+    d.text((CX, y + bh / 2), t, font=fb, fill=(17, 17, 17, 255), anchor="mm")
+    cw = TEXT_W - 30; sc = cw / cap.width; ch = int(cap.height * sc); c2 = cap.resize((cw, ch), Image.LANCZOS)
+    px = int(CX - cw / 2); py = y + bh + 80
+    card = Image.new("RGBA", (cw + 30, ch + 30), (255, 255, 255, 255)); mk = Image.new("L", card.size, 0)
+    ImageDraw.Draw(mk).rounded_rectangle([0, 0, card.width - 1, card.height - 1], radius=26, fill=255)
+    im.paste(card, (px - 15, py - 15), mk); im.paste(c2, (px, py))
+    lx0, ly0, lx1, ly1 = prof["link"]
+    bx0, bx1 = px + (lx0 - cx0) * sc, px + (lx1 - cx0) * sc; by0, by1 = py + (ly0 - cy0) * sc, py + (ly1 - cy0) * sc
+    d.rounded_rectangle([bx0 - 14, by0 - 10, bx1 + 14, by1 + 10], radius=14, outline=(235, 25, 25, 255), width=9)
+    ax = (bx0 + bx1) / 2; ay = by1 + 30; k = 1.35
+    arrow = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ad = ImageDraw.Draw(arrow)
+    ad.polygon([(ax, ay), (ax - 40 * k, ay + 60 * k), (ax - 16 * k, ay + 60 * k), (ax - 16 * k, ay + 145 * k), (ax + 16 * k, ay + 145 * k),
+                (ax + 16 * k, ay + 60 * k), (ax + 40 * k, ay + 60 * k)], fill=(235, 25, 25, 255), outline=(255, 255, 255, 255))
+    t2 = lc.get("text", "프로필에서 바로 보실 수 있어요"); ft = fit_size([[[t2, "white"]]], "Bold", 62, TEXT_W)
+    d.text((CX, ay + 145 * k + 80), t2, font=ft, fill=(255, 255, 255, 255), anchor="mm", stroke_width=5, stroke_fill=(0, 0, 0, 255))
+    pb, pa = f"{lay}/linkcard_{tag}.png", f"{lay}/linkcard_arrow_{tag}.png"
+    im.convert("RGB").save(pb); arrow.save(pa)
+    return pb, pa
 
 
 def main():
@@ -607,6 +642,12 @@ def main():
         ep["outro"]["voice"] = v
     if ep["outro_duration"] == "auto":  # 음성 끝 + 여운
         ep["outro_duration"] = round(v["at"] + timing[-1]["end"] + ep["outro"].get("hold", 1.2), 2)
+    LC = ep["outro"].get("link_card")
+    if LC:  # 마지막 링크 클릭 유도 화면을 뒤에 붙임
+        LC_START = end + ep["outro_duration"]
+        ep["outro_duration"] = round(ep["outro_duration"] + LC.get("duration", 3.0), 2)
+        if ep.get("top_promo"):
+            ep["top_promo"]["end"] = LC_START
     total = end + ep["outro_duration"]
 
     # 레이어 그리기
@@ -636,6 +677,12 @@ def main():
         step_win = [(starts[j], starts[j + 1] if j + 1 < len(starts) else total + 1) for j in range(len(starts))]
     else:
         render_outro(ep, f"{lay}/last.png", f"{lay}/outro.png")
+    LC_ARROW = None
+    if LC:
+        pb, LC_ARROW = render_link_card(LC, ep_dir, lay, LC.get("tag", "yt"))
+        step_imgs.append(pb); step_win.append((LC_START, total + 1))
+        if step_fade:
+            step_fade.append(0.25)
 
     # ffmpeg 합성
     z = ep.get("zoom")
@@ -722,6 +769,11 @@ def main():
             src_in = f"[f{j}]"
         fc.append(f"[{cur}]{src_in}overlay=0:0:enable='between(t,{st0:.3f},{en0:.3f})'[s{j}]")
         cur = f"s{j}"
+    if LC_ARROW:  # 위아래로 흔들리는 빨간 화살표
+        inputs += ["-loop", "1", "-t", str(total), "-i", LC_ARROW]
+        fc.append(f"[{nin}:v]format=rgba[lca]")
+        fc.append(f"[{cur}][lca]overlay=x=0:y='14*sin(2*PI*1.6*(t-{LC_START:.3f}))':eval=frame:enable='gte(t,{LC_START:.3f})'[lcao]")
+        cur = "lcao"; nin += 1
     if ep.get("_ul"):  # 밑줄 그어지는 효과
         ulp, ulx, uly = ep["_ul"]
         ua = ep["outro"]["underline_anim"]
@@ -729,7 +781,7 @@ def main():
         ud = ua["dur"]
         inputs += ["-loop", "1", "-t", str(total), "-i", ulp]
         fc.append(f"[{nin}:v]format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(lt(X,W*(T-{u0})/{ud}),alpha(X,Y),0)'[ul]")
-        fc.append(f"[{cur}][ul]overlay={ulx}:{uly}:enable='gte(t,{u0})'[ulo]")
+        fc.append(f"[{cur}][ul]overlay={ulx}:{uly}:enable='between(t,{u0},{(LC_START if LC else total + 1) - 0.001})'[ulo]")
         cur = "ulo"
         nin += 1
     if promo_idx is not None:  # 홍보 문구: 상황극 중간에 0.4초 동안 서서히 나타나 상황극 끝까지
@@ -762,7 +814,8 @@ def main():
         fc.append("[a0]anull[aout]")
 
     # 파일 이름: 주제명_편집본_가로x세로.mp4 (대표 11/29). name 이 없으면 예전처럼 id
-    mp4 = os.path.join(out, f"{ep['name']}_편집본_{W}x{H}.mp4" if ep.get("name") else f"{ep['id']}.mp4")
+    _pl = (ep["outro"].get("link_card") or {}).get("label")
+    mp4 = os.path.join(out, (f"{ep['name']}_편집본_{_pl}_{W}x{H}.mp4" if _pl else f"{ep['name']}_편집본_{W}x{H}.mp4") if ep.get("name") else f"{ep['id']}.mp4")
     # 고화질 출력 기본값 (대표 11/29): H.264 High, 평균 8Mbps VBR(2패스), 원본 프레임레이트, AAC 48kHz 320kbps
     oc = {"v_bitrate": "8M", "maxrate": "12M", "bufsize": "16M", "a_bitrate": "320k", "preset": "slow"}
     oc.update(ep.get("output", {}))
