@@ -1,0 +1,164 @@
+{
+  "name": "HowWasYourDay",
+  "source": "source/emma-02-full.mov",
+  "teacher": "Emma",
+  "title": [
+    [
+      [
+        "원어민 선생님과",
+        "white"
+      ]
+    ],
+    [
+      [
+        "미니 화상영어 수업",
+        "yellow"
+      ]
+    ]
+  ],
+  "segments": [
+    {
+      "start": 0.0,
+      "end": 20.1
+    }
+  ],
+  "lines": [
+    {
+      "type": "teacher",
+      "start": 0.6,
+      "end": 2.8,
+      "en": "Hi! How are you today?",
+      "ko": "안녕하세요! 오늘 어떠세요?"
+    },
+    {
+      "type": "answer",
+      "start": 2.8,
+      "end": 5.95,
+      "en": "Pretty good, thanks. How are you?",
+      "ko": "꽤 좋아요, 고마워요. 선생님은요?"
+    },
+    {
+      "type": "teacher",
+      "start": 5.95,
+      "end": 9.85,
+      "en": "I'm doing great, thanks for asking! So, how was your day?",
+      "ko": "잘 지내요, 물어봐 줘서 고마워요! 그럼, 오늘 하루 어땠어요?"
+    },
+    {
+      "type": "choices",
+      "start": 9.85,
+      "end": 18.0,
+      "guide": "내 상황에 맞는 답변을 골라 말해 보세요!",
+      "options": [
+        {
+          "en": "It was pretty good! Nothing special, though.",
+          "ko": "괜찮았어요! 딱히 특별한 일은 없었지만요."
+        },
+        {
+          "en": "It was hectic. I barely had time to eat.",
+          "ko": "정신없었어요. 밥 먹을 시간도 거의 없었어요."
+        },
+        {
+          "en": "It was a long day. I'm glad it's over.",
+          "ko": "힘들고 긴 하루였어요. 이제 끝나서 다행이에요."
+        }
+      ],
+      "bottom": 1600
+    },
+    {
+      "type": "teacher",
+      "start": 18.0,
+      "end": 20.1,
+      "en": "Ah, I see!",
+      "ko": "아, 그렇군요!"
+    }
+  ],
+  "cta": {
+    "voice": "audio/cta_1.5x.mp3",
+    "volume": 0.85,
+    "button": "무료 영어 레벨테스트",
+    "hold": 0.3,
+    "signature": false,
+    "arrow_text": "프로필에서 바로 보실 수 있어요",
+    "top": 400,
+    "profiles": {
+      "유튜브": {
+        "capture": "assets/youtube-profile-capture.png",
+        "hide": [
+          [
+            295,
+            312,
+            946,
+            406
+          ],
+          [
+            295,
+            224,
+            946,
+            256
+          ]
+        ],
+        "crop": [
+          10,
+          78,
+          700,
+          392
+        ],
+        "link": [
+          300,
+          277,
+          575,
+          300
+        ]
+      }
+    }
+  },
+  "intro": 1.5,
+  "profile": "assets/emma-hiking.webp",
+  "profile_crop": [
+    0.5,
+    0.5,
+    0.97
+  ],
+  "guide_voice": {
+    "at": 9.85
+  },
+  "review": {
+    "voice": "audio/review-02.mp3",
+    "highlight_at": [
+      3.84,
+      7.7,
+      11.96
+    ],
+    "options": [
+      {
+        "en": "It was pretty good! Nothing special, though.",
+        "ko": "괜찮았어요! 딱히 특별한 일은 없었지만요."
+      },
+      {
+        "en": "It was hectic. I barely had time to eat.",
+        "ko": "정신없었어요. 밥 먹을 시간도 거의 없었어요."
+      },
+      {
+        "en": "It was a long day. I'm glad it's over.",
+        "ko": "힘들고 긴 하루였어요. 이제 끝나서 다행이에요."
+      }
+    ],
+    "volume": 1.15,
+    "title": "자연스러운 발음으로 따라 해 보세요!"
+  },
+  "band": 560,
+  "video": {
+    "zoom": 1.05,
+    "x0": -54,
+    "y0": 100
+  },
+  "title_top": 303,
+  "promo": [
+    "영어 못해도 괜찮은 곳, 엣지영어"
+  ],
+  "promo_top": 255,
+  "title_size": 104,
+  "title_lh": 1.25,
+  "icons_y": 1560
+}
