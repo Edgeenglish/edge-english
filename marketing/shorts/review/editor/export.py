@@ -21,7 +21,7 @@ OUT = os.path.join(HERE, "build")
 W, H = 1080, 1920
 BW, BH = 720, 1280  # 배경 그림 크기 (화면에서 1080x1920 으로 늘려 그림)
 DEFAULT = ["situation-series/episodes/ep04-shut-up.json", "situation-series/episodes/ep04-shut-up-youtube.json",
-           "mini-lesson/episodes/how-have-you-been.json"]
+           "mini-lesson/episodes/how-have-you-been.json", "mini-lesson/episodes/how-was-your-day.json"]
 WEIGHTS = ["Black", "ExtraBold", "Bold", "SemiBold", "Medium"]
 
 
