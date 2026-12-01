@@ -131,13 +131,15 @@ def render_title(ep, path):
             if pimg is not img:  # 중간에 나타나는 홍보 문구는 따로 저장
                 pimg.save(path.replace("title.png", "promo.png"))
             y = pr.get("title_top", py + pr.get("gap", 40))
+        else:
+            y = ep.get("title_y", y)  # 검수·편집 화면에서 옮긴 제목 위치
         for segs in ep["title"]:
             seg_line(d, segs, f, W / 2, y, 0)
             y += lh
         img.save(path)
         return
     f = fit_size(ep["title"], "Black", 80, SAFE_W + 60)
-    y = TITLE_TOP
+    y = ep.get("title_y", TITLE_TOP)
     for segs in ep["title"]:
         seg_line(d, segs, f, W / 2, y, 8)
         y += int(f.size * 1.22)

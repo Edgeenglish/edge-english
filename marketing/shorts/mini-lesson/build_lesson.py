@@ -63,7 +63,7 @@ def ui_layer(ep):
     d.rectangle([0, 0, W, BAND], fill=(0, 0, 0, 255))
     for yy in range(H - 280, H):  # 맨 아래 어둡게: 영상 끝(약 1856) 전에 완전히 검게 (자막 금지 구역)
         d.line([(0, yy), (W, yy)], fill=(0, 0, 0, int(255 * min(1, (yy - (H - 280)) / 210) ** 1.2)))
-    f = fit_size(ep["title"], "Black", 96, W - 100); lh = int(f.size * 1.22); y = (BAND - lh * len(ep["title"])) // 2 + 4
+    f = fit_size(ep["title"], "Black", 96, W - 100); lh = int(f.size * 1.22); y = ep.get("title_top", (BAND - lh * len(ep["title"])) // 2 + 4)  # title_top: 검수·편집 화면에서 옮긴 위치
     for segs in ep["title"]:
         seg_line(d, segs, f, W / 2, y, 0); y += lh
     # 고정 이름표 (왼쪽 위): 이름 흰색 크게 + 'AI 엣지강사' 노랑 작게, 반투명 검은 칸
@@ -102,7 +102,7 @@ def teacher_line(ln):
     im, d = layer()
     fe = fit_size([[[ln["en"], "white"]]], "ExtraBold", 62, SAFE_TXT)  # 가운데 정렬, 오른쪽 버튼 피함
     fk = fit_size([[[ln["ko"], "white"]]], "Bold", 44, SAFE_TXT)
-    y = 1200
+    y = ln.get("top", 1200)
     seg_line(d, [[ln["en"], "white"]], fe, CX, y, 7)
     seg_line(d, [[ln["ko"], "white"]], fk, CX, y + int(fe.size * 1.25), 6)
     return im
@@ -113,7 +113,7 @@ def answer_bubble(ln):
     fe = fit_size([[[ln["en"], "white"]]], "ExtraBold", 58, SAFE_TXT - 90)  # 말풍선 폭이 756 안에
     fk = font("Bold", 40); fl = font("Bold", 30)
     bw = max(fe.getlength(ln["en"]), fk.getlength(ln["ko"])) + 90
-    x0, y0 = CX - bw / 2, SAFE_BOTTOM - 220
+    x0, y0 = CX - bw / 2, ln.get("top", SAFE_BOTTOM - 220)
     d.rounded_rectangle([x0, y0, x0 + bw, y0 + 200], radius=36, fill=(20, 20, 24, 200), outline=YEL, width=4)
     d.text((CX, y0 + 36), "내 대답", font=fl, fill=YEL, anchor="mm")
     d.text((CX, y0 + 98), ln["en"], font=fe, fill=(255, 255, 255, 255), anchor="mm")
@@ -210,7 +210,7 @@ def choice_cards_height(options):
 def choices(ln):
     """선택지: 정중앙 대칭, 아래 끝은 안전선 위 20px, 안내 문구는 바로 위 (입 안 가림)"""
     im, d = layer()
-    top = CH_BOTTOM - choice_cards_height(ln["options"])
+    top = ln.get("bottom", CH_BOTTOM) - choice_cards_height(ln["options"])
     d.text((CX, top - 34), ln["guide"], font=fit_size([[[ln["guide"], "white"]]], "Black", 42, SAFE_TXT), fill=YEL, anchor="mm", stroke_width=6, stroke_fill=(0, 0, 0, 255))
     choice_cards(d, ln["options"], top)
     return im
@@ -221,14 +221,14 @@ def blur_bg(frame):
     return Image.eval(bg, lambda p: int(p * 0.65)).convert("RGBA")
 
 
-def review(options, frame, hl, title=None):
+def review(options, frame, hl, title=None, center=1010):
     """발음 복습: 선택지 3개를 한 화면에, 지금 읽는 문장만 노랑 (위에 안내 한 줄)"""
     im = Image.new("RGB", (W, H)); gd = ImageDraw.Draw(im)
     for yy in range(H):  # 어두운 은은한 그라데이션 (강사 얼굴 없음)
         t = yy / H; gd.line([(0, yy), (W, yy)], fill=(int(22 + 14 * t), int(23 + 14 * t), int(30 + 18 * t)))
     base_ = im.convert("RGBA"); im = base_.copy(); d = ImageDraw.Draw(im)
     h = cards_height(options, gap=22, big=True)
-    y0 = 1010 - h / 2
+    y0 = center - h / 2
     if title:
         d.text((CX, y0 - 100), title, font=fit_size([[[title, "white"]]], "Black", 66, SAFE_TXT), fill=YEL, anchor="mm", stroke_width=7, stroke_fill=(0, 0, 0, 255))
     option_cards(d, options, y0, hl, gap=22, big=True)
@@ -357,10 +357,10 @@ def main():
     hs = [rv_at + t - 0.05 for t in R["highlight_at"]]
     marks = [scene_end] + hs + [cta_start]
     for k in range(len(marks) - 1):
-        p = f"{lay}/review{k}.png"; review(R["options"], fr, None if k == 0 else k - 1, R.get("title")).save(p)
+        p = f"{lay}/review{k}.png"; review(R["options"], fr, None if k == 0 else k - 1, R.get("title"), R.get("center", 1010)).save(p)
         L.append((p, marks[k], marks[k + 1], 0.12 if k == 0 else 0))
     if ep.get("promo"):  # 작은 고정 홍보 문구: 복습 화면이 뜨고 0.8초 뒤 서서히
-        p = f"{lay}/promo.png"; promo(ep["promo"]).save(p); L.append((p, scene_end + 0.8, cta_start, 0.5))
+        p = f"{lay}/promo.png"; promo(ep["promo"], top=ep.get("promo_top", 165)).save(p); L.append((p, scene_end + 0.8, cta_start, 0.5))
     prof = C["profiles"][PLATFORM]
     bgc, arr = cta(ep, base, prof)
     p = f"{lay}/cta_{PLATFORM}.png"; bgc.save(p); L.append((p, cta_start, total + 1, 0))  # 앞 화면이 불투명이라 바로 바꿈

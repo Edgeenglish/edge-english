@@ -9,3 +9,17 @@
 3. 안전선 수치만 보지 말고, **실제 UI(좋아요·댓글 버튼, 계정명·캡션, 상단 메뉴)와 글자가 겹치는지 눈으로** 확인한다.
 4. **대표가 미리보기를 보고 승인한 뒤에만 최종 렌더**한다.
 5. 오버레이 그림(`overlays/`)은 **검수용**이다. 최종 영상에는 절대 넣지 않는다.
+
+## ✏️ 검수·편집 화면 (아티팩트, 12/1)
+- 주소: https://claude.ai/artifact/RdqXLZnAjHcTfNuTTw4aSm (대표 전용, 휴대폰에서 사용)
+- 장면마다 [원본 | 인스타 UI | 유튜브 UI] 를 보며 제목·자막·코믹 자막·학습 화면 글·선택지·복습·마지막 홍보 문구를 고치고, 글자를 끌거나 ↑↓ 로 위치를 옮긴 뒤 [저장]
+- 빨간 점선 = 안전선(아래 1400 · 오른쪽 920). 넘으면 캔버스 아래 ⚠ 경고
+- 화면의 글자는 편 설정값으로 바로 그린 '미리보기'(같은 글꼴·같은 계산). 최종 확인은 렌더 후 `preview.py` 검수 시트로 한다
+- 저장값은 아티팩트 db `edits/<편 이름>` 에 들어간다. Claude 가 할 일:
+  1. `ArtifactData get edits/<편 이름>` 으로 읽어 파일로 저장 → `python3 review/editor/apply.py 저장값.json` (먼저 `--dry` 로 바뀌는 값 확인)
+     - 같은 편의 다른 판(인스타용·유튜브용)도 같은 자리 값이 옛 값과 같으면 같이 바뀐다
+  2. 커밋 후 db `applied/<편 이름>` 에 `{"appliedAt": ISO 시각}` 을 써서 화면에 '편집 설정에 반영됨' 표시
+  3. `python3 review/editor/export.py` → 같은 아티팩트 주소로 다시 올림(build/ 폴더, git 에 안 올림)
+  4. **렌더링은 대표 승인 뒤에만**
+- 위치 값이 들어가는 곳: 상황극 = `top_promo.title_top`(띠 제목, 홍보 문구 없으면 `title_y`), `top_promo.top`, `subs[].top`, `badges[].center`, `outro.content_dy`(학습 화면 전체), `outro.link_card.top` / 미니 수업 = `title_top`, `lines[].top`(강사 자막·내 대답), `lines[].bottom`(선택지 아래 끝), `review.center`, `cta.top`, `promo_top`
+- 새 편을 넣을 때: `python3 review/editor/export.py 편설정.json ...` (상황극은 학습 화면 style 'learn' 편만)
