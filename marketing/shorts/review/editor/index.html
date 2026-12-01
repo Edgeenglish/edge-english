@@ -255,7 +255,7 @@ function render(){const sc=scene(),modes=wide?['raw','ig','yt']:[S.mode];const b
     first=false}
   warn();updMove();status()}
 function warn(){const sc=scene(),out=[];sc.els.forEach((el,k)=>{const b=S.boxes[k]&&S.boxes[k].box;if(!b||b[0]>b[2])return;const n=K[el.kind].name(S.cur[el.f],el);
-  if(b[3]>SAFE_Y)out.push(`‘${n}’ 글자가 아래 금지 구역(1400 아래)에 들어가요`);if(b[2]>SAFE_X)out.push(`‘${n}’ 글자가 오른쪽 버튼 줄(920 오른쪽)에 걸려요`)});
+  if(b[3]>SAFE_Y+8)out.push(`‘${n}’ 글자가 아래 금지 구역(1400 아래)에 들어가요`);if(b[2]>SAFE_X+8)out.push(`‘${n}’ 글자가 오른쪽 버튼 줄(920 오른쪽)에 걸려요`)});
   const w=$('warn');w.innerHTML='';for(const t of out){const p=document.createElement('p');p.textContent='⚠ '+t;w.append(p)}}
 function hook(cv){let drag=null;
   const pt=ev=>{const r=cv.getBoundingClientRect();return[(ev.clientX-r.left)/r.width*W,(ev.clientY-r.top)/r.height*H]};
@@ -285,7 +285,7 @@ function renderFields(){const sc=scene(),box=$('fields');box.innerHTML='';
       for(const [t,dx,dy] of arrows){const b=document.createElement('button');b.className='btn';b.textContent=t;b.setAttribute('aria-label',`10 옮기기 ${t}`);b.onclick=()=>{if(S.sel!==k)select(k);nudge(dx,dy)};m.append(b)}
       m.append(document.createElement('span'));g.append(m)}
     box.append(g)})}
-function status(){const n=patches().length,sv=S.saved,changed=JSON.stringify(patches())!==JSON.stringify(sv?sv.patches:[]);const b=$('save');
+function status(){const n=patches().length,sv=S.saved,canon=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(q=>[q,v[q]])):v),changed=canon(patches())!==canon(sv?sv.patches:[]);const b=$('save');
   b.disabled=!S.db||!changed;b.classList.toggle('saved',!changed&&!!sv);b.textContent=!changed&&sv?'저장함 ✓':'저장';$('undo').disabled=!S.undo.length;$('reset').disabled=!n;
   const t=x=>new Date(x).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).replace(/\. /,'/').replace('.','');
   let s;if(!S.db)s=`저장 기능을 불러오지 못했어요${n?` · 변경 ${n}개`:''}`;else if(changed)s=`저장 안 한 변경 ${n}개`;else if(sv&&S.applied&&S.applied.appliedAt>=sv.savedAt)s=`편집 설정에 반영됨 ${t(S.applied.appliedAt)} 한국 시간`;
