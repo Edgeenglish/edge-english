@@ -177,14 +177,19 @@ const K={
  ml_teacher:{name:()=>'강사 자막',draw(c,e,el){const ln=e.lines[el.i];const [fe,EL]=fitWrap(c,one(ln.en),'ExtraBold',ln.en_size||62,TW,ln.wrap),[fk,KL]=fitWrap(c,one(ln.ko),'Bold',ln.ko_size||44,TW,ln.wrap);const y0=ln.top??1200;let y=y0;
    for(const sg of EL){segLine(c,sg,'ExtraBold',fe,540,y,7);y+=Math.floor(fe*1.25)}for(const sg of KL){segLine(c,sg,'Bold',fk,540,y,6);y+=Math.floor(fk*1.3)}return{y:y0}},
   move:(e,el)=>({y:P('lines',el.i,'top'),x:P('lines',el.i,'dx')}),fields:(e,el)=>[{l:'영어',p:P('lines',el.i,'en')},{l:'한국어',p:P('lines',el.i,'ko')}]},
- ml_answer:{name:()=>'내 대답',draw(c,e,el){const ln=e.lines[el.i],Y='#FED100';if(ln.wrap){const [fe,EL]=fitWrap(c,one(ln.en),'ExtraBold',ln.en_size||58,TW-90,1),[fk,KL]=fitWrap(c,one(ln.ko),'Bold',ln.ko_size||40,TW-90,1),pe=Math.floor(fe*1.2),pk=Math.floor(fk*1.3),ls=ln.label_size||30,ye=null;
-   const bw=Math.max(...EL.map(g=>len(c,'ExtraBold',fe,plain(g))),...KL.map(g=>len(c,'Bold',fk,plain(g))))+90,x0=540-bw/2,y0=ln.top??1172,yk=y0+98+(ls-30)+pe*(EL.length-1)+(ln.ko_gap??62),h=yk+pk*(KL.length-1)+40-y0;
-   rrect(c,x0,y0,x0+bw,y0+h,36,'rgba(20,20,24,.784)',Y,4);txt(c,'내 대답',540,y0+36+(ls-30)/2,'Bold',ls,Y,0,'','mm');EL.forEach((g,k)=>txt(c,plain(g),540,y0+98+(ls-30)+pe*k,'ExtraBold',fe,'#fff',0,'','mm'));
-   KL.forEach((g,k)=>txt(c,plain(g),540,yk+pk*k,'Bold',fk,'#e1e1e1',0,'','mm'));return{y:y0}}
+ ml_answer:{name:(e,el)=>e.lines[el.i].label||'내 대답',draw(c,e,el){const ln=e.lines[el.i],Y='#FED100';if(ln.wrap){const [fe,EL]=fitWrap(c,one(ln.en),'ExtraBold',ln.en_size||58,TW-90,1),[fk,KL]=fitWrap(c,one(ln.ko),'Bold',ln.ko_size||40,TW-90,1),pe=Math.floor(fe*1.2),pk=Math.floor(fk*1.3),ls=ln.label_size||30,ye=null;
+   const lab=ln.label||'내 대답',gd=ln.guide,gs=ln.guide_size||36,mic=ln.mic?ls*.9:0;
+   const bw=Math.max(...EL.map(g=>len(c,'ExtraBold',fe,plain(g))),...KL.map(g=>len(c,'Bold',fk,plain(g))),...(gd?[len(c,'Bold',gs,gd)]:[]),len(c,'Bold',ls,lab)+mic)+90,x0=540-bw/2,y0=ln.top??1172,yk=y0+98+(ls-30)+pe*(EL.length-1)+(ln.ko_gap??62);
+   let yl=yk+pk*(KL.length-1),gy=0,by=0;if(gd){gy=yl+(ln.guide_gap??62);by=gy+Math.floor(gs*.6)+22;yl=by+7}const h=yl+40-y0;
+   rrect(c,x0,y0,x0+bw,y0+h,36,'rgba(20,20,24,.784)',Y,4);const lx=540+mic/2,ly=y0+36+(ls-30)/2;txt(c,lab,lx,ly,'Bold',ls,Y,0,'','mm');
+   if(mic){const mx=lx-len(c,'Bold',ls,lab)/2-mic/2-4,r=ls*.2;rrect(c,mx-r,ly-ls*.42,mx+r,ly+ls*.08,r,Y);c.beginPath();c.arc(mx,ly,r*1.7,0,Math.PI);c.lineWidth=Math.max(3,Math.floor(ls*.08));c.strokeStyle=Y;c.stroke();c.beginPath();c.moveTo(mx,ly+ls*.25);c.lineTo(mx,ly+ls*.42);c.stroke()}
+   EL.forEach((g,k)=>txt(c,plain(g),540,y0+98+(ls-30)+pe*k,'ExtraBold',fe,'#fff',0,'','mm'));
+   KL.forEach((g,k)=>txt(c,plain(g),540,yk+pk*k,'Bold',fk,'#e1e1e1',0,'','mm'));
+   if(gd){txt(c,gd,540,gy,'Bold',gs,Y,0,'','mm');rrect(c,x0+45,by-7,x0+bw-45,by+7,7,Y)}return{y:y0}}
    const fe=fit(c,one(ln.en),'ExtraBold',ln.en_size||58,TW-90),fk=ln.ko_size||40;const bw=Math.max(len(c,'ExtraBold',fe,ln.en),len(c,'Bold',fk,ln.ko))+90;
    const x0=540-bw/2,y0=ln.top??1172;rrect(c,x0,y0,x0+bw,y0+200,36,'rgba(20,20,24,.784)',Y,4);txt(c,'내 대답',540,y0+36,'Bold',30,Y,0,'','mm');
    txt(c,ln.en,540,y0+98,'ExtraBold',fe,'#fff',0,'','mm');txt(c,ln.ko,540,y0+160,'Bold',fk,'#e1e1e1',0,'','mm');return{y:y0}},
-  move:(e,el)=>({y:P('lines',el.i,'top'),x:P('lines',el.i,'dx')}),fields:(e,el)=>[{l:'영어',p:P('lines',el.i,'en')},{l:'한국어',p:P('lines',el.i,'ko')}]},
+  move:(e,el)=>({y:P('lines',el.i,'top'),x:P('lines',el.i,'dx')}),fields:(e,el)=>{const ln=e.lines[el.i];return[...(ln.label?[{l:'위 문구',p:P('lines',el.i,'label')}]:[]),{l:'영어',p:P('lines',el.i,'en')},{l:'한국어',p:P('lines',el.i,'ko')},...(ln.guide?[{l:'아래 안내 (타이머 막대 위)',p:P('lines',el.i,'guide')}]:[])]}},
  ml_choices:{name:()=>'답변 선택지',draw(c,e,el){const ln=e.lines[el.i],Y='#FED100',CE=ln.en_size||42,CK=ln.ko_size||34,lh=Math.round(50*CE/42),tx=234,L=162,R=918;const lines=ln.options.map(o=>wrapEn(c,o.en,'ExtraBold',CE,R-22-tx));
    const h=18+lh*Math.max(...lines.map(x=>x.length))+Math.floor(CK*1.25)+12,bottom=ln.bottom??1372;let y=bottom-(h*lines.length+12*(lines.length-1));
    {const [fg,GL]=fitWrap(c,one(ln.guide),'Black',ln.guide_size||42,TW,ln.wrap);GL.forEach((sg,i)=>txt(c,plain(sg),540,y-34-(GL.length-1-i)*Math.floor(fg*1.3),'Black',fg,Y,6,'#000','mm'))}
@@ -222,7 +227,7 @@ const SZ={
  ml_title:()=>[{l:'제목',p:P('title_size'),d:96}],
  ml_promo:()=>[{l:'홍보 문구',p:P('promo_size'),d:36}],
  ml_teacher:(e,el)=>[{l:'영어',p:P('lines',el.i,'en_size'),d:62,wp:P('lines',el.i,'wrap')},{l:'한국어',p:P('lines',el.i,'ko_size'),d:44,wp:P('lines',el.i,'wrap')}],
- ml_answer:(e,el)=>[{l:'"내 대답"',p:P('lines',el.i,'label_size'),d:30},{l:'영어',p:P('lines',el.i,'en_size'),d:58,wp:P('lines',el.i,'wrap')},{l:'한국어',p:P('lines',el.i,'ko_size'),d:40,wp:P('lines',el.i,'wrap')},{t:'영어·한국어 사이 간격',l:'간격',p:P('lines',el.i,'ko_gap'),d:62}],
+ ml_answer:(e,el)=>[{l:'"내 대답"',p:P('lines',el.i,'label_size'),d:30},{l:'영어',p:P('lines',el.i,'en_size'),d:58,wp:P('lines',el.i,'wrap')},{l:'한국어',p:P('lines',el.i,'ko_size'),d:40,wp:P('lines',el.i,'wrap')},{t:'영어·한국어 사이 간격',l:'간격',p:P('lines',el.i,'ko_gap'),d:62},...(e.lines[el.i].guide?[{l:'아래 안내',p:P('lines',el.i,'guide_size'),d:36}]:[])],
  ml_choices:(e,el)=>[{l:'안내 문구',p:P('lines',el.i,'guide_size'),d:42,wp:P('lines',el.i,'wrap')},{l:'영어',p:P('lines',el.i,'en_size'),d:42},{l:'한국어',p:P('lines',el.i,'ko_size'),d:34}],
  ml_review:()=>[{l:'위 안내',p:P('review','title_size'),d:66,wp:P('review','wrap')},{l:'영어',p:P('review','en_size'),d:58},{l:'한국어',p:P('review','ko_size'),d:40}],
  ml_cta:()=>[{l:'노란 버튼',p:P('cta','button_size'),d:88},{l:'안내 한 줄',p:P('cta','text_size'),d:62,wp:P('cta','wrap')}],

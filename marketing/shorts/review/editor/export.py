@@ -171,7 +171,7 @@ def correction(files, key):
         if ln["type"] == "teacher":
             nt += 1; label = ("제목 · " if i == 0 else "") + f"강사 자막 {nt}"
         else:
-            label = "내 대답"
+            label = ln.get("label") or "내 대답"
         n = C.note_state(note, sched, t)[0]
         els = [{"kind": "ml_title", "f": 0}, {"kind": "ml_" + ln["type"], "f": 0, "i": i}, {"kind": "ml_note", "f": 0, "n": n}]
         scenes.append({"label": label + (" · 노트 입력 중" if 0 < sum(n) < sum(len(x) for x in C.note_chars(note)) else ""), "t": round(t, 2),

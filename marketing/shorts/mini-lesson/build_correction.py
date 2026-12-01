@@ -151,6 +151,23 @@ def line_img(ln, ep):
     return M.B.shift(im, ln.get("dx", 0))
 
 
+def timer_video(ln, im, path, intro):
+    """'이제 여러분 차례!' 카드: 노란 막대가 timer 시작~끝 동안 오른쪽에서 왼쪽으로 줄어듦"""
+    bb = im.getbbox(); x0, y0, x1, y1 = bb; x0 -= x0 % 2; y0 -= y0 % 2; x1 += x1 % 2; y1 += y1 % 2
+    card = im.crop((x0, y0, x1, y1)); bx0, by0, bx1, by1 = ln["_bar"]; dy = 0; bx0 += ln.get("dx", 0); bx1 += ln.get("dx", 0)
+    ts, te = ln["timer"]; n = int((ln["end"] - ln["start"]) * FPS) + 2
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{x1 - x0}x{y1 - y0}", "-r", str(FPS), "-i", "-",
+                          "-c:v", "ffv1", "-pix_fmt", "bgra", path], stdin=subprocess.PIPE)
+    for i in range(n):
+        t = ln["start"] + i / FPS; f = min(1, max(0, 1 - (t - ts) / (te - ts)))
+        fr = card.copy(); w = (bx1 - bx0) * f
+        if w >= 2:
+            ImageDraw.Draw(fr).rounded_rectangle([bx0 - x0, by0 + dy - y0, bx0 - x0 + w, by1 + dy - y0], radius=7, fill=(254, 209, 0, 255))
+        p.stdin.write(fr.tobytes())
+    p.stdin.close(); p.wait()
+    return path, (x0, y0), intro + ln["start"], intro + ln["end"]
+
+
 def main():
     ep_path = sys.argv[1]
     plat = sys.argv[2] if len(sys.argv) > 2 and not sys.argv[2].startswith("--") else "유튜브"
@@ -168,8 +185,11 @@ def main():
     note_vid = f"{lay}/note.mkv"; sched = note_frames(ep, scene_len, note_vid, draft)
     p = f"{lay}/bottom.png"; bottom_area(ep).save(p); L.append((p, 0, scene_end, 0))
     p = f"{lay}/ui.png"; M.ui_layer(ep).save(p); L.append((p, 0, scene_end, 0))
+    timers = []
     for i, ln in enumerate(ep["lines"]):
-        p = f"{lay}/line{i}.png"; line_img(ln, ep).save(p)
+        p = f"{lay}/line{i}.png"; im = line_img(ln, ep); im.save(p)
+        if ln.get("timer"):  # 줄어드는 타이머 막대: 이 줄은 그림 대신 짧은 영상으로
+            timers.append(timer_video(ln, im, f"{lay}/line{i}.mkv", INTRO)); continue
         L.append((p, INTRO + ln["start"], INTRO + ln["end"], 0.15 if ln["type"] != "teacher" else 0))
     for k in range(3):
         p = f"{lay}/connecting{k}.png"; M.connecting(ep, base, k + 1).save(p)
@@ -201,7 +221,12 @@ def main():
     inputs += ["-i", note_vid]
     fc.append(f"[{nI}:v]setpts=PTS+{INTRO}/TB,format=yuv420p[nv]")
     fc.append(f"[v0][nv]overlay=0:{ep['note']['top']}:eof_action=repeat:enable='lt(t,{scene_end:.3f})'[vn]")
-    cur = "vn"; j0 = nI + 1
+    cur = "vn"
+    for q, (tv, (bx, by), st, en) in enumerate(timers):  # 타이머 카드 (서서히 나타남)
+        inputs += ["-i", tv]; ti = nI + 1 + q
+        fc.append(f"[{ti}:v]setpts=PTS+{st:.3f}/TB,format=yuva420p,fade=in:st={st:.3f}:d=0.15:alpha=1[tm{q}]")
+        fc.append(f"[{cur}][tm{q}]overlay={bx}:{by}:eof_action=pass:enable='between(t,{st:.3f},{en - 0.001:.3f})'[tv{q}]"); cur = f"tv{q}"
+    j0 = nI + 1 + len(timers)
     for j, (p, st, en, fd) in enumerate(L, start=j0):
         inputs += ["-loop", "1", "-t", f"{total:.3f}", "-i", p]; s_in = f"[{j}:v]"
         if fd == "bob":

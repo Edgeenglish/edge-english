@@ -68,6 +68,11 @@
     {
       "src": 2,
       "start": 0.5,
+      "end": 5.5
+    },
+    {
+      "src": 2,
+      "start": 4.6,
       "end": 10.02
     }
   ],
@@ -158,7 +163,7 @@
     {
       "type": "teacher",
       "start": 18.55,
-      "end": 22.0,
+      "end": 21.3,
       "en": "Can you try saying that?",
       "ko": "한번 말해 볼까요?",
       "en_size": 56,
@@ -168,8 +173,8 @@
     },
     {
       "type": "answer",
-      "start": 22.0,
-      "end": 25.2,
+      "start": 21.3,
+      "end": 25.95,
       "en": "I had a lot of work today.",
       "ko": "오늘 일이 많았어요.",
       "en_size": 50,
@@ -177,12 +182,20 @@
       "wrap": true,
       "label_size": 34,
       "ko_gap": 70,
-      "top": 1049
+      "top": 937,
+      "label": "이제 여러분 차례!",
+      "mic": true,
+      "guide": "소리 내어 말해 보세요!",
+      "guide_size": 36,
+      "timer": [
+        21.4,
+        25.9
+      ]
     },
     {
       "type": "teacher",
-      "start": 25.2,
-      "end": 27.9,
+      "start": 25.95,
+      "end": 28.6,
       "en": "Perfect! That's it!",
       "ko": "완벽해요! 바로 그거예요!",
       "en_size": 56,
