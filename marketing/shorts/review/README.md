@@ -28,3 +28,7 @@
 - 위치 값이 들어가는 곳: 상황극 = `top_promo.title_top`(띠 제목, 홍보 문구 없으면 `title_y`), `top_promo.top`, `subs[].top`, `badges[].center`, `outro.content_dy`(학습 화면 전체), `outro.link_card.top` / 미니 수업 = `title_top`, `lines[].top`(강사 자막·내 대답), `lines[].bottom`(선택지 아래 끝), `review.center`, `cta.top`, `promo_top`
 - 글자 크기 값(최대 크기, 756 폭 넘으면 자동으로 줄어듦): 상황극 = `title_size`, `top_promo.size`, `subs[].en_size·ko_size`, `badges[].size`, `outro.text_scale`(학습 화면 배율), `outro.link_card.button_size·text_size` / 미니 수업 = `title_size`, `promo_size`, `lines[].en_size·ko_size`(강사 자막·내 대답·선택지), `lines[].guide_size`, `review.title_size·en_size·ko_size`, `cta.button_size·text_size`
 - 새 편을 넣을 때: `python3 review/editor/export.py 편설정.json ...` (상황극은 학습 화면 style 'learn' 편만)
+
+## 📥 완성본 전달 (12/1 대표: 화질 절대 낮아지면 안 됨)
+- 완성본은 대화창에 **파일 첨부(원본 그대로, 다시 압축 없음)**로 보낸다. 보낼 때 파일 크기(바이트)·1080x1920·코덱을 같이 적어 대표가 받은 파일 크기로 원본인지 확인할 수 있게 한다
+- 구글 드라이브 커넥터는 약 3MB까지만 올라가 완성본 전달에 쓰지 않는다
