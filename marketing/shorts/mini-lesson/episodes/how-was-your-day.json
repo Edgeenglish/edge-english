@@ -28,21 +28,34 @@
       "start": 0.6,
       "end": 2.8,
       "en": "Hi! How are you today?",
-      "ko": "안녕하세요! 오늘 어떠세요?"
+      "ko": "안녕하세요! 오늘 어떠세요?",
+      "ko_size": 62,
+      "en_size": 68,
+      "wrap": true
     },
     {
       "type": "answer",
       "start": 2.8,
       "end": 5.95,
       "en": "Pretty good, thanks. How are you?",
-      "ko": "꽤 좋아요, 고마워요. 선생님은요?"
+      "ko": "꽤 좋아요, 고마워요. 선생님은요?",
+      "en_size": 62,
+      "ko_size": 48,
+      "wrap": true,
+      "top": 1150,
+      "label_size": 40,
+      "ko_gap": 80
     },
     {
       "type": "teacher",
       "start": 5.95,
       "end": 9.85,
       "en": "I'm doing great, thanks for asking! So, how was your day?",
-      "ko": "잘 지내요, 물어봐 줘서 고마워요! 그럼, 오늘 하루 어땠어요?"
+      "ko": "잘 지내요, 물어봐 줘서 고마워요! 그럼, 오늘 하루 어땠어요?",
+      "en_size": 68,
+      "ko_size": 52,
+      "wrap": true,
+      "top": 1110
     },
     {
       "type": "choices",
@@ -70,7 +83,10 @@
       "start": 18.0,
       "end": 20.1,
       "en": "Ah, I see!",
-      "ko": "아, 그렇군요!"
+      "ko": "아, 그렇군요!",
+      "en_size": 68,
+      "ko_size": 62,
+      "wrap": true
     }
   ],
   "cta": {
@@ -145,7 +161,9 @@
       }
     ],
     "volume": 1.15,
-    "title": "자연스러운 발음으로 따라 해 보세요!"
+    "title": "자연스러운 발음으로 따라 해 보세요!",
+    "wrap": true,
+    "title_size": 52
   },
   "band": 560,
   "video": {
@@ -155,10 +173,11 @@
   },
   "title_top": 303,
   "promo": [
-    "영어 못해도 괜찮은 곳, 엣지영어"
+    "내가 말한 영어가 나만의 교재가 되는 곳, 엣지영어."
   ],
-  "promo_top": 255,
+  "promo_top": 251,
   "title_size": 104,
   "title_lh": 1.25,
-  "icons_y": 1560
+  "icons_y": 1560,
+  "promo_size": 36
 }
