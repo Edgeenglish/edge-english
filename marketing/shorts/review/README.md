@@ -22,7 +22,7 @@
   0. 탠저린 세션(같은 브랜치에서 쇼츠 제작)이 올린 최신판을 먼저 합친다: `git fetch origin claude/modest-ride-dvt0rb` → 합치기 → `export.py` 로 화면 다시 올림. 대표가 옛 판을 보고 고치지 않게
   1. `ArtifactData get edits/<편 이름>` 으로 읽어 파일로 저장 → `python3 review/editor/apply.py 저장값.json` (먼저 `--dry` 로 바뀌는 값 확인)
      - 같은 편의 다른 판(인스타용·유튜브용)도 같은 자리 값이 옛 값과 같으면 같이 바뀐다
-  2. 커밋 후 db `applied/<편 이름>` 에 `{"appliedAt": ISO 시각}` 을 써서 화면에 '편집 설정에 반영됨' 표시
+  2. 커밋 후 db `applied/<편 이름>` 에 `{"appliedAt": ISO 시각}` 을 써서 화면에 '편집 설정에 반영됨' 표시, 같은 때 `edits/<편 이름>` 의 patches 를 [] 로 비운다(이미 json 에 들어갔으므로)
   3. `python3 review/editor/export.py` → 같은 아티팩트 주소로 다시 올림(build/ 폴더, git 에 안 올림)
   4. **렌더링은 대표 승인 뒤에만**
 - 위치 값이 들어가는 곳: 상황극 = `top_promo.title_top`(띠 제목, 홍보 문구 없으면 `title_y`), `top_promo.top`, `subs[].top`, `badges[].center`, `outro.content_dy`(학습 화면 전체), `outro.link_card.top` / 미니 수업 = `title_top`, `lines[].top`(강사 자막·내 대답), `lines[].bottom`(선택지 아래 끝), `review.center`, `cta.top`, `promo_top`
