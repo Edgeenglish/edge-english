@@ -100,11 +100,13 @@ def icons_layer(ep):
 
 def teacher_line(ln):
     im, d = layer()
-    fe = fit_size([[[ln["en"], "white"]]], "ExtraBold", ln.get("en_size", 62), SAFE_TXT)  # 가운데 정렬, 오른쪽 버튼 피함
-    fk = fit_size([[[ln["ko"], "white"]]], "Bold", ln.get("ko_size", 44), SAFE_TXT)
+    fe, EL = B.fit_or_wrap([[[ln["en"], "white"]]], "ExtraBold", ln.get("en_size", 62), SAFE_TXT, ln.get("wrap"))  # 가운데 정렬, 오른쪽 버튼 피함
+    fk, KL = B.fit_or_wrap([[[ln["ko"], "white"]]], "Bold", ln.get("ko_size", 44), SAFE_TXT, ln.get("wrap"))
     y = ln.get("top", 1200)
-    seg_line(d, [[ln["en"], "white"]], fe, CX, y, 7)
-    seg_line(d, [[ln["ko"], "white"]], fk, CX, y + int(fe.size * 1.25), 6)
+    for sg in EL:
+        seg_line(d, sg, fe, CX, y, 7); y += int(fe.size * 1.25)
+    for sg in KL:
+        seg_line(d, sg, fk, CX, y, 6); y += int(fk.size * 1.3)
     return im
 
 
@@ -212,7 +214,9 @@ def choices(ln):
     im, d = layer()
     ce, ck = ln.get("en_size", CH_EN), ln.get("ko_size", CH_KO)
     top = ln.get("bottom", CH_BOTTOM) - choice_cards_height(ln["options"], ce, ck)
-    d.text((CX, top - 34), ln["guide"], font=fit_size([[[ln["guide"], "white"]]], "Black", ln.get("guide_size", 42), SAFE_TXT), fill=YEL, anchor="mm", stroke_width=6, stroke_fill=(0, 0, 0, 255))
+    fg, GL = B.fit_or_wrap([[[ln["guide"], "white"]]], "Black", ln.get("guide_size", 42), SAFE_TXT, ln.get("wrap"))
+    for i, sg in enumerate(GL):
+        d.text((CX, top - 34 - (len(GL) - 1 - i) * int(fg.size * 1.3)), "".join(x[0] for x in sg), font=fg, fill=YEL, anchor="mm", stroke_width=6, stroke_fill=(0, 0, 0, 255))
     choice_cards(d, ln["options"], top, ce, ck)
     return im
 
@@ -231,7 +235,9 @@ def review(options, frame, hl, title=None, center=1010, R={}):
     h = cards_height(options, gap=22, big=True, en_max=R.get("en_size"), ko_max=R.get("ko_size"))
     y0 = center - h / 2
     if title:
-        d.text((CX, y0 - 100), title, font=fit_size([[[title, "white"]]], "Black", R.get("title_size", 66), SAFE_TXT), fill=YEL, anchor="mm", stroke_width=7, stroke_fill=(0, 0, 0, 255))
+        fq, QL = B.fit_or_wrap([[[title, "white"]]], "Black", R.get("title_size", 66), SAFE_TXT, R.get("wrap"))
+        for i, sg in enumerate(QL):
+            d.text((CX, y0 - 100 - (len(QL) - 1 - i) * int(fq.size * 1.3)), "".join(x[0] for x in sg), font=fq, fill=YEL, anchor="mm", stroke_width=7, stroke_fill=(0, 0, 0, 255))
     option_cards(d, options, y0, hl, gap=22, big=True, en_max=R.get("en_size"), ko_max=R.get("ko_size"))
     if title is not None or True:
         out_ = base_.copy(); out_.alpha_composite(im); im = out_  # 반투명 카드 구멍 메우기 (뒤 영상 안 비침)
@@ -303,8 +309,9 @@ def cta(ep, base, prof):
     arrow, ad = layer()
     ad.polygon([(ax, ay), (ax - 40 * k, ay + 60 * k), (ax - 16 * k, ay + 60 * k), (ax - 16 * k, ay + 145 * k), (ax + 16 * k, ay + 145 * k),
                 (ax + 16 * k, ay + 60 * k), (ax + 40 * k, ay + 60 * k)], fill=(235, 25, 25, 255), outline=(255, 255, 255, 255))
-    ft = fit_size([[[c["arrow_text"], "white"]]], "Bold", c.get("text_size", 62), SAFE_TXT)
-    d.text((CX, ay + 145 * k + 80), c["arrow_text"], font=ft, fill=(255, 255, 255, 255), anchor="mm", stroke_width=5, stroke_fill=(0, 0, 0, 255))
+    ft, TL = B.fit_or_wrap([[[c["arrow_text"], "white"]]], "Bold", c.get("text_size", 62), SAFE_TXT, c.get("wrap"))
+    for i, sg in enumerate(TL):
+        d.text((CX, ay + 145 * k + 80 + i * int(ft.size * 1.3)), "".join(x[0] for x in sg), font=ft, fill=(255, 255, 255, 255), anchor="mm", stroke_width=5, stroke_fill=(0, 0, 0, 255))
     return im, arrow
 
 

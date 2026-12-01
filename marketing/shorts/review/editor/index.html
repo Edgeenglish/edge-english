@@ -82,8 +82,8 @@ canvas{display:block;border-radius:14px;background:#000;touch-action:none;box-sh
 </main>
 <footer class="savebar wrap">
   <span id="st"></span>
-  <button class="btn" id="undo">되돌리기</button>
-  <button class="btn" id="reset">저장한 대로</button>
+  <button class="btn" id="undo">↶ 한 단계 취소</button>
+  <button class="btn" id="reset">마지막 저장으로</button>
   <button class="btn main" id="save">저장</button>
 </footer>
 
@@ -106,6 +106,13 @@ const F=(w,s)=>`${s}px P-${w}`;
 function len(c,w,s,t){let n=0;for(const p of String(t).split(EMO)){if(!p)continue;if(EMO.test(p))n+=s*1.15*[...p.replace(/️|‍/g,'')].length;else{c.font=F(w,s);n+=c.measureText(p).width}}return n}
 function fit(c,lines,w,size,max){while(size>30){if(lines.every(sg=>sg.reduce((a,x)=>a+len(c,w,size,x[0]),0)<=max))return size;size-=2}return size}
 const one=t=>[[[t,'white']]];
+/* 글자를 키워 한 줄을 넘으면 다음 줄로 (wrap 켜짐) — build.py wrap_segs 와 같은 규칙 */
+function wrapSegs(c,segs,w,s,max){const tk=[];for(const [t,col] of segs)String(t).split(' ').forEach((x,k)=>{if(k)tk.push([' ',col]);if(x)tk.push([x,col])});
+  const L=[[]],wd=ln=>ln.reduce((a,x)=>a+len(c,w,s,x[0]),0),trim=ln=>{while(ln.length&&ln[ln.length-1][0]===' ')ln.pop()};
+  for(const x of tk){const cur=L[L.length-1];if(x[0]===' '){if(cur.length)cur.push(x);continue}if(cur.length&&wd([...cur,x])>max){trim(cur);L.push([x])}else cur.push(x)}trim(L[L.length-1]);
+  return L.map(ln=>{const m=[];for(const [t,col] of ln){if(m.length&&m[m.length-1][1]===col)m[m.length-1][0]+=t;else m.push([t,col])}return m})}
+function fitWrap(c,lines,w,size,max,wrap){if(!wrap)return[fit(c,lines,w,size,max),lines];return[size,lines.flatMap(sg=>wrapSegs(c,sg,w,size,max))]}
+const plain=sg=>sg.map(x=>x[0]).join('');
 function txt(c,t,x,y,w,s,fill,st=0,sf='#000',an='la'){
   t=String(t);c.font=F(w,s);const m=c.measureText(t),tw=len(c,w,s,t);
   const base=an[1]==='a'?y+ASC*s:an[1]==='m'?y+MID*s:y+(m.actualBoundingBoxAscent||ASC*s);
@@ -135,7 +142,7 @@ function linkCard(c,o,cap,btnDefault,textKey,textDefault){
   const [cx0,cy0]=cap.crop,[lx0,ly0,lx1,ly1]=cap.link;const bx0=px+(lx0-cx0)*sc,bx1=px+(lx1-cx0)*sc,by0=py+(ly0-cy0)*sc,by1=py+(ly1-cy0)*sc;
   rrect(c,bx0-14,by0-10,bx1+14,by1+10,14,null,'rgb(235,25,25)',9);
   const ax=(bx0+bx1)/2,ay=by1+30,k=1.35;c.beginPath();[[0,0],[-40,60],[-16,60],[-16,145],[16,145],[16,60],[40,60]].forEach(([dx,dy],i)=>c[i?'lineTo':'moveTo'](ax+dx*k,ay+dy*k));c.closePath();c.fillStyle='rgb(235,25,25)';c.fill();c.lineWidth=1;c.strokeStyle='#fff';c.stroke();
-  BOX=sv;const t2=o[textKey]||textDefault;txt(c,t2,CX,ay+145*k+80,'Bold',fit(c,one(t2),'Bold',o.text_size||62,TW),'#fff',5,'#000','mm');return y}
+  BOX=sv;const t2=o[textKey]||textDefault;const [ft,TL]=fitWrap(c,one(t2),'Bold',o.text_size||62,TW,o.wrap);TL.forEach((sg,i)=>txt(c,plain(sg),CX,ay+145*k+80+i*Math.floor(ft*1.3),'Bold',ft,'#fff',5,'#000','mm'));return y}
 
 /* ---------- 요소 종류 ---------- */
 const P=(...a)=>a;
@@ -148,12 +155,12 @@ const K={
   move:e=>({y:e.top_promo&&e.title_band?P('top_promo','title_top'):P('title_y')}),fields:e=>titleFields(e.title,'title')},
  st_promo:{name:()=>'맨 위 홍보 문구',draw(c,e){const pr=e.top_promo,s=pr.size||40;let y=pr.top??160;const y0=y;for(const t of pr.lines){txt(c,t,540,y,'Medium',s,'#fff',2,'#000','mt');y+=Math.floor(s*1.3)}return{y:y0}},
   move:()=>({y:P('top_promo','top')}),fields:e=>e.top_promo.lines.map((_,i)=>({l:`${i+1}줄`,p:P('top_promo','lines',i)}))},
- st_sub:{name:(e,el)=>`대화 자막 ${el.i+1}`,draw(c,e,el){const sb=e.subs[el.i];const fe=fit(c,sb.en,'ExtraBold',sb.en_size||66,TW),fk=fit(c,sb.ko.map(k=>[[k,'white']]),'Bold',sb.ko_size||50,TW);
-   let y=sb.top??1120;const y0=y;for(const sg of sb.en){segLine(c,sg,'ExtraBold',fe,540,y,7);y+=Math.floor(fe*1.2)}y+=10;for(const k of sb.ko){segLine(c,[[k,'white']],'Bold',fk,540,y,6);y+=Math.floor(fk*1.3)}return{y:y0}},
+ st_sub:{name:(e,el)=>`대화 자막 ${el.i+1}`,draw(c,e,el){const sb=e.subs[el.i];const [fe,EL]=fitWrap(c,sb.en,'ExtraBold',sb.en_size||66,TW,sb.wrap),[fk,KL]=fitWrap(c,sb.ko.map(k=>[[k,'white']]),'Bold',sb.ko_size||50,TW,sb.wrap);
+   let y=sb.top??1120;const y0=y;for(const sg of EL){segLine(c,sg,'ExtraBold',fe,540,y,7);y+=Math.floor(fe*1.2)}y+=10;for(const sg of KL){segLine(c,sg,'Bold',fk,540,y,6);y+=Math.floor(fk*1.3)}return{y:y0}},
   move:(e,el)=>({y:P('subs',el.i,'top')}),fields:(e,el)=>{const sb=e.subs[el.i],o=[];sb.en.forEach((sg,li)=>sg.forEach((_,si)=>o.push({l:`영어${sb.en.length>1?' '+(li+1)+'줄':''}${sg.length>1?' · '+(si+1):''}`,p:P('subs',el.i,'en',li,si,0)})));sb.ko.forEach((_,k)=>o.push({l:`한국어${sb.ko.length>1?' '+(k+1)+'줄':''}`,p:P('subs',el.i,'ko',k)}));return o}},
- st_badge:{name:(e,el)=>`코믹 자막 ${el.i+1}`,draw(c,e,el){const b=e.badges[el.i];const lines=String(b.text).split('\n');const s=fit(c,lines.map(t=>[[t,'white']]),'ExtraBold',b.size||44,TW);
+ st_badge:{name:(e,el)=>`코믹 자막 ${el.i+1}`,draw(c,e,el){const b=e.badges[el.i];const [s,lines]=fitWrap(c,String(b.text).split('\n').map(t=>[[t,b.color||'white']]),'ExtraBold',b.size||44,TW,b.wrap);
    const [cx,cy]=b.track?[b.track[0][1],b.track[0][2]]:b.center;const pitch=Math.floor(s*1.25),y0=cy-pitch*(lines.length-1)/2;
-   lines.forEach((t,i)=>segLine(c,[[t,b.color||'white']],'ExtraBold',s,cx,y0+pitch*i-s/2-6,6));return{xy:[cx,cy]}},
+   lines.forEach((sg,i)=>segLine(c,sg,'ExtraBold',s,cx,y0+pitch*i-s/2-6,6));return{xy:[cx,cy]}},
   move:(e,el)=>e.badges[el.i].track?null:{xy:P('badges',el.i,'center')},fields:(e,el)=>[{l:'글자 (줄바꿈 가능)',p:P('badges',el.i,'text'),area:1}]},
  st_learn:{name:()=>'학습 화면 글자',draw:learn,move:()=>({y:P('outro','content_dy'),dy:1}),fields:learnFields},
  st_link:{name:()=>'마지막 홍보 화면',draw(c,e,el){return{y:linkCard(c,e.outro.link_card,el.cap,'무료 영어 레벨테스트','text','프로필에서 바로 보실 수 있어요')}},
@@ -162,8 +169,8 @@ const K={
    for(const sg of e.title){segLine(c,sg,'Black',s,540,y,0);y+=lh}return{y:y0}},move:()=>({y:P('title_top')}),fields:e=>titleFields(e.title,'title')},
  ml_promo:{name:()=>'홍보 문구',draw(c,e){let y=e.promo_top??165;const y0=y;for(const t of e.promo){txt(c,t,540,y,'Medium',e.promo_size||36,'#fff',2,'#000','mt');y+=Math.floor((e.promo_size||36)*1.3)}return{y:y0}},
   move:()=>({y:P('promo_top')}),fields:e=>e.promo.map((_,i)=>({l:`${i+1}줄`,p:P('promo',i)}))},
- ml_teacher:{name:()=>'강사 자막',draw(c,e,el){const ln=e.lines[el.i];const fe=fit(c,one(ln.en),'ExtraBold',ln.en_size||62,TW),fk=fit(c,one(ln.ko),'Bold',ln.ko_size||44,TW);const y=ln.top??1200;
-   segLine(c,[[ln.en,'white']],'ExtraBold',fe,540,y,7);segLine(c,[[ln.ko,'white']],'Bold',fk,540,y+Math.floor(fe*1.25),6);return{y}},
+ ml_teacher:{name:()=>'강사 자막',draw(c,e,el){const ln=e.lines[el.i];const [fe,EL]=fitWrap(c,one(ln.en),'ExtraBold',ln.en_size||62,TW,ln.wrap),[fk,KL]=fitWrap(c,one(ln.ko),'Bold',ln.ko_size||44,TW,ln.wrap);const y0=ln.top??1200;let y=y0;
+   for(const sg of EL){segLine(c,sg,'ExtraBold',fe,540,y,7);y+=Math.floor(fe*1.25)}for(const sg of KL){segLine(c,sg,'Bold',fk,540,y,6);y+=Math.floor(fk*1.3)}return{y:y0}},
   move:(e,el)=>({y:P('lines',el.i,'top')}),fields:(e,el)=>[{l:'영어',p:P('lines',el.i,'en')},{l:'한국어',p:P('lines',el.i,'ko')}]},
  ml_answer:{name:()=>'내 대답',draw(c,e,el){const ln=e.lines[el.i],Y='#FED100';const fe=fit(c,one(ln.en),'ExtraBold',ln.en_size||58,TW-90),fk=ln.ko_size||40;const bw=Math.max(len(c,'ExtraBold',fe,ln.en),len(c,'Bold',fk,ln.ko))+90;
    const x0=540-bw/2,y0=ln.top??1172;rrect(c,x0,y0,x0+bw,y0+200,36,'rgba(20,20,24,.784)',Y,4);txt(c,'내 대답',540,y0+36,'Bold',30,Y,0,'','mm');
@@ -171,7 +178,7 @@ const K={
   move:(e,el)=>({y:P('lines',el.i,'top')}),fields:(e,el)=>[{l:'영어',p:P('lines',el.i,'en')},{l:'한국어',p:P('lines',el.i,'ko')}]},
  ml_choices:{name:()=>'답변 선택지',draw(c,e,el){const ln=e.lines[el.i],Y='#FED100',CE=ln.en_size||42,CK=ln.ko_size||34,lh=Math.round(50*CE/42),tx=234,L=162,R=918;const lines=ln.options.map(o=>wrapEn(c,o.en,'ExtraBold',CE,R-22-tx));
    const h=18+lh*Math.max(...lines.map(x=>x.length))+Math.floor(CK*1.25)+12,bottom=ln.bottom??1372;let y=bottom-(h*lines.length+12*(lines.length-1));
-   txt(c,ln.guide,540,y-34,'Black',fit(c,one(ln.guide),'Black',ln.guide_size||42,TW),Y,6,'#000','mm');
+   {const [fg,GL]=fitWrap(c,one(ln.guide),'Black',ln.guide_size||42,TW,ln.wrap);GL.forEach((sg,i)=>txt(c,plain(sg),540,y-34-(GL.length-1-i)*Math.floor(fg*1.3),'Black',fg,Y,6,'#000','mm'))}
    ln.options.forEach((o,i)=>{const en=lines[i];rrect(c,L,y,R,y+h,22,'rgba(20,20,24,.82)');const blk=lh*en.length+Math.floor(CK*1.1),cy=y+(h-blk)/2+lh/2;
      dot(c,L+38,y+h/2,22,Y);txt(c,String(i+1),L+38,y+h/2,'Black',27,'#111',0,'','mm');en.forEach((t,k)=>txt(c,t,tx,cy+lh*k,'ExtraBold',CE,'#fff',0,'','lm'));
      txt(c,o.ko,tx,cy+lh*en.length-2,'Bold',CK,'#d7d7d7',0,'','lm');y+=h+12});return{y:bottom}},
@@ -180,7 +187,7 @@ const K={
    for(;fe>30;fe--)if(R.options.every(o=>Math.max(...wrapEn(c,o.en,'ExtraBold',fe,av).map(t=>len(c,'ExtraBold',fe,t)))<=av))break;
    for(;fk>20;fk--)if(R.options.every(o=>len(c,'Bold',fk,o.ko)<=av))break;const lh=Math.floor(fe*1.2);
    const hs=R.options.map(o=>24+lh*wrapEn(c,o.en,'ExtraBold',fe,av).length+Math.floor(fk*1.5));const h=hs.reduce((a,b)=>a+b+22,0)-22,ctr=R.center??1010;let y=ctr-h/2;
-   if(R.title)txt(c,R.title,540,y-100,'Black',fit(c,one(R.title),'Black',R.title_size||66,TW),Y,7,'#000','mm');
+   if(R.title){const [fq,QL]=fitWrap(c,one(R.title),'Black',R.title_size||66,TW,R.wrap);QL.forEach((sg,i)=>txt(c,plain(sg),540,y-100-(QL.length-1-i)*Math.floor(fq*1.3),'Black',fq,Y,7,'#000','mm'))}
    R.options.forEach((o,i)=>{const en=wrapEn(c,o.en,'ExtraBold',fe,av);rrect(c,L,y,RR,y+hs[i],24,'rgba(20,20,24,.8)');const cy=y+24+lh/2-4;dot(c,L+43,cy,25,Y);
      txt(c,String(i+1),L+43,cy,'Black',30,'#111',0,'','mm');en.forEach((t,k)=>txt(c,t,tx,cy+lh*k,'ExtraBold',fe,'#fff',0,'','lm'));txt(c,o.ko,tx,cy+lh*en.length+2,'Bold',fk,'#d7d7d7',0,'','lm');y+=hs[i]+22});return{y:ctr}},
   move:()=>({y:P('review','center')}),fields:e=>[{l:'위 안내 한 줄',p:P('review','title')},...e.review.options.flatMap((_,k)=>[{l:`문장 ${k+1} 영어`,p:P('review','options',k,'en')},{l:`문장 ${k+1} 한국어`,p:P('review','options',k,'ko')}])]},
@@ -191,17 +198,17 @@ const K={
 const SZ={
  st_title:e=>[{l:'제목',p:P('title_size'),d:e.title_band?104:80}],
  st_promo:()=>[{l:'홍보 문구',p:P('top_promo','size'),d:40}],
- st_sub:(e,el)=>[{l:'영어',p:P('subs',el.i,'en_size'),d:66},{l:'한국어',p:P('subs',el.i,'ko_size'),d:50}],
- st_badge:(e,el)=>[{l:'글자',p:P('badges',el.i,'size'),d:44}],
+ st_sub:(e,el)=>[{l:'영어',p:P('subs',el.i,'en_size'),d:66,wp:P('subs',el.i,'wrap')},{l:'한국어',p:P('subs',el.i,'ko_size'),d:50,wp:P('subs',el.i,'wrap')}],
+ st_badge:(e,el)=>[{l:'글자',p:P('badges',el.i,'size'),d:44,wp:P('badges',el.i,'wrap')}],
  st_learn:()=>[{l:'글자 배율 (모든 학습 화면)',p:P('outro','text_scale'),d:1,step:.05}],
- st_link:()=>[{l:'노란 버튼',p:P('outro','link_card','button_size'),d:88},{l:'안내 한 줄',p:P('outro','link_card','text_size'),d:62}],
+ st_link:()=>[{l:'노란 버튼',p:P('outro','link_card','button_size'),d:88},{l:'안내 한 줄',p:P('outro','link_card','text_size'),d:62,wp:P('outro','link_card','wrap')}],
  ml_title:()=>[{l:'제목',p:P('title_size'),d:96}],
  ml_promo:()=>[{l:'홍보 문구',p:P('promo_size'),d:36}],
- ml_teacher:(e,el)=>[{l:'영어',p:P('lines',el.i,'en_size'),d:62},{l:'한국어',p:P('lines',el.i,'ko_size'),d:44}],
+ ml_teacher:(e,el)=>[{l:'영어',p:P('lines',el.i,'en_size'),d:62,wp:P('lines',el.i,'wrap')},{l:'한국어',p:P('lines',el.i,'ko_size'),d:44,wp:P('lines',el.i,'wrap')}],
  ml_answer:(e,el)=>[{l:'영어',p:P('lines',el.i,'en_size'),d:58},{l:'한국어',p:P('lines',el.i,'ko_size'),d:40}],
- ml_choices:(e,el)=>[{l:'안내 문구',p:P('lines',el.i,'guide_size'),d:42},{l:'영어',p:P('lines',el.i,'en_size'),d:42},{l:'한국어',p:P('lines',el.i,'ko_size'),d:34}],
- ml_review:()=>[{l:'위 안내',p:P('review','title_size'),d:66},{l:'영어',p:P('review','en_size'),d:58},{l:'한국어',p:P('review','ko_size'),d:40}],
- ml_cta:()=>[{l:'노란 버튼',p:P('cta','button_size'),d:88},{l:'안내 한 줄',p:P('cta','text_size'),d:62}],
+ ml_choices:(e,el)=>[{l:'안내 문구',p:P('lines',el.i,'guide_size'),d:42,wp:P('lines',el.i,'wrap')},{l:'영어',p:P('lines',el.i,'en_size'),d:42},{l:'한국어',p:P('lines',el.i,'ko_size'),d:34}],
+ ml_review:()=>[{l:'위 안내',p:P('review','title_size'),d:66,wp:P('review','wrap')},{l:'영어',p:P('review','en_size'),d:58},{l:'한국어',p:P('review','ko_size'),d:40}],
+ ml_cta:()=>[{l:'노란 버튼',p:P('cta','button_size'),d:88},{l:'안내 한 줄',p:P('cta','text_size'),d:62,wp:P('cta','wrap')}],
 };
 function titleFields(T,key){const o=[];T.forEach((sg,li)=>sg.forEach((_,si)=>{o.push({l:`${li+1}줄${sg.length>1?' · '+(si+1):''}`,p:P(key,li,si,0),color:P(key,li,si,1)})}));return o}
 
@@ -300,7 +307,8 @@ function bboxWith(el,json){const sv=BOX;BOX=[1e9,1e9,-1e9,-1e9];try{K[el.kind].d
 function sizeInfo(el,z){const st=z.step||2,mn=st<1?.5:20,r=v=>Math.round(v*100)/100,cur=S.cur[el.f],v=getP(cur,z.p)??z.d;
   const at=x=>{const j=clone(cur);setP(j,z.p,x);return bboxWith(el,j)},base=at(v);
   let eff=v;while(eff-st>=mn&&at(r(eff-st))===base)eff=r(eff-st);
-  const down=eff-st>=mn?r(eff-st):null,up=at(r(v+st))!==base?r(v+st):null;return{eff,down,up}}
+  const down=eff-st>=mn?r(eff-st):null;let up=at(r(v+st))!==base?r(v+st):null,wrapUp=false;
+  if(up==null&&z.wp&&!getP(cur,z.wp)&&v+st<=200){up=r(eff+st);wrapUp=true}return{eff,down,up,wrapUp}}
 function refreshSizes(){for(const x of SZROWS){const i=sizeInfo(x.el,x.z);x.val.textContent=(x.z.step||2)<1?Math.round(i.eff*100)+'%':i.eff;x.bm.disabled=i.down==null;x.bp.disabled=i.up==null}}
 function renderFields(){const sc=scene(),box=$('fields');box.innerHTML='';SZROWS=[];
   sc.els.forEach((el,k)=>{const e=S.cur[el.f],D=K[el.kind],g=document.createElement('div');g.className='grp';g.dataset.k=k;
@@ -315,7 +323,7 @@ function renderFields(){const sc=scene(),box=$('fields');box.innerHTML='';SZROWS
       const val=document.createElement('b');val.className='szv';const bm=document.createElement('button'),bp=document.createElement('button');
       [[bm,'−','작게'],[bp,'+','크게']].forEach(([bt,t,w])=>{bt.className='btn';bt.textContent=t;bt.setAttribute('aria-label',`${z.l} 글자 ${w}`)});
       bm.onclick=()=>{if(S.sel!==k)select(k);const i=sizeInfo(el,z);if(i.down==null)return;pushUndo();setP(S.cur[el.f],z.p,i.down);later();refreshSizes()};
-      bp.onclick=()=>{if(S.sel!==k)select(k);const i=sizeInfo(el,z);if(i.up==null)return;pushUndo();setP(S.cur[el.f],z.p,i.up);later();refreshSizes()};
+      bp.onclick=()=>{if(S.sel!==k)select(k);const i=sizeInfo(el,z);if(i.up==null)return;pushUndo();if(i.wrapUp)setP(S.cur[el.f],z.wp,true);setP(S.cur[el.f],z.p,i.up);later();refreshSizes()};
       SZROWS.push({el,z,val,bm,bp});r.append(lb,bm,val,bp);g.append(r)}
     const mv=D.move(e,el);if(mv){const m=document.createElement('div');m.className='mv';const arrows=mv.xy?[['↑',0,-10],['↓',0,10],['←',-10,0],['→',10,0]]:[['↑',0,-10],['↓',0,10]];
       for(const [t,dx,dy] of arrows){const b=document.createElement('button');b.className='btn';b.textContent=t;b.setAttribute('aria-label',`10 옮기기 ${t}`);b.onclick=()=>{if(S.sel!==k)select(k);nudge(dx,dy)};m.append(b)}

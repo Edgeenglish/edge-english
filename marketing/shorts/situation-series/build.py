@@ -110,6 +110,51 @@ def fit_size(lines, weight, size, max_w):
     return font(weight, size)
 
 
+def wrap_segs(segs, f, max_w):
+    """한 줄이 max_w 를 넘으면 낱말 단위로 다음 줄로 (색 유지). 검수·편집 화면에서 글자를 키워 'wrap' 이 켜진 글에만 쓴다"""
+    toks = []
+    for t, col in segs:
+        for k, w in enumerate(str(t).split(" ")):
+            if k:
+                toks.append([" ", col])
+            if w:
+                toks.append([w, col])
+    width = lambda ln: sum(f.getlength(t) for t, _ in ln)
+    def trim(ln):
+        while ln and ln[-1][0] == " ":
+            ln.pop()
+    lines = [[]]
+    for x in toks:
+        cur = lines[-1]
+        if x[0] == " ":
+            if cur:
+                cur.append(x)
+            continue
+        if cur and width(cur + [x]) > max_w:
+            trim(cur); lines.append([x])
+        else:
+            cur.append(x)
+    trim(lines[-1])
+    out = []
+    for ln in lines:
+        m = []
+        for t, col in ln:
+            if m and m[-1][1] == col:
+                m[-1][0] += t
+            else:
+                m.append([t, col])
+        out.append(m)
+    return out
+
+
+def fit_or_wrap(lines, weight, size, max_w, wrap):
+    """wrap 이 꺼져 있으면 예전처럼 한 줄에 맞게 줄임, 켜져 있으면 크기 그대로 두고 다음 줄로"""
+    if not wrap:
+        return fit_size(lines, weight, size, max_w), lines
+    f = font(weight, size)
+    return f, [l for segs in lines for l in wrap_segs(segs, f, max_w)]
+
+
 def render_title(ep, path):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -149,15 +194,15 @@ def render_title(ep, path):
 def render_sub(sub, path):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    fe = fit_size(sub["en"], "ExtraBold", sub.get("en_size", 66), SUB_W)
-    fk = fit_size([[[k, "white"]] for k in sub["ko"]], "Bold", sub.get("ko_size", 50), SUB_W)
+    fe, EL = fit_or_wrap(sub["en"], "ExtraBold", sub.get("en_size", 66), SUB_W, sub.get("wrap"))
+    fk, KL = fit_or_wrap([[[k, "white"]] for k in sub["ko"]], "Bold", sub.get("ko_size", 50), SUB_W, sub.get("wrap"))
     y = sub.get("top", SUB_TOP)
-    for segs in sub["en"]:
+    for segs in EL:
         seg_line(d, segs, fe, W / 2, y, 7)
         y += int(fe.size * 1.2)
     y += 10
-    for k in sub["ko"]:
-        seg_line(d, [[k, "white"]], fk, W / 2, y, 6)
+    for segs in KL:
+        seg_line(d, segs, fk, W / 2, y, 6)
         y += int(fk.size * 1.3)
     img.save(path)
 
@@ -165,13 +210,12 @@ def render_sub(sub, path):
 def render_badge(b, path):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    lines = b["text"].split("\n")
-    f = fit_size([[[t, "white"]] for t in lines], "ExtraBold", b.get("size", 44), TEXT_W)  # 양옆 잘림 방지
+    f, lines = fit_or_wrap([[[t, b.get("color", "white")]] for t in b["text"].split("\n")], "ExtraBold", b.get("size", 44), TEXT_W, b.get("wrap"))  # 양옆 잘림 방지
     cx, cy = b["center"]
     pitch = int(f.size * 1.25)
     y0 = cy - pitch * (len(lines) - 1) / 2
     for i, t in enumerate(lines):
-        seg_line(d, [[t, b.get("color", "white")]], f, cx, y0 + pitch * i - f.size / 2 - 6, 6)
+        seg_line(d, t, f, cx, y0 + pitch * i - f.size / 2 - 6, 6)
     img.save(path)
 
 
@@ -575,8 +619,9 @@ def render_link_card(lc, ep_dir, lay, tag):
     arrow = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ad = ImageDraw.Draw(arrow)
     ad.polygon([(ax, ay), (ax - 40 * k, ay + 60 * k), (ax - 16 * k, ay + 60 * k), (ax - 16 * k, ay + 145 * k), (ax + 16 * k, ay + 145 * k),
                 (ax + 16 * k, ay + 60 * k), (ax + 40 * k, ay + 60 * k)], fill=(235, 25, 25, 255), outline=(255, 255, 255, 255))
-    t2 = lc.get("text", "프로필에서 바로 보실 수 있어요"); ft = fit_size([[[t2, "white"]]], "Bold", lc.get("text_size", 62), TEXT_W)
-    d.text((CX, ay + 145 * k + 80), t2, font=ft, fill=(255, 255, 255, 255), anchor="mm", stroke_width=5, stroke_fill=(0, 0, 0, 255))
+    t2 = lc.get("text", "프로필에서 바로 보실 수 있어요"); ft, TL = fit_or_wrap([[[t2, "white"]]], "Bold", lc.get("text_size", 62), TEXT_W, lc.get("wrap"))
+    for i, sg in enumerate(TL):
+        d.text((CX, ay + 145 * k + 80 + i * int(ft.size * 1.3)), "".join(x[0] for x in sg), font=ft, fill=(255, 255, 255, 255), anchor="mm", stroke_width=5, stroke_fill=(0, 0, 0, 255))
     pb, pa = f"{lay}/linkcard_{tag}.png", f"{lay}/linkcard_arrow_{tag}.png"
     im.convert("RGB").save(pb); arrow.save(pa)
     return pb, pa
