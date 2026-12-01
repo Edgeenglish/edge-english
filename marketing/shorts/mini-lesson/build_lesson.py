@@ -63,7 +63,7 @@ def ui_layer(ep):
     d.rectangle([0, 0, W, BAND], fill=(0, 0, 0, 255))
     for yy in range(H - 280, H):  # 맨 아래 어둡게: 영상 끝(약 1856) 전에 완전히 검게 (자막 금지 구역)
         d.line([(0, yy), (W, yy)], fill=(0, 0, 0, int(255 * min(1, (yy - (H - 280)) / 210) ** 1.2)))
-    f = fit_size(ep["title"], "Black", 96, W - 100); lh = int(f.size * 1.22); y = ep.get("title_top", (BAND - lh * len(ep["title"])) // 2 + 4)  # title_top: 검수·편집 화면에서 옮긴 위치
+    f = fit_size(ep["title"], "Black", ep.get("title_size", 96), W - 100); lh = int(f.size * 1.22); y = ep.get("title_top", (BAND - lh * len(ep["title"])) // 2 + 4)  # title_top: 검수·편집 화면에서 옮긴 위치
     for segs in ep["title"]:
         seg_line(d, segs, f, W / 2, y, 0); y += lh
     # 고정 이름표 (왼쪽 위): 이름 흰색 크게 + 'AI 엣지강사' 노랑 작게, 반투명 검은 칸
@@ -100,8 +100,8 @@ def icons_layer(ep):
 
 def teacher_line(ln):
     im, d = layer()
-    fe = fit_size([[[ln["en"], "white"]]], "ExtraBold", 62, SAFE_TXT)  # 가운데 정렬, 오른쪽 버튼 피함
-    fk = fit_size([[[ln["ko"], "white"]]], "Bold", 44, SAFE_TXT)
+    fe = fit_size([[[ln["en"], "white"]]], "ExtraBold", ln.get("en_size", 62), SAFE_TXT)  # 가운데 정렬, 오른쪽 버튼 피함
+    fk = fit_size([[[ln["ko"], "white"]]], "Bold", ln.get("ko_size", 44), SAFE_TXT)
     y = ln.get("top", 1200)
     seg_line(d, [[ln["en"], "white"]], fe, CX, y, 7)
     seg_line(d, [[ln["ko"], "white"]], fk, CX, y + int(fe.size * 1.25), 6)
@@ -110,8 +110,8 @@ def teacher_line(ln):
 
 def answer_bubble(ln):
     im, d = layer()
-    fe = fit_size([[[ln["en"], "white"]]], "ExtraBold", 58, SAFE_TXT - 90)  # 말풍선 폭이 756 안에
-    fk = font("Bold", 40); fl = font("Bold", 30)
+    fe = fit_size([[[ln["en"], "white"]]], "ExtraBold", ln.get("en_size", 58), SAFE_TXT - 90)  # 말풍선 폭이 756 안에
+    fk = font("Bold", ln.get("ko_size", 40)); fl = font("Bold", 30)
     bw = max(fe.getlength(ln["en"]), fk.getlength(ln["ko"])) + 90
     x0, y0 = CX - bw / 2, ln.get("top", SAFE_BOTTOM - 220)
     d.rounded_rectangle([x0, y0, x0 + bw, y0 + 200], radius=36, fill=(20, 20, 24, 200), outline=YEL, width=4)
@@ -150,10 +150,10 @@ def _fit_cards(options, en_max, ko_max, avail):
     return fe, fk
 
 
-def option_cards(d, options, y, hl=None, gap=12, big=False):
+def option_cards(d, options, y, hl=None, gap=12, big=False, en_max=None, ko_max=None):
     """복습 화면 카드: 정중앙 대칭(162~918), 지금 읽는 문장은 노랑"""
     tx = CARD_L + 80; avail = CARD_R - 24 - tx
-    fe, fk = _fit_cards(options, 58 if big else 46, 40 if big else 32, avail); lh = int(fe.size * 1.2)
+    fe, fk = _fit_cards(options, en_max or (58 if big else 46), ko_max or (40 if big else 32), avail); lh = int(fe.size * 1.2)
     for i, o in enumerate(options):
         en = wrap_en(o["en"], fe, avail)
         h = 24 + lh * len(en) + int(fk.size * 1.5)
@@ -169,9 +169,9 @@ def option_cards(d, options, y, hl=None, gap=12, big=False):
     return y
 
 
-def cards_height(options, gap=12, big=False):
+def cards_height(options, gap=12, big=False, en_max=None, ko_max=None):
     tx = CARD_L + 80; avail = CARD_R - 24 - tx
-    fe, fk = _fit_cards(options, 58 if big else 46, 40 if big else 32, avail); lh = int(fe.size * 1.2)
+    fe, fk = _fit_cards(options, en_max or (58 if big else 46), ko_max or (40 if big else 32), avail); lh = int(fe.size * 1.2)
     return sum(24 + lh * len(wrap_en(o["en"], fe, avail)) + int(fk.size * 1.5) + gap for o in options) - gap
 
 
@@ -181,18 +181,18 @@ SAFE_BOTTOM, SAFE_L, SAFE_R = 1392, 162, 918  # 아래 안전선 1392, 글자 �
 CH_EN, CH_KO, CH_GAP, CH_BOTTOM = 42, 34, 12, SAFE_BOTTOM - 20  # 12/1 확정: 영어 42·한국어 34, 안전선 위 20 여유
 
 
-def _choice_geom(options):
-    fe = font("ExtraBold", CH_EN); fk = font("Bold", CH_KO); lh = 50; tx = SAFE_L + 72
+def _choice_geom(options, en=CH_EN, ko=CH_KO):
+    fe = font("ExtraBold", en); fk = font("Bold", ko); lh = round(50 * en / CH_EN); tx = SAFE_L + 72
     lines = [wrap_en(o["en"], fe, SAFE_R - 22 - tx) for o in options]
-    h = 18 + lh * max(len(x) for x in lines) + int(CH_KO * 1.25) + 12  # 세 카드 같은 높이
+    h = 18 + lh * max(len(x) for x in lines) + int(ko * 1.25) + 12  # 세 카드 같은 높이
     return fe, fk, lh, tx, lines, h
 
 
-def choice_cards(d, options, y):
-    fe, fk, lh, tx, lines, h = _choice_geom(options)
+def choice_cards(d, options, y, en=CH_EN, ko=CH_KO):
+    fe, fk, lh, tx, lines, h = _choice_geom(options, en, ko)
     for i, (o, en) in enumerate(zip(options, lines)):
         d.rounded_rectangle([SAFE_L, y, SAFE_R, y + h], radius=22, fill=(20, 20, 24, 210))
-        blk = lh * len(en) + int(CH_KO * 1.1); cy = y + (h - blk) / 2 + lh / 2
+        blk = lh * len(en) + int(ko * 1.1); cy = y + (h - blk) / 2 + lh / 2
         d.ellipse([SAFE_L + 16, y + h / 2 - 22, SAFE_L + 60, y + h / 2 + 22], fill=YEL)
         d.text((SAFE_L + 38, y + h / 2), str(i + 1), font=font("Black", 27), fill=(17, 17, 17, 255), anchor="mm")
         for k, t in enumerate(en):
@@ -202,17 +202,18 @@ def choice_cards(d, options, y):
     return y
 
 
-def choice_cards_height(options):
-    h = _choice_geom(options)[-1]
+def choice_cards_height(options, en=CH_EN, ko=CH_KO):
+    h = _choice_geom(options, en, ko)[-1]
     return h * len(options) + CH_GAP * (len(options) - 1)
 
 
 def choices(ln):
     """선택지: 정중앙 대칭, 아래 끝은 안전선 위 20px, 안내 문구는 바로 위 (입 안 가림)"""
     im, d = layer()
-    top = ln.get("bottom", CH_BOTTOM) - choice_cards_height(ln["options"])
-    d.text((CX, top - 34), ln["guide"], font=fit_size([[[ln["guide"], "white"]]], "Black", 42, SAFE_TXT), fill=YEL, anchor="mm", stroke_width=6, stroke_fill=(0, 0, 0, 255))
-    choice_cards(d, ln["options"], top)
+    ce, ck = ln.get("en_size", CH_EN), ln.get("ko_size", CH_KO)
+    top = ln.get("bottom", CH_BOTTOM) - choice_cards_height(ln["options"], ce, ck)
+    d.text((CX, top - 34), ln["guide"], font=fit_size([[[ln["guide"], "white"]]], "Black", ln.get("guide_size", 42), SAFE_TXT), fill=YEL, anchor="mm", stroke_width=6, stroke_fill=(0, 0, 0, 255))
+    choice_cards(d, ln["options"], top, ce, ck)
     return im
 
 
@@ -221,17 +222,17 @@ def blur_bg(frame):
     return Image.eval(bg, lambda p: int(p * 0.65)).convert("RGBA")
 
 
-def review(options, frame, hl, title=None, center=1010):
+def review(options, frame, hl, title=None, center=1010, R={}):
     """발음 복습: 선택지 3개를 한 화면에, 지금 읽는 문장만 노랑 (위에 안내 한 줄)"""
     im = Image.new("RGB", (W, H)); gd = ImageDraw.Draw(im)
     for yy in range(H):  # 어두운 은은한 그라데이션 (강사 얼굴 없음)
         t = yy / H; gd.line([(0, yy), (W, yy)], fill=(int(22 + 14 * t), int(23 + 14 * t), int(30 + 18 * t)))
     base_ = im.convert("RGBA"); im = base_.copy(); d = ImageDraw.Draw(im)
-    h = cards_height(options, gap=22, big=True)
+    h = cards_height(options, gap=22, big=True, en_max=R.get("en_size"), ko_max=R.get("ko_size"))
     y0 = center - h / 2
     if title:
-        d.text((CX, y0 - 100), title, font=fit_size([[[title, "white"]]], "Black", 66, SAFE_TXT), fill=YEL, anchor="mm", stroke_width=7, stroke_fill=(0, 0, 0, 255))
-    option_cards(d, options, y0, hl, gap=22, big=True)
+        d.text((CX, y0 - 100), title, font=fit_size([[[title, "white"]]], "Black", R.get("title_size", 66), SAFE_TXT), fill=YEL, anchor="mm", stroke_width=7, stroke_fill=(0, 0, 0, 255))
+    option_cards(d, options, y0, hl, gap=22, big=True, en_max=R.get("en_size"), ko_max=R.get("ko_size"))
     if title is not None or True:
         out_ = base_.copy(); out_.alpha_composite(im); im = out_  # 반투명 카드 구멍 메우기 (뒤 영상 안 비침)
     return im
@@ -287,7 +288,7 @@ def cta(ep, base, prof):
     for r in prof.get("hide", []):  # 내 화면 전용 버튼·설명 줄 등 가리기
         ImageDraw.Draw(raw).rectangle(r, fill=(255, 255, 255))
     cx0, cy0, cx1, cy1 = prof["crop"]; cap = raw.crop((cx0, cy0, cx1, cy1))
-    t = c["button"]; fb = fit_size([[[t, "white"]]], "Black", 88, SAFE_TXT - 90); tw = fb.getlength(t); bh = int(fb.size * 1.8); y = c.get("top", 400)
+    t = c["button"]; fb = fit_size([[[t, "white"]]], "Black", c.get("button_size", 88), SAFE_TXT - 90); tw = fb.getlength(t); bh = int(fb.size * 1.8); y = c.get("top", 400)
     d.rounded_rectangle([CX - tw / 2 - 45, y, CX + tw / 2 + 45, y + bh], radius=bh // 2, fill=YEL)
     d.text((CX, y + bh / 2), t, font=fb, fill=(17, 17, 17, 255), anchor="mm")
     cw = SAFE_TXT - 30; sc = cw / cap.width; ch = int(cap.height * sc); c2 = cap.resize((cw, ch), Image.LANCZOS)
@@ -302,7 +303,7 @@ def cta(ep, base, prof):
     arrow, ad = layer()
     ad.polygon([(ax, ay), (ax - 40 * k, ay + 60 * k), (ax - 16 * k, ay + 60 * k), (ax - 16 * k, ay + 145 * k), (ax + 16 * k, ay + 145 * k),
                 (ax + 16 * k, ay + 60 * k), (ax + 40 * k, ay + 60 * k)], fill=(235, 25, 25, 255), outline=(255, 255, 255, 255))
-    ft = fit_size([[[c["arrow_text"], "white"]]], "Bold", 62, SAFE_TXT)
+    ft = fit_size([[[c["arrow_text"], "white"]]], "Bold", c.get("text_size", 62), SAFE_TXT)
     d.text((CX, ay + 145 * k + 80), c["arrow_text"], font=ft, fill=(255, 255, 255, 255), anchor="mm", stroke_width=5, stroke_fill=(0, 0, 0, 255))
     return im, arrow
 
@@ -357,10 +358,10 @@ def main():
     hs = [rv_at + t - 0.05 for t in R["highlight_at"]]
     marks = [scene_end] + hs + [cta_start]
     for k in range(len(marks) - 1):
-        p = f"{lay}/review{k}.png"; review(R["options"], fr, None if k == 0 else k - 1, R.get("title"), R.get("center", 1010)).save(p)
+        p = f"{lay}/review{k}.png"; review(R["options"], fr, None if k == 0 else k - 1, R.get("title"), R.get("center", 1010), R).save(p)
         L.append((p, marks[k], marks[k + 1], 0.12 if k == 0 else 0))
     if ep.get("promo"):  # 작은 고정 홍보 문구: 복습 화면이 뜨고 0.8초 뒤 서서히
-        p = f"{lay}/promo.png"; promo(ep["promo"], top=ep.get("promo_top", 165)).save(p); L.append((p, scene_end + 0.8, cta_start, 0.5))
+        p = f"{lay}/promo.png"; promo(ep["promo"], size=ep.get("promo_size", 36), top=ep.get("promo_top", 165)).save(p); L.append((p, scene_end + 0.8, cta_start, 0.5))
     prof = C["profiles"][PLATFORM]
     bgc, arr = cta(ep, base, prof)
     p = f"{lay}/cta_{PLATFORM}.png"; bgc.save(p); L.append((p, cta_start, total + 1, 0))  # 앞 화면이 불투명이라 바로 바꿈

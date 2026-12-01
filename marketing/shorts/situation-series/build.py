@@ -116,7 +116,7 @@ def render_title(ep, path):
     band = ep.get("title_band")
     if band:  # 위쪽 검은 띠 + 큰 제목 (채널 목록·쇼츠 화면에서 잘 보임. EP03부터 기본)
         d.rectangle([0, 0, W, band], fill=(0, 0, 0, 255))
-        f = fit_size(ep["title"], "Black", 104, W - 80)
+        f = fit_size(ep["title"], "Black", ep.get("title_size", 104), W - 80)
         lh = int(f.size * 1.25)
         y = 110 + (band - 110 - lh * len(ep["title"])) / 2 + 6
         pr = ep.get("top_promo")
@@ -138,7 +138,7 @@ def render_title(ep, path):
             y += lh
         img.save(path)
         return
-    f = fit_size(ep["title"], "Black", 80, SAFE_W + 60)
+    f = fit_size(ep["title"], "Black", ep.get("title_size", 80), SAFE_W + 60)
     y = ep.get("title_y", TITLE_TOP)
     for segs in ep["title"]:
         seg_line(d, segs, f, W / 2, y, 8)
@@ -560,7 +560,7 @@ def render_link_card(lc, ep_dir, lay, tag):
     for r in prof.get("hide", []):
         ImageDraw.Draw(raw).rectangle(r, fill=(255, 255, 255))
     cx0, cy0, cx1, cy1 = prof["crop"]; cap = raw.crop((cx0, cy0, cx1, cy1))
-    t = lc.get("button", "무료 영어 레벨테스트"); fb = fit_size([[[t, "white"]]], "Black", 88, TEXT_W - 90); tw = fb.getlength(t); bh = int(fb.size * 1.8); y = lc.get("top", 400)
+    t = lc.get("button", "무료 영어 레벨테스트"); fb = fit_size([[[t, "white"]]], "Black", lc.get("button_size", 88), TEXT_W - 90); tw = fb.getlength(t); bh = int(fb.size * 1.8); y = lc.get("top", 400)
     d.rounded_rectangle([CX - tw / 2 - 45, y, CX + tw / 2 + 45, y + bh], radius=bh // 2, fill=YEL)
     d.text((CX, y + bh / 2), t, font=fb, fill=(17, 17, 17, 255), anchor="mm")
     cw = TEXT_W - 30; sc = cw / cap.width; ch = int(cap.height * sc); c2 = cap.resize((cw, ch), Image.LANCZOS)
@@ -575,7 +575,7 @@ def render_link_card(lc, ep_dir, lay, tag):
     arrow = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ad = ImageDraw.Draw(arrow)
     ad.polygon([(ax, ay), (ax - 40 * k, ay + 60 * k), (ax - 16 * k, ay + 60 * k), (ax - 16 * k, ay + 145 * k), (ax + 16 * k, ay + 145 * k),
                 (ax + 16 * k, ay + 60 * k), (ax + 40 * k, ay + 60 * k)], fill=(235, 25, 25, 255), outline=(255, 255, 255, 255))
-    t2 = lc.get("text", "프로필에서 바로 보실 수 있어요"); ft = fit_size([[[t2, "white"]]], "Bold", 62, TEXT_W)
+    t2 = lc.get("text", "프로필에서 바로 보실 수 있어요"); ft = fit_size([[[t2, "white"]]], "Bold", lc.get("text_size", 62), TEXT_W)
     d.text((CX, ay + 145 * k + 80), t2, font=ft, fill=(255, 255, 255, 255), anchor="mm", stroke_width=5, stroke_fill=(0, 0, 0, 255))
     pb, pa = f"{lay}/linkcard_{tag}.png", f"{lay}/linkcard_arrow_{tag}.png"
     im.convert("RGB").save(pb); arrow.save(pa)
