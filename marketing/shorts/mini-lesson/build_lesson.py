@@ -63,7 +63,7 @@ def ui_layer(ep):
     d.rectangle([0, 0, W, BAND], fill=(0, 0, 0, 255))
     for yy in range(H - 280, H):  # 맨 아래 어둡게: 영상 끝(약 1856) 전에 완전히 검게 (자막 금지 구역)
         d.line([(0, yy), (W, yy)], fill=(0, 0, 0, int(255 * min(1, (yy - (H - 280)) / 210) ** 1.2)))
-    f = fit_size(ep["title"], "Black", ep.get("title_size", 96), W - 100); lh = int(f.size * 1.22); y = ep.get("title_top", (BAND - lh * len(ep["title"])) // 2 + 4)  # title_top: 검수·편집 화면에서 옮긴 위치
+    f = fit_size(ep["title"], "Black", ep.get("title_size", 96), W - 100); lh = int(f.size * ep.get("title_lh", 1.22)); y = ep.get("title_top", (BAND - lh * len(ep["title"])) // 2 + 4)  # title_top: 검수·편집 화면에서 옮긴 위치
     for segs in ep["title"]:
         seg_line(d, segs, f, W / 2 + ep.get("title_dx", 0), y, 0); y += lh
     # 고정 이름표 (왼쪽 위): 이름 흰색 크게 + 'AI 엣지강사' 노랑 작게, 반투명 검은 칸
