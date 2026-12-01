@@ -65,7 +65,7 @@ def ui_layer(ep):
         d.line([(0, yy), (W, yy)], fill=(0, 0, 0, int(255 * min(1, (yy - (H - 280)) / 210) ** 1.2)))
     f = fit_size(ep["title"], "Black", ep.get("title_size", 96), W - 100); lh = int(f.size * 1.22); y = ep.get("title_top", (BAND - lh * len(ep["title"])) // 2 + 4)  # title_top: 검수·편집 화면에서 옮긴 위치
     for segs in ep["title"]:
-        seg_line(d, segs, f, W / 2, y, 0); y += lh
+        seg_line(d, segs, f, W / 2 + ep.get("title_dx", 0), y, 0); y += lh
     # 고정 이름표 (왼쪽 위): 이름 흰색 크게 + 'AI 엣지강사' 노랑 작게, 반투명 검은 칸
     t1 = ep.get("teacher", "Emma"); t2 = ep.get("tag_suffix", "AI 엣지강사")
     f1 = font("Bold", 42); f2 = font("SemiBold", 26); gap = 14
@@ -241,13 +241,14 @@ def review(options, frame, hl, title=None, center=1010, R={}):
     option_cards(d, options, y0, hl, gap=22, big=True, en_max=R.get("en_size"), ko_max=R.get("ko_size"))
     if title is not None or True:
         out_ = base_.copy(); out_.alpha_composite(im); im = out_  # 반투명 카드 구멍 메우기 (뒤 영상 안 비침)
+    im = B.shift(im, R.get("dx", 0), base_)  # 검수·편집 화면에서 옆으로 옮긴 만큼
     return im
 
 
-def promo(lines, size=36, top=165):
+def promo(lines, size=36, top=165, dx=0):
     im, d = layer(); f = font("Medium", size); y = top
     for t in lines:
-        d.text((W / 2, y), t, font=f, fill=(255, 255, 255, 255), anchor="mt", stroke_width=2, stroke_fill=(0, 0, 0, 255)); y += int(size * 1.3)
+        d.text((W / 2 + dx, y), t, font=f, fill=(255, 255, 255, 255), anchor="mt", stroke_width=2, stroke_fill=(0, 0, 0, 255)); y += int(size * 1.3)
     return im
 
 
@@ -312,6 +313,8 @@ def cta(ep, base, prof):
     ft, TL = B.fit_or_wrap([[[c["arrow_text"], "white"]]], "Bold", c.get("text_size", 62), SAFE_TXT, c.get("wrap"))
     for i, sg in enumerate(TL):
         d.text((CX, ay + 145 * k + 80 + i * int(ft.size * 1.3)), "".join(x[0] for x in sg), font=ft, fill=(255, 255, 255, 255), anchor="mm", stroke_width=5, stroke_fill=(0, 0, 0, 255))
+    if c.get("dx"):  # 옆으로 옮김 (바탕 그라데이션은 가로로 같아서 그대로)
+        im = B.shift(im, c["dx"], dark_bg()); arrow = B.shift(arrow, c["dx"])
     return im, arrow
 
 
@@ -357,7 +360,7 @@ def main():
         p = f"{lay}/connecting{k}.png"; connecting(ep, base, k + 1).save(p)
         L.append((p, INTRO * k / n_d, INTRO if k == n_d - 1 else INTRO * (k + 1) / n_d, 0))
     for i, ln in enumerate(ep["lines"]):
-        im = {"teacher": teacher_line, "answer": answer_bubble, "choices": choices}[ln["type"]](ln)
+        im = B.shift({"teacher": teacher_line, "answer": answer_bubble, "choices": choices}[ln["type"]](ln), ln.get("dx", 0))  # dx: 옆으로 옮긴 만큼
         p = f"{lay}/line{i}.png"; im.save(p)
         L.append((p, tmap(segs, ln["start"]), tmap(segs, ln["end"]), 0.15 if ln["type"] != "teacher" else 0))
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(segs[-1]["end"] - 0.1), "-i", src, "-frames:v", "1", "-vf", f"scale={W}:{H}", f"{lay}/last.png"], check=True)
@@ -368,7 +371,7 @@ def main():
         p = f"{lay}/review{k}.png"; review(R["options"], fr, None if k == 0 else k - 1, R.get("title"), R.get("center", 1010), R).save(p)
         L.append((p, marks[k], marks[k + 1], 0.12 if k == 0 else 0))
     if ep.get("promo"):  # 작은 고정 홍보 문구: 복습 화면이 뜨고 0.8초 뒤 서서히
-        p = f"{lay}/promo.png"; promo(ep["promo"], size=ep.get("promo_size", 36), top=ep.get("promo_top", 165)).save(p); L.append((p, scene_end + 0.8, cta_start, 0.5))
+        p = f"{lay}/promo.png"; promo(ep["promo"], size=ep.get("promo_size", 36), top=ep.get("promo_top", 165), dx=ep.get("promo_dx", 0)).save(p); L.append((p, scene_end + 0.8, cta_start, 0.5))
     prof = C["profiles"][PLATFORM]
     bgc, arr = cta(ep, base, prof)
     p = f"{lay}/cta_{PLATFORM}.png"; bgc.save(p); L.append((p, cta_start, total + 1, 0))  # 앞 화면이 불투명이라 바로 바꿈

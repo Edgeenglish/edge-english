@@ -155,6 +155,16 @@ def fit_or_wrap(lines, weight, size, max_w, wrap):
     return f, [l for segs in lines for l in wrap_segs(segs, f, max_w)]
 
 
+def shift(im, dx, bg=None):
+    """검수·편집 화면에서 옆으로 옮긴 만큼(dx) 그림을 옮김. bg 를 주면 그 위에, 없으면 투명 바탕 위에"""
+    dx = int(round(dx or 0))
+    if not dx:
+        return im
+    out = bg.copy() if bg is not None else Image.new(im.mode, im.size, (0, 0, 0, 0))
+    out.paste(im, (dx, 0), im if bg is None and im.mode == "RGBA" else None)
+    return out
+
+
 def render_title(ep, path):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -171,7 +181,7 @@ def render_title(ep, path):
             pimg = Image.new("RGBA", (W, H), (0, 0, 0, 0)) if pr.get("start") is not None else img
             pd = ImageDraw.Draw(pimg)
             for t in pr["lines"]:
-                pd.text((W / 2, py), t, font=fpm, fill=(255, 255, 255, 255), anchor="mt", stroke_width=2, stroke_fill=(0, 0, 0, 255))
+                pd.text((W / 2 + pr.get("dx", 0), py), t, font=fpm, fill=(255, 255, 255, 255), anchor="mt", stroke_width=2, stroke_fill=(0, 0, 0, 255))
                 py += int(fpm.size * 1.3)
             if pimg is not img:  # 중간에 나타나는 홍보 문구는 따로 저장
                 pimg.save(path.replace("title.png", "promo.png"))
@@ -179,14 +189,14 @@ def render_title(ep, path):
         else:
             y = ep.get("title_y", y)  # 검수·편집 화면에서 옮긴 제목 위치
         for segs in ep["title"]:
-            seg_line(d, segs, f, W / 2, y, 0)
+            seg_line(d, segs, f, W / 2 + ep.get("title_dx", 0), y, 0)
             y += lh
         img.save(path)
         return
     f = fit_size(ep["title"], "Black", ep.get("title_size", 80), SAFE_W + 60)
     y = ep.get("title_y", TITLE_TOP)
     for segs in ep["title"]:
-        seg_line(d, segs, f, W / 2, y, 8)
+        seg_line(d, segs, f, W / 2 + ep.get("title_dx", 0), y, 8)
         y += int(f.size * 1.22)
     img.save(path)
 
@@ -198,11 +208,11 @@ def render_sub(sub, path):
     fk, KL = fit_or_wrap([[[k, "white"]] for k in sub["ko"]], "Bold", sub.get("ko_size", 50), SUB_W, sub.get("wrap"))
     y = sub.get("top", SUB_TOP)
     for segs in EL:
-        seg_line(d, segs, fe, W / 2, y, 7)
+        seg_line(d, segs, fe, W / 2 + sub.get("dx", 0), y, 7)
         y += int(fe.size * 1.2)
     y += 10
     for segs in KL:
-        seg_line(d, segs, fk, W / 2, y, 6)
+        seg_line(d, segs, fk, W / 2 + sub.get("dx", 0), y, 6)
         y += int(fk.size * 1.3)
     img.save(path)
 
@@ -456,6 +466,7 @@ def render_learn(ep, bg_frame, lay, end, v, timing):
     seg = {t["i"]: t for t in timing}
 
     DY = o.get("content_dy", 0)  # 학습 화면 내용 전체를 아래로 (위에 홍보 문구가 있을 때)
+    DX = int(o.get("content_dx", 0))  # 검수·편집 화면에서 옆으로 옮긴 만큼
     def base(dots=None):
         img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
@@ -487,7 +498,7 @@ def render_learn(ep, bg_frame, lay, end, v, timing):
                 if o.get("underline_anim"):  # 음성에 맞춰 왼쪽→오른쪽으로 그어지게: 따로 저장
                     bb = lay_.getbbox()
                     lay_.crop(bb).save(f"{lay}/underline.png")
-                    ep["_ul"] = (f"{lay}/underline.png", bb[0], bb[1] + DY)
+                    ep["_ul"] = (f"{lay}/underline.png", bb[0] + DX, bb[1] + DY)
                 else:
                     d._image.alpha_composite(lay_)
             d.text((W / 2, y0 + pitch * i), t, font=f, fill=C["white"], anchor="mm", stroke_width=6, stroke_fill=C["black"])
@@ -497,7 +508,7 @@ def render_learn(ep, bg_frame, lay, end, v, timing):
         p = f"{lay}/{name}.png"
         fr = bg.copy()
         sh_ = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        sh_.paste(img, (0, DY))
+        sh_.paste(img, (DX, DY))
         fr.alpha_composite(sh_)
         fr.convert("RGB").save(p)
         return p
@@ -622,6 +633,11 @@ def render_link_card(lc, ep_dir, lay, tag):
     t2 = lc.get("text", "프로필에서 바로 보실 수 있어요"); ft, TL = fit_or_wrap([[[t2, "white"]]], "Bold", lc.get("text_size", 62), TEXT_W, lc.get("wrap"))
     for i, sg in enumerate(TL):
         d.text((CX, ay + 145 * k + 80 + i * int(ft.size * 1.3)), "".join(x[0] for x in sg), font=ft, fill=(255, 255, 255, 255), anchor="mm", stroke_width=5, stroke_fill=(0, 0, 0, 255))
+    if lc.get("dx"):  # 옆으로 옮김 (바탕 그라데이션은 가로로 같아서 그대로)
+        bg0 = Image.new("RGB", (W, H)); g0 = ImageDraw.Draw(bg0)
+        for yy in range(H):
+            t = yy / H; g0.line([(0, yy), (W, yy)], fill=(int(22 + 14 * t), int(23 + 14 * t), int(30 + 18 * t)))
+        im = shift(im, lc["dx"], bg0.convert("RGBA")); arrow = shift(arrow, lc["dx"])
     pb, pa = f"{lay}/linkcard_{tag}.png", f"{lay}/linkcard_arrow_{tag}.png"
     im.convert("RGB").save(pb); arrow.save(pa)
     return pb, pa

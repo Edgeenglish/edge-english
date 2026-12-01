@@ -26,6 +26,7 @@
   3. `python3 review/editor/export.py` → 같은 아티팩트 주소로 다시 올림(build/ 폴더, git 에 안 올림)
   4. **렌더링은 대표 승인 뒤에만**
 - 위치 값이 들어가는 곳: 상황극 = `top_promo.title_top`(띠 제목, 홍보 문구 없으면 `title_y`), `top_promo.top`, `subs[].top`, `badges[].center`, `outro.content_dy`(학습 화면 전체), `outro.link_card.top` / 미니 수업 = `title_top`, `lines[].top`(강사 자막·내 대답), `lines[].bottom`(선택지 아래 끝), `review.center`, `cta.top`, `promo_top`
+- 옆으로 옮긴 값(dx, 가운데 기준 +오른쪽/−왼쪽): 상황극 = `title_dx`, `top_promo.dx`, `subs[].dx`, `outro.content_dx`, `outro.link_card.dx` (코믹 자막은 `badges[].center` x) / 미니 수업 = `title_dx`, `promo_dx`, `lines[].dx`, `review.dx`, `cta.dx`
 - 글자 크기 값(최대 크기, 756 폭 넘으면 자동으로 줄어듦): 상황극 = `title_size`, `top_promo.size`, `subs[].en_size·ko_size`, `badges[].size`, `outro.text_scale`(학습 화면 배율), `outro.link_card.button_size·text_size` / 미니 수업 = `title_size`, `promo_size`, `lines[].en_size·ko_size`(강사 자막·내 대답·선택지), `lines[].guide_size`, `review.title_size·en_size·ko_size`, `cta.button_size·text_size`
 - 글자를 키워 한 줄을 넘으면 그 글에 `"wrap": true` 가 켜지고 낱말 단위로 다음 줄로 내려간다(build.py `wrap_segs`, 화면과 같은 규칙). wrap 이 없는 글은 예전처럼 한 줄에 맞게 줄어듦
 - 새 편을 넣을 때: `python3 review/editor/export.py 편설정.json ...` (상황극은 학습 화면 style 'learn' 편만)
