@@ -84,7 +84,7 @@ canvas{display:block;border-radius:14px;background:#000;touch-action:none;box-sh
 <footer class="savebar wrap">
   <span id="st"></span>
   <button class="btn" id="undo">되돌리기</button>
-  <button class="btn" id="reset">처음대로</button>
+  <button class="btn" id="reset">저장한 대로</button>
   <button class="btn main" id="save">저장</button>
 </footer>
 
@@ -248,7 +248,7 @@ function diff(a,b,path,out){const leaf=x=>x===null||typeof x!=='object'||(Array.
   if(!leaf(a)&&!leaf(b)&&a&&b){for(const k of new Set([...Object.keys(a),...Object.keys(b)]))diff(a[k],b[k],[...path,Array.isArray(b)?+k:k],out)}
   else if(JSON.stringify(a)!==JSON.stringify(b))out.push({path,from:a===undefined?null:a,value:b===undefined?null:b})}
 function patches(){const out=[];S.ep.files.forEach((f,i)=>{const d=[];diff(S.base[i],S.cur[i],[],d);d.forEach(x=>out.push({file:f.path,...x}))});return out}
-function pushUndo(f){S.undo.push({f,j:JSON.stringify(S.cur[f])});if(S.undo.length>200)S.undo.shift()}
+function pushUndo(){S.undo.push(JSON.stringify(S.cur));if(S.undo.length>200)S.undo.shift()}
 
 /* ---------- 화면 ---------- */
 function loadImg(src){if(!src||S.imgs[src])return Promise.resolve();return new Promise(r=>{const i=new Image();i.onload=()=>{S.imgs[src]=i;r()};i.onerror=r;i.src=src})}
@@ -279,37 +279,46 @@ function hook(cv){let drag=null;
   const pt=ev=>{const r=cv.getBoundingClientRect();return[(ev.clientX-r.left)/r.width*W,(ev.clientY-r.top)/r.height*H]};
   cv.addEventListener('pointerdown',ev=>{const [x,y]=pt(ev);let hit=null;for(let k=S.boxes.length-1;k>=0;k--){const b=S.boxes[k]&&S.boxes[k].box;if(b&&x>=b[0]-24&&x<=b[2]+24&&y>=b[1]-24&&y<=b[3]+24){hit=k;break}}
     select(hit,1);if(hit==null)return;const el=scene().els[hit],mv=K[el.kind].move(S.cur[el.f],el);if(!mv)return;
-    pushUndo(el.f);drag={x,y,el,mv,pos:clone(S.boxes[hit].pos)};cv.setPointerCapture(ev.pointerId)});
+    pushUndo();drag={x,y,el,mv,pos:clone(S.boxes[hit].pos)};cv.setPointerCapture(ev.pointerId)});
   cv.addEventListener('pointermove',ev=>{if(!drag)return;const [x,y]=pt(ev);moveTo(drag.el,drag.mv,drag.pos,x-drag.x,y-drag.y)});
   const end=()=>{drag=null};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end)}
 let raf=0;const later=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(render)};
 function moveTo(el,mv,pos,dx,dy){const e=S.cur[el.f];
   if(mv.xy)setP(e,mv.xy,[Math.round(pos.xy[0]+dx),Math.round(pos.xy[1]+dy)]);else setP(e,mv.y,Math.round(pos.y+dy));later()}
-function nudge(dx,dy){if(S.sel==null)return;const el=scene().els[S.sel],mv=K[el.kind].move(S.cur[el.f],el);if(!mv)return;pushUndo(el.f);moveTo(el,mv,clone(S.boxes[S.sel].pos),dx,dy)}
+function nudge(dx,dy){if(S.sel==null)return;const el=scene().els[S.sel],mv=K[el.kind].move(S.cur[el.f],el);if(!mv)return;pushUndo();moveTo(el,mv,clone(S.boxes[S.sel].pos),dx,dy)}
 function select(k,quiet){S.sel=k;document.querySelectorAll('.grp').forEach(g=>g.classList.toggle('sel',+g.dataset.k===k));
   if(k!=null&&!quiet){const g=document.querySelector(`.grp[data-k="${k}"]`);if(g&&!wide)g.scrollIntoView({block:'nearest',behavior:'smooth'})}later()}
 function updMove(){document.querySelectorAll('.grp').forEach(g=>{const k=+g.dataset.k,s=g.querySelector('.mv .pos');if(!s||!S.boxes[k])return;const p=S.boxes[k].pos;
   s.textContent=p.xy?`위치 x ${p.xy[0]} · y ${p.xy[1]}`:p.dy?`학습 화면 전체 ${p.y>=0?'+':''}${p.y}`:p.y!=null?`위치 y ${Math.round(p.y)}`:''})}
-function renderFields(){const sc=scene(),box=$('fields');box.innerHTML='';
+/* 글자 크기: 영상과 같은 계산으로 실제로 바뀌는지 확인 → 안 바뀌면 버튼을 못 누르게 */
+const OFF=document.createElement('canvas');OFF.width=W;OFF.height=H;const OC=OFF.getContext('2d');let SZROWS=[];
+function bboxWith(el,json){const sv=BOX;BOX=[1e9,1e9,-1e9,-1e9];try{K[el.kind].draw(OC,json,el)}catch(e){}const b=BOX.map(Math.round).join();BOX=sv;return b}
+function sizeInfo(el,z){const st=z.step||2,mn=st<1?.5:20,r=v=>Math.round(v*100)/100,cur=S.cur[el.f],v=getP(cur,z.p)??z.d;
+  const at=x=>{const j=clone(cur);setP(j,z.p,x);return bboxWith(el,j)},base=at(v);
+  let eff=v;while(eff-st>=mn&&at(r(eff-st))===base)eff=r(eff-st);
+  const down=eff-st>=mn?r(eff-st):null,up=at(r(v+st))!==base?r(v+st):null;return{eff,down,up}}
+function refreshSizes(){for(const x of SZROWS){const i=sizeInfo(x.el,x.z);x.val.textContent=(x.z.step||2)<1?Math.round(i.eff*100)+'%':i.eff;x.bm.disabled=i.down==null;x.bp.disabled=i.up==null}}
+function renderFields(){const sc=scene(),box=$('fields');box.innerHTML='';SZROWS=[];
   sc.els.forEach((el,k)=>{const e=S.cur[el.f],D=K[el.kind],g=document.createElement('div');g.className='grp';g.dataset.k=k;
     const h=document.createElement('h3');h.textContent=D.name(e,el);const fl=S.ep.files.length>1&&el.f>0?S.ep.files[el.f].label+'용':'';if(fl){const s=document.createElement('small');s.textContent=fl;h.append(s)}
     h.onclick=()=>select(k);g.append(h);
     for(const f of D.fields(e,el)){const d=document.createElement('div');d.className='fd';const id=`f-${S.sc}-${k}-${f.p.join('-')}`;
       const lb=document.createElement('label');lb.textContent=f.l;lb.htmlFor=id;const inp=document.createElement(f.area?'textarea':'input');inp.id=id;inp.value=getP(e,f.p)??'';
-      let pushed=false;inp.onfocus=()=>{pushed=false;if(S.sel!==k)select(k)};inp.oninput=()=>{if(!pushed){pushUndo(el.f);pushed=true}setP(S.cur[el.f],f.p,inp.value);later()};
+      let pushed=false;inp.onfocus=()=>{pushed=false;if(S.sel!==k)select(k)};inp.oninput=()=>{if(!pushed){pushUndo();pushed=true}setP(S.cur[el.f],f.p,inp.value);later();clearTimeout(S.szt);S.szt=setTimeout(refreshSizes,300)};
       d.append(lb,inp);if(f.color){const s=document.createElement('select');s.setAttribute('aria-label',f.l+' 색');[['white','흰색'],['yellow','노랑']].forEach(([v,t])=>s.add(new Option(t,v)));
-        s.value=getP(e,f.color)||'white';s.onchange=()=>{pushUndo(el.f);setP(S.cur[el.f],f.color,s.value);later()};d.append(s)}g.append(d)}
+        s.value=getP(e,f.color)||'white';s.onchange=()=>{pushUndo();setP(S.cur[el.f],f.color,s.value);later()};d.append(s)}g.append(d)}
     for(const z of (SZ[el.kind]||(()=>[]))(e,el)){const r=document.createElement('div');r.className='mv';const lb=document.createElement('span');lb.className='szl';lb.textContent='글자 크기 · '+z.l;
-      const val=document.createElement('b');val.className='szv';const st=z.step||2,show=()=>{const v=getP(S.cur[el.f],z.p)??z.d;val.textContent=st<1?Math.round(v*100)+'%':v};show();
-      for(const [t,sg] of [['−',-1],['+',1]]){const bt=document.createElement('button');bt.className='btn';bt.textContent=t;bt.setAttribute('aria-label',`${z.l} 글자 ${sg>0?'크게':'작게'}`);
-        bt.onclick=()=>{if(S.sel!==k)select(k);pushUndo(el.f);const v=getP(S.cur[el.f],z.p)??z.d;setP(S.cur[el.f],z.p,Math.round(Math.max(st<1?.5:20,v+sg*st)*100)/100);show();later()};r.append(bt);if(sg<0)r.append(val)}
-      r.prepend(lb);g.append(r)}
+      const val=document.createElement('b');val.className='szv';const bm=document.createElement('button'),bp=document.createElement('button');
+      [[bm,'−','작게'],[bp,'+','크게']].forEach(([bt,t,w])=>{bt.className='btn';bt.textContent=t;bt.setAttribute('aria-label',`${z.l} 글자 ${w}`)});
+      bm.onclick=()=>{if(S.sel!==k)select(k);const i=sizeInfo(el,z);if(i.down==null)return;pushUndo();setP(S.cur[el.f],z.p,i.down);later();refreshSizes()};
+      bp.onclick=()=>{if(S.sel!==k)select(k);const i=sizeInfo(el,z);if(i.up==null)return;pushUndo();setP(S.cur[el.f],z.p,i.up);later();refreshSizes()};
+      SZROWS.push({el,z,val,bm,bp});r.append(lb,bm,val,bp);g.append(r)}
     const mv=D.move(e,el);if(mv){const m=document.createElement('div');m.className='mv';const arrows=mv.xy?[['↑',0,-10],['↓',0,10],['←',-10,0],['→',10,0]]:[['↑',0,-10],['↓',0,10]];
       for(const [t,dx,dy] of arrows){const b=document.createElement('button');b.className='btn';b.textContent=t;b.setAttribute('aria-label',`10 옮기기 ${t}`);b.onclick=()=>{if(S.sel!==k)select(k);nudge(dx,dy)};m.append(b)}
       const ps=document.createElement('span');ps.className='pos';m.append(ps);g.append(m)}
-    box.append(g)})}
+    box.append(g)});refreshSizes()}
 function status(){const n=patches().length,sv=S.saved,canon=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(q=>[q,v[q]])):v),changed=canon(patches())!==canon(sv?sv.patches:[]);const b=$('save');
-  b.disabled=!S.db||!changed;b.classList.toggle('saved',!changed&&!!sv);b.textContent=!changed&&sv?'저장함 ✓':'저장';$('undo').disabled=!S.undo.length;$('reset').disabled=!n;
+  b.disabled=!S.db||!changed;b.classList.toggle('saved',!changed&&!!sv);b.textContent=!changed&&sv?'저장함 ✓':'저장';$('undo').disabled=!S.undo.length;$('reset').disabled=!changed;
   const t=x=>new Date(x).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).replace(/\. /,'/').replace('.','');
   let s;if(!S.db)s=`저장 기능을 불러오지 못했어요${n?` · 변경 ${n}개`:''}`;else if(changed)s=`저장 안 한 변경 ${n}개`;else if(sv&&S.applied&&S.applied.appliedAt>=sv.savedAt)s=`편집 설정에 반영됨 ${t(S.applied.appliedAt)} 한국 시간`;
   else if(sv)s=`저장함 ${t(sv.savedAt)} 한국 시간 · 편집 설정 반영 대기`;else s='고친 곳 없음';$('st').textContent=s}
@@ -324,8 +333,9 @@ function watch(){const id=S.ep.id;let firstSnap=true;
   S.unsub.push(S.db.doc('applied/'+id).onSnapshot(s=>{S.applied=s.exists?s.data():null;status()},()=>{}))}
 $('save').onclick=async()=>{const b=$('save');b.disabled=true;try{await S.db.doc('edits/'+S.ep.id).set({episode:S.ep.id,patches:patches(),siblings:S.ep.files.map(f=>f.path),savedAt:new Date().toISOString()})}
   catch(e){$('st').textContent='저장 못 했어요 ('+(e.code||'오류')+')';b.disabled=false}};
-$('undo').onclick=()=>{const u=S.undo.pop();if(!u)return;S.cur[u.f]=JSON.parse(u.j);renderFields();render()};
-$('reset').onclick=()=>{S.ep.files.forEach((_,i)=>pushUndo(i));S.cur=clone(S.base);renderFields();render()};
+$('undo').onclick=()=>{const u=S.undo.pop();if(!u)return;S.cur=JSON.parse(u);renderFields();render()};
+$('reset').onclick=()=>{pushUndo();S.cur=savedState();renderFields();render()};
+function savedState(){const c=clone(S.base);for(const p of (S.saved&&S.saved.patches)||[]){const i=S.ep.files.findIndex(f=>f.path===p.file);if(i>=0)setP(c[i],p.path,p.value)}return c}
 $('prev').onclick=()=>showScene(Math.max(0,S.sc-1));$('next').onclick=()=>showScene(Math.min(S.ep.scenes.length-1,S.sc+1));
 $('guide').onchange=render;$('ep').onchange=e=>openEp(e.target.value);
 $('mode').onclick=ev=>{const m=ev.target.dataset.m;if(!m)return;S.mode=m;try{localStorage.setItem('shorts-mode',m)}catch(e){}setMode();render()};

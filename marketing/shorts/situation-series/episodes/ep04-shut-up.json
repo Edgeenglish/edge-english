@@ -11,7 +11,7 @@
       "무료 레벨테스트 | edgeenglish.kr"
     ],
     "size": 36,
-    "top": 165,
+    "top": 205,
     "title_top": 303,
     "start": 10.8,
     "end": 99,
@@ -200,15 +200,15 @@
         "type": "end",
         "line": 7,
         "lines": [
-          "팔로우하시고",
+          "구독하시고",
           "짧지만 기억에 확 남는",
           "영어 꿀팁 받아보세요!"
         ],
-        "underline": "팔로우하시고",
+        "underline": "구독하시고",
         "brand": ""
       }
     ],
-    "content_dy": 60,
+    "content_dy": 80,
     "underline_anim": {
       "start": 12.454,
       "dur": 0.6
