@@ -445,7 +445,8 @@ def main():
     fc.append("sine=f=880:d=0.12,afade=out:st=0.06:d=0.06,volume=0.25[c1];sine=f=1320:d=0.16,afade=out:st=0.08:d=0.08,volume=0.25,adelay=120|120[c2];"
               "[c1][c2]amix=inputs=2:normalize=0,aresample=48000,aformat=channel_layouts=stereo[chime]")
     fc.append(f"[ac]aresample=48000,aformat=channel_layouts=stereo,adelay={int(INTRO * 1000)}|{int(INTRO * 1000)},apad=whole_dur={total:.3f}[main]")
-    vo = [(ep["guide_voice"]["file"], tmap(segs, ep["guide_voice"]["at"]) + 0.1, ep["guide_voice"].get("volume", 1.0)),
+    GV = {"file": "audio/guide_1.5x.mp3", "volume": 1.1, **ep.get("guide_voice", {})}  # 안내 음성: 시리즈 고정 (12/1)
+    vo = [(GV["file"], tmap(segs, GV["at"]) + 0.1, GV.get("volume", 1.0)),
           (R["voice"], rv_at, R.get("volume", 1.0)), (C["voice"], cta_at, C.get("volume", 1.0))]
     if C.get("signature"):
         vo.append((os.path.relpath(os.path.join(SS, "audio", "signature-edge-best.mp3"), base), cta_at + cta_len + 0.05, 1.0))
