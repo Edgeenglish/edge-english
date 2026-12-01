@@ -265,8 +265,8 @@ def connecting(ep, base, dots):
     """밝은 화상수업 대기 화면: 원형 프로필 + 이름 + Connecting(점 개수 dots)"""
     im, d = layer()
     d.rectangle([0, BAND, W, H], fill=(243, 244, 247, 255))
-    ph = Image.open(os.path.join(base, ep["profile"])).convert("RGB")
-    fx, fy, fs = ep.get("profile_crop", [0.5, 0.33, 0.42])  # 얼굴 중심(비율)·크기(가로 비율)
+    ph = Image.open(os.path.join(base, ep.get("profile", "assets/emma-hiking.webp"))).convert("RGB")  # 접속 화면 Emma 사진: 시리즈 고정 (12/1)
+    fx, fy, fs = ep.get("profile_crop", [0.5, 0.5, 0.97])  # 얼굴 중심(비율)·크기(가로 비율)
     pw, phh = ph.size; s = int(pw * fs)
     cx, cy = int(pw * fx), int(phh * fy)
     face = ph.crop((cx - s // 2, cy - s // 2, cx + s // 2, cy + s // 2)).resize((300, 300), Image.LANCZOS)
@@ -327,7 +327,7 @@ def main():
     PLATFORM = sys.argv[2] if len(sys.argv) > 2 else "유튜브"  # 마지막 화면 프로필 캡처: 유튜브 / 인스타
     ep = json.load(open(ep_path, encoding="utf-8"))
     global INTRO
-    INTRO = ep.get("intro", 1.3)
+    INTRO = ep.get("intro", 1.5)  # 접속 화면 길이: 시리즈 고정 1.5초
     base = os.path.dirname(os.path.abspath(ep_path)) + "/.."
     src = os.path.join(base, ep["source"])
     lay = os.path.join(base, "output", "layers", ep["name"]); os.makedirs(lay, exist_ok=True)
