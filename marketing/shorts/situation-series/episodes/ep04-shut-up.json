@@ -35,7 +35,7 @@
     {
       "start": 0.4,
       "end": 1.4,
-      "top": 1250,
+      "top": 1450,
       "en": [
         [
           [
@@ -46,12 +46,14 @@
       ],
       "ko": [
         "있짜나"
-      ]
+      ],
+      "en_size": 52,
+      "ko_size": 40
     },
     {
       "start": 1.4,
       "end": 2.75,
-      "top": 1250,
+      "top": 1450,
       "en": [
         [
           [
@@ -62,12 +64,14 @@
       ],
       "ko": [
         "나 승진했어!><"
-      ]
+      ],
+      "en_size": 52,
+      "ko_size": 40
     },
     {
       "start": 2.75,
       "end": 4.62,
-      "top": 1250,
+      "top": 1450,
       "en": [
         [
           [
@@ -78,7 +82,9 @@
       ],
       "ko": [
         "쎠럽! 진짜?!"
-      ]
+      ],
+      "en_size": 52,
+      "ko_size": 40
     }
   ],
   "badges": [
@@ -145,8 +151,8 @@
     "hold": 0.4,
     "text_scale": 1.35,
     "voice": {
-      "file": "audio/ep04-learn-voice-v3.wav",
-      "timing": "audio/ep04-learn-voice-v3.timing.json",
+      "file": "audio/ep04-learn-voice-v3-nosig.wav",
+      "timing": "audio/ep04-learn-voice-v3-nosig.timing.json",
       "at": 0.05,
       "volume": 1.0
     },
@@ -194,11 +200,11 @@
         "type": "end",
         "line": 7,
         "lines": [
-          "구독하시고",
+          "팔로우하시고",
           "짧지만 기억에 확 남는",
           "영어 꿀팁 받아보세요!"
         ],
-        "underline": "구독하시고",
+        "underline": "팔로우하시고",
         "brand": ""
       }
     ],
