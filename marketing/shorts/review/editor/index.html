@@ -73,7 +73,6 @@ canvas{display:block;border-radius:14px;background:#000;touch-action:none;box-sh
       <div class="seg" id="mode" role="group" aria-label="보기">
         <button data-m="raw">원본</button><button data-m="ig">인스타 UI</button><button data-m="yt">유튜브 UI</button>
       </div>
-      <label class="tg"><input type="checkbox" id="guide" checked>안전선</label>
       <div class="nav"><button class="btn" id="prev" aria-label="이전 장면">‹</button><button class="btn" id="next" aria-label="다음 장면">›</button></div>
     </div>
     <div id="cans"></div>
@@ -91,8 +90,8 @@ canvas{display:block;border-radius:14px;background:#000;touch-action:none;box-sh
 <script>
 {
 const W=1080,H=1920,ASC=.952,DSC=.242,MID=.355,TW=756;
-/* 안전선 = 첨부한 인스타·유튜브 UI 그림에서 잰 값 (아래 UI 시작 y · 오른쪽 버튼 줄 시작 x). 원본 보기는 두 앱 중 좁은 쪽 */
-const GUIDE={ig:{b:1719,r:913},yt:{b:1612,r:943},raw:{b:1612,r:913}},OVL={ig:'overlays/instagram-reels-ui.png',yt:'overlays/youtube-shorts-ui.png'},MASK={};
+/* 인스타·유튜브 UI = 대표가 준 PNG 그대로 (1080x1920 전체에 겹침). 경고 = 글자가 그 PNG 의 보이는 픽셀과 겹칠 때 */
+const OVL={ig:'overlays/instagram-reels-ui.png',yt:'overlays/youtube-shorts-ui.png'},MASK={};
 const COL={white:'#ffffff',yellow:'#FFD401',yellow_hl:'#FED100',purple:'#7D5FFF',lavender:'#AA96FF',navy:'#140F33',black:'#000000',gray:'#4A4A4A'};
 const EMO=/(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)/u;
 const $=id=>document.getElementById(id);
@@ -270,7 +269,6 @@ function render(){const sc=scene(),modes=wide?['raw','ig','yt']:[S.mode];const b
     sc.els.forEach((el,k)=>{const e=S.cur[el.f];BOX=first?[1e9,1e9,-1e9,-1e9]:null;let r={};try{r=K[el.kind].draw(c,e,el)||{}}catch(err){console.error(err)}
       if(first)S.boxes[k]={box:BOX,pos:r}});BOX=null;
     const m=cv.dataset.m;if(m!=='raw'){const src=m==='ig'?'overlays/instagram-reels-ui.png':'overlays/youtube-shorts-ui.png';if(S.imgs[src])c.drawImage(S.imgs[src],0,0,W,H)}
-    if($('guide').checked){c.save();c.setLineDash([18,12]);c.lineWidth=4;c.strokeStyle='rgba(255,40,40,.9)';c.beginPath();const G=GUIDE[m];c.moveTo(0,G.b);c.lineTo(W,G.b);c.moveTo(G.r,0);c.lineTo(G.r,H);c.stroke();c.restore()}
     if(S.sel!=null&&S.boxes[S.sel]){const b=S.boxes[S.sel].box;c.save();c.setLineDash([14,10]);c.lineWidth=5;c.strokeStyle='#7D5FFF';c.strokeRect(b[0]-10,b[1]-10,b[2]-b[0]+20,b[3]-b[1]+20);c.restore()}
     first=false}
   warn();updMove();status()}
@@ -343,7 +341,7 @@ $('undo').onclick=()=>{const u=S.undo.pop();if(!u)return;S.cur=JSON.parse(u);ren
 $('reset').onclick=()=>{pushUndo();S.cur=savedState();renderFields();render()};
 function savedState(){const c=clone(S.base);for(const p of (S.saved&&S.saved.patches)||[]){const i=S.ep.files.findIndex(f=>f.path===p.file);if(i>=0)setP(c[i],p.path,p.value)}return c}
 $('prev').onclick=()=>showScene(Math.max(0,S.sc-1));$('next').onclick=()=>showScene(Math.min(S.ep.scenes.length-1,S.sc+1));
-$('guide').onchange=render;$('ep').onchange=e=>openEp(e.target.value);
+$('ep').onchange=e=>openEp(e.target.value);
 $('mode').onclick=ev=>{const m=ev.target.dataset.m;if(!m)return;S.mode=m;try{localStorage.setItem('shorts-mode',m)}catch(e){}setMode();render()};
 function setMode(){$('mode').hidden=wide;[...$('mode').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode))}
 addEventListener('resize',()=>{const w=matchMedia('(min-width:760px)').matches;if(w!==wide){wide=w;setMode()}later()});
