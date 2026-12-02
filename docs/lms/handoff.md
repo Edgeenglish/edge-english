@@ -1,3 +1,7 @@
+## ✅ 12/2 강사 휴무 보강 날짜를 휴무 전부터 고르기 — **운영 반영 끝** (H26(230), 브랜치 claude/zen-fermat-6osvwx)
+- migration **20261202150000_lms_leave_makeup_before_leave**: lms_makeup_options·lms_makeup_options_for_tutor 수강기간 안 시작일 greatest(오늘, 휴무 끝난 날) → 오늘, admin_leave_makeup_options greatest(내일, 휴무 끝) → 내일. 휴무 기간 시간은 lms_makeup_conflict 가 계속 막음(시험 DB STU-0129 확인: 휴무 전 438칸 나옴, 12/23~1/5 0칸). 운영 백업 snapshots 103, 메일 없음
+- 계기: STU-0007 12/23(Benny 휴무) 보강을 학생·강사가 12/19(토) 11:00 로 정했는데 1/5부터만 보임 → admin_makeup_confirm_now(kakao_agreed)로 운영진 대신 확정. 메일 4통 나감(학생·Benny 각 '보강 신청 접수' + '보강 확정', Resend 200)
+
 ## 🔧 12/2 지난 수강권 보강 이월 수 자동 반영 — 시험 DB 적용·시험 통과, **운영 적용 대표 답 대기** (브랜치 claude/brave-ride-uyw72q)
 - 원인: 11/22 lms_makeup_until 로 재등록(종료일까지 결제) 학생의 지난 수강권 보강을 새 종료일까지 잡게 했지만 lessons_carried_in 은 운영자 [보강 이월]로만 늘어 STU-0003 '전체 8 · 사용 2 · 남은 8'(맞는 값 10·2·8). 보강을 잡으면 수업이 지난 수강권에 들어가 '사용'도 안 늘었음
 - 대표 12/2: 근본 수정. 지난 수강권 상태(active)는 그대로 둠 — completed 로 바꾸면 student_screen(v_open)에서 그 보강이 사라짐
