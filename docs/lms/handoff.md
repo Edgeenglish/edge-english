@@ -1,6 +1,8 @@
 ## ✅ 12/2 일회성 수업(홍보용 수업·데모 레슨 = 재등록 없는 특수 수강권) — **운영 반영 끝 (12/3 대표 '응', 운영 백업 snapshots 106 → migration 20261202200000, lms-prod a2c0f598 = lms-prod 위에 이 기능만)** (H26(233), 브랜치 claude/beautiful-hawking-bjhxcl)
 - 운영 등록(12/3): 홍보용 이O솔 STU-0015 · Benny · 12/2(수) 11:30 KST 진행 완료(Class Record 'Promo class') + 12/8·12/15·12/22(화) 11:00 KST 예정, 변경권 1(묶음 special_passes 8396781c…). 메일 = Benny 'New classes scheduled' 1통(발송·support@ 숨은참조 도착 확인). 이O솔 수업 알림(24시간·2시간 전)은 학생 '보강 알림' 설정대로 6통 예정(대표 승인, 설정 그대로). 누적 학습 시간 0 그대로·정규 변경권 그대로·노쇼 보상 0·안내(lesson_notices) 0
-- 데모(Bryan 12/3 11:30 KST)는 Bryan 이 운영 DB에 없어 미등록 — 대표가 등록 여부 확인 중
+- 데모(Bryan 12/3 11:30 KST): 다른 세션이 12/3 02:17 KST 에 STU-0015 정규 수강권 수업(kind regular, lesson 14b5e14a…)으로 이미 만듦 → 일회성으로 중복 등록 안 함(대표 결정 대기)
+- 12/3 migration **20261203100000_lms_special_change_mails** (시험 DB 적용, 운영 미적용): 취소·일정 변경 메일(강사 A 'Class canceled'·B 'Class rescheduled' / 학생 사유별), admin_special_lesson_cancel(p_lesson, p_reason admin|tutor), 변경권은 cancel_reason 'student' 만 셈, 메일 제목 날짜 'Tue, 8 Dec'. 시험 DB 롤백 시험으로 문구 6통 확인(실제 발송 0). 화면: 운영자 취소 버튼 2개(운영진 사정/강사 사정), 학생 취소 시트 문구 3가지
+- 급여 기준: H26(226 보충) ①~⑤ (취소 페이 12/3 대표 확정)
 - 되돌리기: DB = snapshots 106 `_functions_before` 7개 실행 + 새 함수 권한 회수(특수 수업 줄은 [수업 취소]) / 코드 = lms-prod 를 aa541666 으로
 - 강사 가능 시간 검사 생략은 lms_special_conflict(운영자 일회성 수업 등록·일정 변경·회차 추가·되돌리기)에만. 학생 변경·보강 신청은 기존 lms_makeup_conflict 그대로
 - 인센티브: pay_policies 표에 규칙 칸만 있고 계산 함수는 없음(12/2 보고 중 '계산이 있다'는 말은 틀림)
