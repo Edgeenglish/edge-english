@@ -5,7 +5,7 @@
  * 바꾸는 것:
  *   '희망 수업 시작 시각 (지금 사는 곳의 시각 기준)' (요일 × 시각 체크 표)
  *     → 지우지 않고 맨 끝 '보관' 섹션으로 옮겨 숨김 (예전 응답·LMS 시간표 연동은 그대로 남음)
- *   그 자리에 '희망 수업 요일·시간' (긴 글 칸, 필수) 새로 넣음
+ *   그 자리에 '희망 수업시간' (긴 글 칸, 필수) 새로 넣음. 보관 섹션의 옛 '희망 수업시간'(10/21 이전 응답)은 그대로
  * - 2026-12-03 대표: 표는 삭제하지 말고 숨기기만. LMS 연동이 좀 떨어져도 괜찮음
  * - LMS 신규 등록 화면은 새 칸을 '희망 요일·시간'에 학생이 쓴 그대로 보여 줌 (src/lms/admin/form-applications.ts)
  * - 다른 질문·응답·시트 연결은 건드리지 않음
@@ -17,7 +17,8 @@
 const FORM_ID = '163rAf9Jn-bCxNN8Px38G2BgUTfK-AeixxIlTLedjXNs';
 
 const GRID = '희망 수업 시작 시각 (지금 사는 곳의 시각 기준)';
-const NEW_TEXT = '희망 수업 요일·시간';
+// 제목을 옛 자유 서술 질문과 같게 → 지금 올라가 있는 LMS(운영·시험)도 코드 배포 없이 바로 읽음 (form-applications.ts /^희망 수업시간/)
+const NEW_TEXT = '희망 수업시간';
 const ARCHIVE = '보관: 예전 질문 (학생에게 안 보임)';
 const TEXT_HELP = '수업할 수 있는 요일과 시간을 편하게 적어 주세요. 여러 개 적어 주실수록 강사 매칭이 빨라요.\n' +
   '예) 화·목 저녁 7시 30분 이후 / 토요일 오전 10시~12시\n' +
@@ -47,10 +48,9 @@ function 되돌리기() {
   const form = FormApp.openById(FORM_ID);
   const items = form.getItems();
   const archive = items.filter((it) => it.getTitle().trim().indexOf(ARCHIVE) === 0 && it.getType() === FormApp.ItemType.PAGE_BREAK);
-  const text = items.filter((it) => it.getTitle().trim() === NEW_TEXT);
+  const text = items.filter((it) => it.getTitle().trim() === NEW_TEXT && archive.length === 1 && it.getIndex() < archive[0].getIndex());
   const grid = items.filter((it) => it.getTitle().trim() === GRID && it.getType() === FormApp.ItemType.CHECKBOX_GRID);
   if (archive.length !== 1 || text.length !== 1 || grid.length !== 1) throw new Error('되돌릴 상태가 아닙니다. 아무것도 하지 않았습니다.');
-  if (text[0].getIndex() > archive[0].getIndex()) throw new Error('이미 되돌린 상태입니다. 아무것도 하지 않았습니다.');
   const at = text[0].getIndex();
   text[0].asParagraphTextItem().setRequired(false);
   form.moveItem(grid[0].getIndex(), at);
@@ -62,12 +62,12 @@ function 되돌리기() {
 function check_() {
   const form = FormApp.openById(FORM_ID);
   const items = form.getItems();
-  if (items.some((it) => it.getTitle().trim() === NEW_TEXT)) throw new Error('이미 바뀐 폼입니다 (' + NEW_TEXT + ' 질문이 있음). 아무것도 하지 않았습니다.');
   const grid = items.filter((it) => it.getTitle().trim() === GRID && it.getType() === FormApp.ItemType.CHECKBOX_GRID);
   const archive = items.filter((it) => it.getTitle().trim().indexOf(ARCHIVE) === 0 && it.getType() === FormApp.ItemType.PAGE_BREAK);
   if (grid.length !== 1 || archive.length !== 1) {
     throw new Error('바꿀 질문을 정확히 찾지 못했습니다 (시간표 ' + grid.length + '개, 보관 섹션 ' + archive.length + '개). 아무것도 하지 않았습니다.');
   }
   if (grid[0].getIndex() > archive[0].getIndex()) throw new Error('시간표가 이미 보관 섹션 안에 있습니다. 아무것도 하지 않았습니다.');
+  if (items.some((it) => it.getTitle().trim() === NEW_TEXT && it.getIndex() < archive[0].getIndex())) throw new Error('이미 바뀐 폼입니다 (보관 섹션 앞에 ' + NEW_TEXT + ' 질문이 있음). 아무것도 하지 않았습니다.');
   return { form, grid: grid[0], archive: archive[0] };
 }
