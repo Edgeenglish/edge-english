@@ -1,3 +1,9 @@
+## ⏳ 12/2 학생 홈 '내 수강 정보' 수업 진행 현황(전체·사용·남은 수업, 진행 막대 없음) — **시험 DB·lms-test 반영, 운영 반영은 대표 결정 대기** (브랜치 claude/peaceful-volta-dr24ch, 968b0825)
+- 사용한 수업 = 시트에서 옮기기 전 쓴 수(import_checks.sheet_used) + LMS 완료 + 차감(6시간 미만 취소·변경권 없이 취소·결석), 지금 수강권만, 보상 수업 제외 (`src/lms/student/home.ts` passProgress). 남은 수업 = 기존 '남은 수업'과 같은 수
+- migration `20261202130000_lms_student_screen_used_before.sql` (student_screen 에 lessons_used_before 한 칸 추가, 메일·데이터 변화 없음): 시험 DB 적용 끝, 운영 DB 미적용(운영 함수에 바꿀 자리 있음 확인)
+- 운영 반영 = 운영 DB 백업 → 위 migration → lms-prod 에 파일 5개(StudentHome.tsx·home.ts·home.test.ts·live.ts·migration)
+- 운영 데이터 대조(12/2, 읽기만): 13명 중 11명 '사용+남은 = 전체'. STU-0003(전체 8·사용 2·남은 8: 지난 수강권 보강 2회가 남은 수업에 들어감, 지난 수강권이 아직 active) · STU-0010(전체 24·사용 3·남은 10: 1/5 이후 정규 수업 줄이 없음) 은 기존 '남은 수업' 숫자 문제, 이번 변경과 별개
+
 ## ⏭ 12/2 프로모 수업 LMS 반영 — **시안부터, 새 세션** (정책 원본 H26(227))
 - 프로모 수업 = 운영진이 강사에게 받는 20분 수업(릴스 촬영용), 강사 페이 1회 $3.66 고정(H26(227)). 대표 12/2: LMS에 수업 종류로 넣기 '응', **학생 통계·적립금·수강기간·변경권 등 학생 쪽에 절대 섞이면 안 됨**
 - 할 일: 어디에서 어떻게 보이는지 시안(PC·휴대폰) 먼저 — 운영자(입력·정산), 강사 Class Record·Schedule, 강사 페이 메일(H26(226)) 기준. 참고 `supabase/migrations/20261016000300_lms_payroll.sql`, `src/lms/class-type.ts`
