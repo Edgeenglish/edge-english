@@ -1,4 +1,4 @@
-## ✅ 12/2 학생 화면 시간대 안내 위치: PC는 왼쪽 메뉴 이름 아래(SideZone), 휴대폰은 위 띠 그대로 — lms-test 0ed64407 · **운영 반영 19171c7d (대표 12/2 '운영 반영해', lms-prod 위에 StudentHome.tsx 하나만, DB·메일 없음)** · 휴대폰 맨 위도 보라 띠 대신 작은 글자(대표 12/2, lms-test만, 운영 대기)
+## ✅ 12/2 학생 화면 시간대 안내 위치: PC는 왼쪽 메뉴 이름 아래(SideZone), 휴대폰은 위 띠 그대로 — lms-test 0ed64407 · **운영 반영 19171c7d (대표 12/2 '운영 반영해', lms-prod 위에 StudentHome.tsx 하나만, DB·메일 없음)** · 휴대폰 맨 위도 보라 띠 대신 작은 글자(대표 12/2) — **운영 반영 d9357fd2 (DB·메일 없음)**
 
 ## ✅ 12/2 학생 홈 '내 수강 정보' 수업 진행 현황 — **운영 반영 끝 (대표 '운영 반영해', 운영 DB 백업 snapshots 101 → migration 20261202130000, lms-prod e41737b9 = lms-prod 위에 이 기능 파일 5개만, 메일 없음)** (H26(228), 브랜치 claude/peaceful-volta-dr24ch)
 - 사용한 수업 = 시트에서 쓴 수(import_checks.sheet_used) + 완료 + 차감, 지금 수강권만, 보상 수업 제외 (`src/lms/student/home.ts` passProgress)
