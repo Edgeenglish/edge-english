@@ -420,6 +420,14 @@ export function studentActions(sb: SupabaseClient, adminStudentId: string | null
       const d = r.data as { level: string | null; goal: string | null; style: string | null; note_url: string | null; learned_min: number };
       return { level: d.level, goal: d.goal, style: d.style, noteUrl: d.note_url, learnedMin: d.learned_min ?? 0 };
     },
+    /** 누적 학습 시간 축하(꽃가루)를 이미 보여 준 누적 분 (20261202120000). 함수 없는 옛 DB 면 null → 꽃가루 안 띄움 */
+    learnedCelebrated: async (): Promise<number | null> => {
+      const r = await sb.rpc('student_learned_celebrated', { p_student: adminStudentId });
+      return r.error || typeof r.data !== 'number' ? null : r.data;
+    },
+    learnedCelebratedSet: async (min: number): Promise<void> => {
+      await sb.rpc('student_learned_celebrated_set', { p_student: adminStudentId, p_min: min });
+    },
     /** 내 자기소개 (20261129120000). 함수 없는 옛 DB 면 null (할 일·카드 숨김) */
     intro: async (): Promise<StudentIntro | null> => {
       const r = await sb.rpc('student_intro', { p_student: adminStudentId });

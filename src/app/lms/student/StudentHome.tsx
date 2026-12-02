@@ -59,6 +59,7 @@ import { tutorLateBand } from '@/lms/tutor/late';
 import { makeupTutorText, type RightRef } from '@/lms/student/live';
 import { renewalStage, type RenewalInfo } from '@/lms/student/renewal-apply';
 import RenewalApply from './RenewalApply';
+import { hm, learnedView, shouldCelebrate } from '@/lms/student/learned-milestones';
 
 type Tab = 'home' | 'schedule' | 'requests' | 'materials' | 'me';
 type Right = RightRef;
@@ -81,7 +82,8 @@ type Overlay =
   | { kind: 'regular' }
   | { kind: 'tutor_change' }
   | { kind: 'late'; lessonId: string }
-  | { kind: 'renew' };
+  | { kind: 'renew' }
+  | { kind: 'learned' };
 
 const TABS: { key: Tab; label: string; icon: string }[] = [
   { key: 'home', label: '홈', icon: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
@@ -588,6 +590,25 @@ export default function StudentHome(props: {
     actions.myInfo().then((x) => { if (alive) setInfo(x); }, () => {});
     return () => { alive = false; };
   }, [actions, s]);
+  // 누적 학습 시간 새 구간 달성 → 홈에서 꽃가루 1회 (대표 12/2, 20261202120000). 학생: DB 에 본 분을 저장해 새로고침·재로그인·다른 기기에서도 반복 안 함
+  // 운영자 보기: 학생 기록은 건드리지 않고 이 브라우저 탭에서 한 번만
+  const [confetti, setConfetti] = useState(false);
+  const celebrateChecked = useRef(false);
+  useEffect(() => {
+    if (tab !== 'home' || !info || celebrateChecked.current) return;
+    celebrateChecked.current = true;
+    const min = info.learnedMin;
+    const key = `edge-learned-celebrated:${location.search}:${min}`;
+    actions.learnedCelebrated().then((seen) => {
+      if (seen === null || !shouldCelebrate(min, seen)) return;
+      if (isAdminView) {
+        try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch { /* 저장 못 해도 한 번은 보임 */ }
+      } else {
+        actions.learnedCelebratedSet(min).catch(() => {});
+      }
+      if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) setConfetti(true);
+    }, () => {});
+  }, [tab, info, actions, isAdminView]);
   // 첫 수업 자기소개 (20261129120000): 등록하자마자 할 일, 쓴 뒤에는 내 정보에서 보고 고침
   const [intro, setIntro] = useState<StudentIntro | null>(null);
   useEffect(() => {
@@ -942,7 +963,7 @@ export default function StudentHome(props: {
 
       <div className="min-w-0 flex-1 pb-6 pt-3 lg:pb-0 lg:pt-0">
         {props.adminBar && <div className="grid px-4 pt-3 lg:px-0 lg:pt-0">{props.adminBar}</div>}
-        <div className={`grid gap-2 px-4 pb-3 lg:px-0 lg:pb-4 lg:pt-1 ${askTz || (tab === 'home' && info) || linkNote ? '' : 'lg:hidden'}`}>
+        <div className={`grid gap-2 px-4 pb-3 lg:px-0 lg:pb-4 lg:pt-1 ${askTz || linkNote ? '' : 'lg:hidden'}`}>
           {askTz && (
             <section aria-label="시간대 확인" className="grid gap-2.5 rounded-[14px] border border-[#d9d0ff] bg-[#f3f0ff] px-3.5 py-3">
               <p className="text-[15px] font-semibold leading-relaxed text-[#1d1b2b]">
@@ -964,7 +985,7 @@ export default function StudentHome(props: {
           {/* '변경'은 시간대 기억값을 못 읽어도 항상 (배지 모양이 나중에 바뀌지 않게) — 바꾸기는 그대로 저장 함수가 처리 */}
           {/* PC 는 왼쪽 메뉴 이름 아래(SideZone), 휴대폰만 여기 (12/2 대표) */}
           <div className="grid lg:hidden"><SideZone change={zoneChange} top /></div>
-          {tab === 'home' && info && <LearnedBand minutes={info.learnedMin} />}
+          {confetti && <Confetti onDone={() => setConfetti(false)} />}
           {linkNote && (
             <p role="status" className="flex items-start justify-between gap-2 rounded-[12px] border border-[#d9d0ff] bg-[#f3f0ff] px-3.5 py-2.5 text-[14px] font-semibold leading-relaxed text-[#3a22b0]">
               <span>{linkNote}</span>
@@ -993,7 +1014,9 @@ export default function StudentHome(props: {
         {/* 홈 (11/11 대표 최신 시안, 모든 학생 같은 순서): (시간대·누적 학습 시간은 위) → 재등록 안내 → 할 일 → 다음 수업 → 수업 변경·취소/보강 신청 → 공지.
             수강·결제·적립금은 '내 정보'에만 */}
         {tab === 'home' && (
-          <div className="grid gap-3.5 px-4 lg:max-w-[760px] lg:px-0">
+          <div className="grid grid-cols-1 gap-3.5 px-4 lg:max-w-[760px] lg:px-0">
+            {info && <LearnedBand minutes={info.learnedMin} onRecord={() => setOverlay({ kind: 'learned' })} />}
+            <NoticeBar notices={notices} onAll={() => setOverlay({ kind: 'notices' })} />
             {renewalCard}
             {todoBars}
             {nextCard}
@@ -1021,7 +1044,6 @@ export default function StudentHome(props: {
                 <span className="text-[#8b88a0]">›</span>
               </button>
             )}
-            <NoticeBox notices={notices} onOpen={openNotice} onAll={() => setOverlay({ kind: 'notices' })} />
           </div>
         )}
 
@@ -1329,6 +1351,7 @@ export default function StudentHome(props: {
               onSubmit={async (items, reason, start) => { const v = await run(() => actions.regularRequest(items, reason, start), ''); await reloadChangeReqs(); return !!v; }}
               onWithdraw={async (id) => { const v = await run(() => actions.regularWithdraw(id), ''); await reloadChangeReqs(); return !!v; }} />
           )}
+          {overlay.kind === 'learned' && info && <LearnedRecord minutes={info.learnedMin} />}
           {overlay.kind === 'renew' && rInfo && (
             <RenewalApply info={rInfo} actions={actions.renewal} onChanged={setRInfo}
               slotsText={slotText ? slotText.map((x) => x.short).join(', ') : null}
@@ -2151,16 +2174,66 @@ const tzLabel = (tz: string) => {
   return n === tz ? `${koZoneCity(tz)} (${tz})` : n;
 };
 
-/** 홈 '나의 누적 학습 시간' (11/11 대표: 시간대 띠처럼 가볍게, 숫자는 작게) */
-function LearnedBand({ minutes }: { minutes: number }) {
-  // 11/11 대표 콤팩트 시안: 얇은 베이지 띠, 늘 '○시간 ○분', 제목·숫자·문구 사이 간격
-  const text = `${Math.floor(minutes / 60)}시간 ${minutes % 60}분`;
+/** 홈 '나의 누적 학습 시간' 카드 (대표 12/2 시안: 진행률 바 · 다음 목표 · 최근 달성 구간 메시지 · 달성 기록, 구간은 learned-milestones.ts) */
+function LearnedBand({ minutes, onRecord }: { minutes: number; onRecord: () => void }) {
+  const v = learnedView(minutes);
   return (
-    <p aria-label="나의 누적 학습 시간" className="flex w-fit flex-wrap items-baseline gap-x-2.5 gap-y-0.5 rounded-[18px] bg-[#f5f1e9] px-3 py-[7px] leading-snug">
-      <span className="text-[11px] font-semibold text-[#7a6d5a]">나의 누적 학습 시간</span>
-      <b className="whitespace-nowrap text-[12.5px] font-extrabold text-[#4a3726]">{text}</b>
-      <span className="text-[11px] font-normal text-[#9a8e7c]">영어 공부에는 비법이 없고 꾸준히 접할수록 늘어요. 벌써 이만큼이나 <span className="whitespace-nowrap font-normal text-[#9a8e7c]">쌓였어요🔥</span></span>
-    </p>
+    <section aria-label="나의 누적 학습 시간" className={`${card} px-4 py-4`}>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-[13px] font-medium text-[#55526a]">나의 누적 학습 시간</h2>
+        <button type="button" onClick={onRecord} disabled={v.achieved.length === 0}
+          className="-my-1.5 min-h-[32px] shrink-0 rounded-[8px] px-1.5 text-[12.5px] font-semibold text-[#5b3df0] hover:bg-[#f7f5fd] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#5b3df0] disabled:cursor-default disabled:text-[#c9c6d6] disabled:hover:bg-transparent">
+          달성 기록 ›
+        </button>
+      </div>
+      <p className="mt-1 text-[22px] font-extrabold text-[#1d1b2b]">{hm(minutes, true)}</p>
+      <p className="mt-1.5 text-[14px] leading-relaxed text-[#1d1b2b]">{v.message}</p>
+      <div role="progressbar" aria-label={v.next ? `다음 목표 ${v.next.hours}시간까지 진행률` : '진행률'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v.progress * 100)}
+        className="mt-2.5 h-[6px] overflow-hidden rounded-full bg-[#e8e7ec]">
+        <div className="h-full rounded-full bg-[#8fa98a]" style={{ width: `${Math.min(100, v.progress * 100)}%` }} />
+      </div>
+      {v.next && <p className="mt-2 text-[13px] text-[#55526a]">다음 목표: {v.next.hours}시간 · {hm(v.next.leftMin)} 남았어요!</p>}
+    </section>
+  );
+}
+
+/** '달성 기록 ›' 팝업: 달성한 구간만, 최신부터 */
+function LearnedRecord({ minutes }: { minutes: number }) {
+  const { achieved } = learnedView(minutes);
+  return (
+    <div className="grid gap-3">
+      <h2 className="text-[18px] font-bold">달성 기록</h2>
+      <ol className="grid gap-2.5">
+        {achieved.map((x) => (
+          <li key={x.hours} className={`${card} px-4 py-3.5`}>
+            <p className="text-[15px] font-extrabold text-[#1d1b2b]">{x.hours}시간 달성</p>
+            <p className="mt-1 text-[14px] leading-relaxed text-[#1d1b2b]">{x.message}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** 새 구간 달성 꽃가루 (약 3초, 한 번). 화면 누르기를 막지 않음 */
+function Confetti({ onDone }: { onDone: () => void }) {
+  const pieces = useMemo(() => Array.from({ length: 70 }, (_, i) => ({
+    left: Math.random() * 100, delay: Math.random() * 0.6, dur: 2.2 + Math.random() * 1.2, drift: (Math.random() - 0.5) * 160,
+    rot: Math.random() * 720 - 360, w: 6 + Math.random() * 5, round: i % 3 === 0,
+    color: ['#8fa98a', '#5b3df0', '#f4b740', '#ef7d8c', '#7cc4f2', '#f6d365'][i % 6],
+  })), []);
+  useEffect(() => { const t = setTimeout(onDone, 3800); return () => clearTimeout(t); }, [onDone]);
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-0 z-30 overflow-hidden">
+      <style>{`@keyframes edge-confetti{0%{transform:translate3d(0,-20px,0) rotate(0);opacity:1}85%{opacity:1}100%{transform:translate3d(var(--dx),105vh,0) rotate(var(--rot));opacity:0}}`}</style>
+      {pieces.map((p, i) => (
+        <span key={i} className="absolute top-0 block" style={{
+          left: `${p.left}%`, width: p.w, height: p.round ? p.w : p.w * 0.45, background: p.color, borderRadius: p.round ? '50%' : 2,
+          animation: `edge-confetti ${p.dur}s ${p.delay}s cubic-bezier(.25,.6,.45,1) forwards`, transform: 'translateY(-20px)',
+          ['--dx' as string]: `${p.drift}px`, ['--rot' as string]: `${p.rot}deg`,
+        } as React.CSSProperties} />
+      ))}
+    </div>
   );
 }
 
@@ -2462,24 +2535,35 @@ function NoticeRow({ n, onOpen }: { n: StudentNotice; onOpen: (id: string) => vo
   return (
     <button type="button" onClick={() => onOpen(n.id)} className="flex min-h-[52px] w-full items-center gap-2 border-t border-[#eeecf4] py-2.5 text-left first:border-0">
       {!n.read && <span aria-label="새 공지" className="shrink-0 text-[11px] font-extrabold text-[#d93025]">N</span>}
-      <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{n.title}</span>
+      <span className="min-w-0 flex-1 break-keep text-[14px] font-semibold">{n.title}</span>
       <span className="shrink-0 text-[12px] text-[#6b6880]">{n.startsOn.replaceAll('-', '.')}</span>
       <span className={`shrink-0 text-[12px] font-semibold ${n.read ? 'text-[#6b6880]' : 'text-[#d93025]'}`}>{n.read ? '확인함' : '미확인'}</span>
     </button>
   );
 }
-function NoticeBox({ notices, onOpen, onAll }: { notices: StudentNotice[]; onOpen: (id: string) => void; onAll: () => void }) {
+/** 홈 공지 한 줄 (대표 12/2): 안 읽은 공지 중 최신 1개 제목 + '외 N건' + 그 공지 날짜. 다 읽었으면 '새로운 공지가 없어요.' 누르면 전체 목록 (목록만 열어서는 읽음 아님) */
+function NoticeBar({ notices, onAll }: { notices: StudentNotice[]; onAll: () => void }) {
+  const unread = notices.filter((n) => !n.read); // 이미 최신 등록순 (student_notices)
+  const top = unread[0];
   return (
-    <section aria-label="공지사항" className={`${card} px-4 pb-1.5 pt-3.5`}>
-      <div className="flex items-center justify-between">
-        <h2 className="text-[15px] font-bold">공지사항</h2>
-        {notices.length > 2 && (
-          <button type="button" onClick={onAll} className="min-h-[36px] text-[13px] font-semibold text-[#4b2fd6]">전체보기 ›</button>
-        )}
-      </div>
-      {notices.length === 0 && <p className="py-3 text-[14px] text-[#6b6880]">게시된 공지가 없어요.</p>}
-      {notices.slice(0, 2).map((n) => <NoticeRow key={n.id} n={n} onOpen={onOpen} />)}
-    </section>
+    <button type="button" aria-label="공지사항 전체 보기" onClick={onAll} disabled={notices.length === 0}
+      className={`${card} flex min-h-[52px] w-full items-center gap-2 px-4 text-left text-[14px] disabled:cursor-default`}>
+      <span className="shrink-0 font-bold">공지사항</span>
+      {top ? (
+        <>
+          <span aria-label="새 공지" className="shrink-0 text-[11px] font-extrabold text-[#d93025]">N</span>
+          <span className="min-w-0 flex-1 truncate">{top.title}</span>
+          {unread.length > 1 && <span className="shrink-0 text-[12px] text-[#6b6880]">외 {unread.length - 1}건</span>}
+          <span className="shrink-0 text-[12px] text-[#6b6880]">{top.startsOn.replaceAll('-', '.')}</span>
+          <span className="shrink-0 text-[#8b88a0]">›</span>
+        </>
+      ) : (
+        <>
+          <span className="min-w-0 flex-1 truncate text-[#6b6880]">새로운 공지가 없어요.</span>
+          {notices.length > 0 && <span className="shrink-0 text-[12.5px] font-semibold text-[#5b3df0]">전체 보기 ›</span>}
+        </>
+      )}
+    </button>
   );
 }
 function NoticeList({ notices, onOpen }: { notices: StudentNotice[]; onOpen: (id: string) => void }) {
@@ -2493,9 +2577,9 @@ function NoticeList({ notices, onOpen }: { notices: StudentNotice[]; onOpen: (id
 function NoticeDetail({ n }: { n: StudentNotice }) {
   return (
     <div className="grid gap-2">
-      <p className="text-[12px] text-[#6b6880]">{fmtDate(n.startsOn)}</p>
+      <p className="text-[12px] text-[#6b6880]">{n.startsOn.replaceAll('-', '.')}</p>
       <h2 className="text-[18px] font-bold">{n.title}</h2>
-      <p className="whitespace-pre-line text-[14px] leading-relaxed text-[#3d3a52]">{n.body}</p>
+      <p className="whitespace-pre-line break-keep text-[14px] leading-relaxed text-[#3d3a52]">{n.body}</p>
     </div>
   );
 }
