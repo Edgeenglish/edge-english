@@ -2683,7 +2683,7 @@ function NoticeDetail({ n }: { n: StudentNotice }) {
     <div className="grid gap-2">
       <p className="text-[12px] text-[#6b6880]">{n.startsOn.replaceAll('-', '.')}</p>
       <h2 className="text-[18px] font-bold">{n.title}</h2>
-      <p className="whitespace-pre-line text-[14px] leading-relaxed text-[#3d3a52]">{n.body}</p>
+      <p className="whitespace-pre-line break-keep text-[14px] leading-relaxed text-[#3d3a52]">{n.body}</p>
     </div>
   );
 }
