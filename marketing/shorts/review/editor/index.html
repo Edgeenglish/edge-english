@@ -138,6 +138,9 @@ function wrapEn(c,t,w,s,avail){if(len(c,w,s,t)<=avail)return[t];let cuts=[];for(
   if(!cuts.length)for(let k=0;k<t.length;k++)if(t[k]===' ')cuts.push(k);if(!cuts.length)return[t];
   const k=cuts.reduce((a,b)=>Math.abs(b-t.length/2)<Math.abs(a-t.length/2)?b:a);return[t.slice(0,k).trim(),t.slice(k).trim()]}
 
+/* 가운데 정렬 한 줄 (색 조각·이모지), y = 줄 가운데 — build_thumb_correction.py draw_segs 와 같은 기준 */
+function segMid(c,segs,w,s,cy){const tot=segs.reduce((a,x)=>a+len(c,w,s,x[0]),0);let x=540-tot/2;for(const [t,col] of segs){x+=txt(c,t,x,cy,w,s,COL[col]||col,0,'','lm')}}
+
 /* 링크 클릭 유도 화면 (상황극 link_card · 미니 수업 cta 같은 모양) */
 function linkCard(c,o,cap,btnDefault,textKey,textDefault){
   darkBg(c);const CX=540,Y='#FED100';const t=o.button||btnDefault;const fb=fit(c,one(t),'Black',o.button_size||88,TW-90);const tw=len(c,'Black',fb,t),bh=Math.floor(fb*1.8),y=o.top??400;
@@ -215,6 +218,12 @@ const K={
    return{y:N.date_top}},
   move:()=>({y:P('note','date_top'),x:P('note','dx')}),
   fields:e=>[{l:'날짜',p:P('note','date')},...e.note.lines.flatMap((sg,li)=>sg.map((x,si)=>({l:`${li+1}줄${sg.length>1?' · '+(x[1]==='red'?'빨강 굵게':(si?'뒤':'앞')):''}`,p:P('note','lines',li,si,0)})))]},
+ th_title:{name:()=>'썸네일 제목',draw(c,e){const T=e.thumb,s=T.title_size||88;let y=T.title_top??330;T.title.forEach(sg=>{segMid(c,sg,'Black',s,y);y+=T.title_lh||120});return{y:T.title_top??330}},
+  move:()=>({y:P('thumb','title_top'),x:P('thumb','title_dx')}),fields:e=>e.thumb.title.map((sg,li)=>({l:`${li+1}줄`,p:P('thumb','title',li,0,0)}))},
+ th_q:{name:()=>'썸네일 문제 칸',draw(c,e){const T=e.thumb,qy=T.q_top??1430,qh=T.q_box_h||200;rrect(c,90,qy-qh/2,990,qy+qh/2,40,'rgb(30,30,36)','#FED100',6);segMid(c,[[T.question,'white']],'Black',T.q_size||96,qy);return{y:qy}},
+  move:()=>({y:P('thumb','q_top'),x:P('thumb','q_dx')}),fields:()=>[{l:'문제 (한국어)',p:P('thumb','question')}]},
+ th_hint:{name:()=>'썸네일 작은 안내',draw(c,e){const T=e.thumb,y=T.hint_top??1590;segMid(c,T.hint,'Bold',T.hint_size||72,y);return{y}},
+  move:()=>({y:P('thumb','hint_top'),x:P('thumb','hint_dx')}),fields:e=>e.thumb.hint.map((x,i)=>({l:['앞','빨강 글자','뒤'][i]||`${i+1}`,p:P('thumb','hint',i,0)}))},
 };
 /* 글자 크기 (최대 크기: 줄이 756 폭을 넘으면 영상과 똑같이 자동으로 줄어듦) */
 const SZ={
@@ -231,6 +240,9 @@ const SZ={
  ml_choices:(e,el)=>[{l:'안내 문구',p:P('lines',el.i,'guide_size'),d:42,wp:P('lines',el.i,'wrap')},{l:'영어',p:P('lines',el.i,'en_size'),d:42},{l:'한국어',p:P('lines',el.i,'ko_size'),d:34}],
  ml_review:()=>[{l:'위 안내',p:P('review','title_size'),d:66,wp:P('review','wrap')},{l:'영어',p:P('review','en_size'),d:58},{l:'한국어',p:P('review','ko_size'),d:40}],
  ml_cta:()=>[{l:'노란 버튼',p:P('cta','button_size'),d:88},{l:'안내 한 줄',p:P('cta','text_size'),d:62,wp:P('cta','wrap')}],
+ th_title:()=>[{l:'제목',p:P('thumb','title_size'),d:88},{t:'제목 줄 간격',l:'간격',p:P('thumb','title_lh'),d:120}],
+ th_q:()=>[{l:'문제',p:P('thumb','q_size'),d:96},{t:'칸 높이',l:'칸 높이',p:P('thumb','q_box_h'),d:200}],
+ th_hint:()=>[{l:'작은 안내',p:P('thumb','hint_size'),d:72}],
  ml_note:()=>[{l:'노트 문장',p:P('note','size'),d:56},{l:'날짜',p:P('note','date_size'),d:40},{t:'날짜~문장 간격',l:'간격',p:P('note','date_gap'),d:78},{t:'문장 줄 간격',l:'간격',p:P('note','line_gap'),d:80}],
 };
 function titleFields(T,key){const o=[];T.forEach((sg,li)=>sg.forEach((_,si)=>{o.push({l:`${li+1}줄${sg.length>1?' · '+(si+1):''}`,p:P(key,li,si,0),color:P(key,li,si,1)})}));return o}

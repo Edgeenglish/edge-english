@@ -181,6 +181,10 @@ def correction(files, key):
             cap = save_cap(base, prof, f"{key}-{k}-{len(scenes)}")
             els = [{"kind": "ml_cta", "f": k, "plat": plat, "cap": cap}] + ([{"kind": "ml_promo", "f": k}] if f["json"].get("promo") else [])
             scenes.append({"label": f"마지막 홍보 ({plat}용)", "bg": None, "els": els})
+    if ep.get("thumb"):  # 썸네일(표지): 글자 없는 바탕 + 제목·문제·작은 안내 (build_thumb_correction.py 와 같은 배치)
+        TB = load("tb", os.path.join(SHORTS, "mini-lesson", "build_thumb_correction.py"))
+        scenes.append({"label": "썸네일", "bg": save_bg(TB.base_img(ep), f"{key}-thumb"),
+                       "els": [{"kind": "th_title", "f": 0}, {"kind": "th_q", "f": 0}, {"kind": "th_hint", "f": 0}]})
     return scenes
 
 

@@ -328,5 +328,44 @@
   "note_save": {
     "video": "output/RealtimeCorrection_노트저장_모션_5.5초_1080x1920.mp4",
     "voice_at": 1.0
+  },
+  "thumb": {
+    "title": [
+      [
+        [
+          "3초 만에 영어로",
+          "white"
+        ]
+      ],
+      [
+        [
+          "말할 수 있는 사람? 👇",
+          "yellow"
+        ]
+      ]
+    ],
+    "title_size": 88,
+    "title_top": 330,
+    "title_lh": 120,
+    "question": "“나 오늘 일이 많았어”",
+    "q_size": 96,
+    "q_top": 1420,
+    "q_box_h": 200,
+    "hint": [
+      [
+        "( ",
+        "#C8C8D0"
+      ],
+      [
+        "many work",
+        "#EB3C3C"
+      ],
+      [
+        " 아님! )",
+        "#C8C8D0"
+      ]
+    ],
+    "hint_size": 76,
+    "hint_top": 1580
   }
 }
