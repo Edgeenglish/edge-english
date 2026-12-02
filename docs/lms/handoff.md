@@ -5,6 +5,11 @@
 - 시험 DB: 되돌림 시험(미리 잡은 보강 → 새 수강권·+1 / 종료일 안 → 지난 수강권 / 휴무 → 그대로 / 끝난 뒤 실행 +1·다시 실행 0 / 넘어간 권리 예약 → 다시 안 셈) · 실제 lms_makeup_book 으로 예약 → 새 수강권·회차 4/26·이월 그대로 2. STU-0018 시험 데이터: 2차 결제일 11/18→11/16, 1차 11/19 수업 2개 '학생 취소' → 이월 2, 학생 홈 '전체 26 · 사용 3 · 남은 23' 화면 확인
 - 운영 미리 셈(읽기): 넘어갈 것 = STU-0003 11/9·11/16 두 개뿐
 - 남은 일: 운영 백업 → migration 적용 → STU-0003 전체 10 확인 · lms-prod 에 migration 파일 기록(화면 코드 변경 없음)
+## ✅ 12/2 수강 종료일 2227 오류(정규 일정 수정 중 자동 연장) 수정 — **운영 반영 끝** (H26(229), 브랜치 claude/zen-fermat-6osvwx)
+- migration **20261201100000_lms_regular_change_no_fault_extension_while_moving**: admin_regular_change 가 수업을 200년 뒤로 비켜 두는 동안 `lms.lessons_moving=on` → lessons_fault_extension·lessons_leave_extension 건너뜀, 끝난 뒤 lms_leave_sync_extension(→fault sync) 한 번. 시험 DB 시험(STU-0018 강사 귀책 1일 있는 상태에서 정규 일정 저장 → 귀책 연장 그대로·비켜 둔 수업 0, 되돌림). 운영 적용(백업 snapshots 99, admin_regular_change md5 시험=운영 be3fa474…), 메일 없음
+- STU-0007 정정(−73,043일, 종료일 1/6)은 12/2 다른 곳에서 이미 들어감(note 백업 backup.fix_20261202_enr_a9047275)
+- Leslie 11/3 STU-0001 → Normal + 학생 지각 20분 (tutor_record_class 운영자 대신, 메일·연장 변화 없음). Benny 11/2·11/3 휴가 3건은 이관 기록으로 이미 있음 → 그대로(대표 A)
+- 참고: STU-0011 2번째 수강권 귀책 1일(11/16)은 지금 귀책 수업 0건이지만 줄이지 않는 규칙으로 남음(손대지 않음)
 
 ## ✅ 12/2 학생 화면 시간대 안내 위치: PC는 왼쪽 메뉴 이름 아래(SideZone), 휴대폰은 위 띠 그대로 — lms-test 0ed64407 · **운영 반영 19171c7d (대표 12/2 '운영 반영해', lms-prod 위에 StudentHome.tsx 하나만, DB·메일 없음)** · 휴대폰 맨 위도 보라 띠 대신 작은 글자(대표 12/2) — **운영 반영 d9357fd2 (DB·메일 없음)**
 

@@ -6,6 +6,9 @@
 --  - 누적 시간 집계(student_my_info)는 바꾸지 않음. 다시 실행해도 같은 결과(이미 채운 값은 그대로)
 alter table students add column if not exists learned_celebrated_min integer;
 
+-- 새 칸만 채움: 수정 시각(updated_at)·변경 기록이 학생 전원에 찍히지 않게 이 채우기 동안만 트리거 끔
+alter table students disable trigger students_touch;
+alter table students disable trigger students_audit;
 update students s set learned_celebrated_min = coalesce(lg.minutes, 0) + coalesce((
     select sum(extract(epoch from (l.ends_at - l.starts_at)) / 60)::int
     from lessons l join class_status_rules r on r.status = l.class_status
@@ -13,6 +16,8 @@ update students s set learned_celebrated_min = coalesce(lg.minutes, 0) + coalesc
       and (lg.through_date is null or (l.starts_at at time zone 'Asia/Seoul')::date >= lg.through_date)), 0)
 from students s2 left join legacy_learned_minutes lg on lg.student_id = s2.id
 where s2.id = s.id and s.learned_celebrated_min is null;
+alter table students enable trigger students_touch;
+alter table students enable trigger students_audit;
 
 alter table students alter column learned_celebrated_min set default 0;
 alter table students alter column learned_celebrated_min set not null;
