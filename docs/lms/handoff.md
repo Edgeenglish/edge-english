@@ -1,4 +1,9 @@
-## ⏳ 12/2 일회성 수업(홍보용 수업·데모 레슨 = 재등록 없는 특수 수강권) — **시험 사이트 반영, 운영 미반영** (H26(233), 브랜치 claude/beautiful-hawking-bjhxcl)
+## ✅ 12/2 일회성 수업(홍보용 수업·데모 레슨 = 재등록 없는 특수 수강권) — **운영 반영 끝 (12/3 대표 '응', 운영 백업 snapshots 106 → migration 20261202200000, lms-prod a2c0f598 = lms-prod 위에 이 기능만)** (H26(233), 브랜치 claude/beautiful-hawking-bjhxcl)
+- 운영 등록(12/3): 홍보용 이O솔 STU-0015 · Benny · 12/2(수) 11:30 KST 진행 완료(Class Record 'Promo class') + 12/8·12/15·12/22(화) 11:00 KST 예정, 변경권 1(묶음 special_passes 8396781c…). 메일 = Benny 'New classes scheduled' 1통(발송·support@ 숨은참조 도착 확인). 이O솔 수업 알림(24시간·2시간 전)은 학생 '보강 알림' 설정대로 6통 예정(대표 승인, 설정 그대로). 누적 학습 시간 0 그대로·정규 변경권 그대로·노쇼 보상 0·안내(lesson_notices) 0
+- 데모(Bryan 12/3 11:30 KST)는 Bryan 이 운영 DB에 없어 미등록 — 대표가 등록 여부 확인 중
+- 되돌리기: DB = snapshots 106 `_functions_before` 7개 실행 + 새 함수 권한 회수(특수 수업 줄은 [수업 취소]) / 코드 = lms-prod 를 aa541666 으로
+- 강사 가능 시간 검사 생략은 lms_special_conflict(운영자 일회성 수업 등록·일정 변경·회차 추가·되돌리기)에만. 학생 변경·보강 신청은 기존 lms_makeup_conflict 그대로
+- 인센티브: pay_policies 표에 규칙 칸만 있고 계산 함수는 없음(12/2 보고 중 '계산이 있다'는 말은 틀림)
 - 시안 https://claude.ai/artifact/So4angVMBAQftwvATJYPkD (`docs/lms/previews/one-off-lessons-drafts.html`)
 - migration **20261202200000_lms_special_passes** (시험 DB 적용, 운영 미적용): special_passes 표, lessons.kind 'special'(enrollment_id 없음 → 수강기간·정규 변경권·재등록·첫 수업 안내·통계 자동 제외), lms_class_type promo/demo, student_screen(수강권 없어도 목록), student_my_info 누적 학습 시간 제외, tutor_record_class 노쇼 보상은 수강권 수업만, tutor_cancel_class 막음(화면 버튼도 숨김), 학생 알림 메일 '수업', lms_tutor_mail 끝줄을 데모만 'Reply to this email…'(WhatsApp 없음, app.tutor_mail_foot), 함수 admin_special_pass_create/lesson_add/move/cancel/restore/list · student_special_cancel · lms_special_credit_left · lms_special_conflict(보강과 같은 겹침 + 학생 본인 수업) · lms_special_tutor_mail(만들기·회차 추가 때 강사 메일 1통)
 - 코드: 운영자 `src/app/lms/admin/special/*`(새 메뉴 '일회성 수업', PC 목록+등록 / 휴대폰 목록 → [+ 수업 등록]) · `src/lms/admin/special.ts`(+test) · `ui.tsx` 탭 4개 · 학생 `home.ts`(숫자 제외)·`live.ts`·`StudentHome.tsx`(홍보용만 [변경·취소] → 변경권 시트, 데모 버튼 없음)·`fake-data.ts` · 강사 `screen.ts`·`TutorHome.tsx`(Cancel class·Student canceled 숨김) · `class-type.ts` · `lesson-change-live.ts`(운영자 수업 변경 화면에서 제외)
