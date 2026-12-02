@@ -1,3 +1,12 @@
+## ⏳ 12/2 일회성 수업(홍보용 수업·데모 레슨 = 재등록 없는 특수 수강권) — **시험 사이트 반영, 운영 미반영** (H26(233), 브랜치 claude/beautiful-hawking-bjhxcl)
+- 시안 https://claude.ai/artifact/So4angVMBAQftwvATJYPkD (`docs/lms/previews/one-off-lessons-drafts.html`)
+- migration **20261202200000_lms_special_passes** (시험 DB 적용, 운영 미적용): special_passes 표, lessons.kind 'special'(enrollment_id 없음 → 수강기간·정규 변경권·재등록·첫 수업 안내·통계 자동 제외), lms_class_type promo/demo, student_screen(수강권 없어도 목록), student_my_info 누적 학습 시간 제외, tutor_record_class 노쇼 보상은 수강권 수업만, tutor_cancel_class 막음(화면 버튼도 숨김), 학생 알림 메일 '수업', lms_tutor_mail 끝줄을 데모만 'Reply to this email…'(WhatsApp 없음, app.tutor_mail_foot), 함수 admin_special_pass_create/lesson_add/move/cancel/restore/list · student_special_cancel · lms_special_credit_left · lms_special_conflict(보강과 같은 겹침 + 학생 본인 수업) · lms_special_tutor_mail(만들기·회차 추가 때 강사 메일 1통)
+- 코드: 운영자 `src/app/lms/admin/special/*`(새 메뉴 '일회성 수업', PC 목록+등록 / 휴대폰 목록 → [+ 수업 등록]) · `src/lms/admin/special.ts`(+test) · `ui.tsx` 탭 4개 · 학생 `home.ts`(숫자 제외)·`live.ts`·`StudentHome.tsx`(홍보용만 [변경·취소] → 변경권 시트, 데모 버튼 없음)·`fake-data.ts` · 강사 `screen.ts`·`TutorHome.tsx`(Cancel class·Student canceled 숨김) · `class-type.ts` · `lesson-change-live.ts`(운영자 수업 변경 화면에서 제외)
+- 시험: vitest 587 · tsc · 시험 DB 롤백 시험(만들기·겹침·변경권 사용 1→0·늦은 취소 차감·되돌리기·데모에 채용 강사 거부·정규 enrollment/보강권 그대로) · 시험 DB 실제 데이터: STU-0018 ↔ Alex 홍보용 2회 12/3(목) 오후 8:00·9:00 한국 시간(메일 support@ 도착 확인) · 시험 사이트 실제 로그인 STU-0018(일정에 홍보용 2개)·Alex(Class Record 'Promo class') · 로컬 ?demo=1 PC·휴대폰
+- 급여·인센티브 계산 함수는 DB·코드에 없음(매달 Claude 대조 절차) → 대조 때 Promo class $3.66, Demo class 강사별 Held 1·2번째 $0·3번째부터 $3.66, 인센티브 산정 제외
+- 남은 것(대표 결정 대기): ① 홍보용 변경권으로 취소한 뒤 보강은 지금 운영자 [회차 추가]로만(학생 신청 화면 없음) ② 일회성 수업 취소·일정 변경 때 학생·강사 메일 없음(문구 필요) ③ 운영 반영
+- 참고: 로컬 `npm run test:db` 는 이 작업 전부터 20261125100000_level_test_results(auth.users 없음)에서 멈춤
+
 ## ✅ 12/2 학생 홈 누적 학습 시간 달성 축하 · 공지 한 줄 — **운영 반영 끝** (H26(233), 브랜치 claude/compassionate-babbage-knvwq7)
 - 수정: `src/lms/student/learned-milestones.ts`(구간·메시지, 새 구간은 배열에 한 줄) · `StudentHome.tsx`(LearnedBand·LearnedRecord·Confetti·NoticeBar, 하단 NoticeBox 삭제, 홈 칸 grid-cols-1) · `live.ts`(learnedCelebrated·Set) · migration `20261202120000`(students.learned_celebrated_min + 함수 2개)
 - 운영: 백업 snapshots 102 → migration → 편지 공지(announcements 1e9d002a…, 12/2~2027.12.31) → lms-prod. lms-prod 는 lms-test 와 달라 이 변경만 얹음(로컬 브랜치 prod-deploy). 되돌리기: lms-prod d9357fd2, DB snapshots 102
