@@ -33356,17 +33356,19 @@ begin
   execute replace(def, s, $s$case when l.kind in ('regular', 'special') then '수업' else '보강 수업' end$s$);
 end $p$;
 
--- ---------- 9. 겹침 검사 (강사 휴무·다른 수업·휴식·가능 시간 = 보강과 같은 검사 + 학생 본인 다른 수업) ----------
+-- ---------- 9. 겹침 검사 (강사 휴무·다른 수업·휴식·연속 수업 + 학생 본인 다른 수업. 지난 시각도 검사) ----------
 create or replace function lms_special_conflict(p_tutor uuid, p_student uuid, p_start timestamptz, p_min integer, p_ignore uuid)
 returns text language plpgsql stable security definer set search_path = public as $$
-declare v_end timestamptz := p_start + make_interval(mins => p_min);
+declare v_end timestamptz := p_start + make_interval(mins => p_min); v text;
 begin
-  if p_start <= now() then return '지난 시각'; end if;
   if exists (select 1 from lessons x where x.student_id = p_student and x.state <> 'canceled' and x.voided_at is null
              and x.id is distinct from p_ignore and x.starts_at < v_end and p_start < x.ends_at) then
     return '학생 다른 수업';
   end if;
-  return lms_makeup_conflict(p_tutor, p_student, p_start, v_end, false, p_ignore);
+  -- 강사와 직접 합의한 시각이라 강사 가능 시간·현지 근무 시각은 보지 않음 (휴무·다른 수업·휴식·연속 수업만)
+  v := lms_makeup_conflict(p_tutor, p_student, p_start, v_end, false, p_ignore);
+  if v like '강사 현지%' or v like '강사가 열어 둔 시간이 아님%' then return null; end if;
+  return v;
 end $$;
 revoke all on function lms_special_conflict(uuid, uuid, timestamptz, integer, uuid) from public, anon, authenticated;
 
@@ -33401,7 +33403,7 @@ begin
   select count(*), min(l.starts_at),
          string_agg(lms_mail_en_at(l.starts_at, lms_tutor_tz_at(tu.id, l.starts_at)), E'\n' order by l.starts_at)
     into v_cnt, v_first, v_list
-  from lessons l where l.id = any(p_lessons);
+  from lessons l where l.id = any(p_lessons) and l.starts_at > now();   -- 이미 한 수업은 메일에 안 넣음
   if coalesce(v_cnt, 0) = 0 then return null; end if;
   perform set_config('app.tutor_mail_foot', case when sp.purpose = 'demo' then 'Reply to this email if you have a question.' else '' end, true);
   v_id := lms_tutor_mail(tu.id, st.id, 'special_pass_created', 'special_pass:' || p_pass || ':' || array_to_string(p_lessons, ','),
@@ -33473,6 +33475,10 @@ begin
     values (p_student, p_tutor, 'special', v_pass, p_starts[i], p_starts[i] + make_interval(mins => v_min), 'scheduled', auth.uid())
     returning id into v_id;
     v_ids := v_ids || v_id;
+    -- 이미 한 수업(시작 시각이 지남)은 진행 완료로 기록 (운영자 대신, 메일 없음) → Class Record·급여 대조에 포함
+    if p_starts[i] <= now() then
+      perform tutor_record_class(v_id, 'held', case p_purpose when 'promo' then 'Promo class' else 'Demo class' end, null, false, null, false, null);
+    end if;
   end loop;
   perform lms_special_tutor_mail(v_pass, v_ids);
   return jsonb_build_object('ok', true, 'pass_id', v_pass, 'lessons', to_jsonb(v_ids));
@@ -33488,7 +33494,7 @@ begin
   if not is_admin() then raise exception '운영자만 할 수 있어요.' using errcode = '42501'; end if;
   select * into sp from special_passes where id = p_pass;
   if not found then raise exception '수업 묶음을 찾을 수 없어요.'; end if;
-  v_c := case when p_start is null then '날짜·시간 없음' else lms_special_conflict(sp.tutor_id, sp.student_id, p_start, sp.duration_min, null) end;
+  v_c := case when p_start is null then '날짜·시간 없음' when p_start <= now() then '지난 시각' else lms_special_conflict(sp.tutor_id, sp.student_id, p_start, sp.duration_min, null) end;
   if p_dry_run or v_c is not null then return jsonb_build_object('ok', v_c is null, 'conflict', v_c); end if;
   perform set_config('app.actor_id', auth.uid()::text, true);
   perform set_config('app.actor_via', 'admin_special_pass', true);
@@ -33510,7 +33516,7 @@ begin
   select * into l from lessons where id = p_lesson for update;
   if not found or l.kind <> 'special' then raise exception '일회성 수업이 아니에요.'; end if;
   if l.state <> 'scheduled' or l.voided_at is not null or l.starts_at <= now() then raise exception '예정 수업만 옮길 수 있어요.'; end if;
-  v_c := case when p_start is null then '날짜·시간 없음' else lms_special_conflict(l.tutor_id, l.student_id, p_start, (extract(epoch from l.ends_at - l.starts_at) / 60)::int, l.id) end;
+  v_c := case when p_start is null then '날짜·시간 없음' when p_start <= now() then '지난 시각' else lms_special_conflict(l.tutor_id, l.student_id, p_start, (extract(epoch from l.ends_at - l.starts_at) / 60)::int, l.id) end;
   if p_dry_run or v_c is not null then return jsonb_build_object('ok', v_c is null, 'conflict', v_c); end if;
   if p_start = l.starts_at then return jsonb_build_object('ok', true, 'repeated', true); end if;
   perform set_config('app.actor_id', auth.uid()::text, true);
@@ -33563,7 +33569,7 @@ begin
   select * into l from lessons where id = p_lesson for update;
   if not found or l.kind <> 'special' then raise exception '일회성 수업이 아니에요.'; end if;
   if l.state = 'scheduled' then return jsonb_build_object('ok', true, 'repeated', true); end if;
-  if l.state <> 'canceled' or l.voided_at is not null then raise exception '취소된 수업만 되돌릴 수 있어요.'; end if;
+  if l.state <> 'canceled' or l.voided_at is not null or l.starts_at <= now() then raise exception '시작 전 취소 수업만 되돌릴 수 있어요.'; end if;
   v_c := lms_special_conflict(l.tutor_id, l.student_id, l.starts_at, (extract(epoch from l.ends_at - l.starts_at) / 60)::int, l.id);
   if v_c is not null then return jsonb_build_object('ok', false, 'conflict', v_c); end if;
   perform set_config('app.actor_id', auth.uid()::text, true);
