@@ -74,7 +74,7 @@ h2{font-size:20px;margin:0 0 10px}
 <div class="wrap">
 <header>
   <h1>일회성 수업 시안</h1>
-  <p class="lead">운영자가 강사·받는 사람·횟수(1~5)를 고르면 그 횟수만큼만 수업이 생깁니다. 반복 수강권이 아니라서 마지막 수업 뒤에는 더 생길 수업도, 갈 알림도 없습니다. 위 버튼으로 종류를 바꿔 보세요. 이름·시간은 예시입니다.</p>
+  <p class="lead">운영자가 강사·받는 사람·횟수(직접 입력)를 정하면 그 횟수만큼만 수업이 생깁니다. 반복 수강권이 아니라서 마지막 수업 뒤에는 더 생길 수업도, 갈 알림도 없습니다. 위 버튼으로 종류를 바꿔 보세요. 이름·시간은 예시입니다.</p>
   <div class="rules">
     <div><b>수강권 없음</b>수강기간·변경권·보강권·적립금이 아예 붙지 않습니다.</div>
     <div><b>학생 통계에서 빠짐</b>받는 사람 기록에 '일회성' 표시 → 학생 수·출석·재등록 통계 제외.</div>
@@ -149,6 +149,7 @@ const K={
 };
 let k='promo',n=2,copied=false;
 const h=(s)=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const day=(i)=>{const d=new Date(Date.UTC(2026,11,9+7*i));return `${d.getUTCMonth()+1}/${d.getUTCDate()}(수)`};
 const recipient=()=>K[k].who?K[k].who[0]:'김하준';
 
 function form(){
@@ -157,13 +158,13 @@ function form(){
   s+=`<div class="lbl">강사 <span class="muted" style="font-weight:400">(${c.tutorNote})</span></div><div class="field"><span>${h(c.tutors[0])}</span><i>▾</i></div>`;
   s+=`<div class="lbl">받는 사람</div><div class="chips">${c.who.map((w,i)=>`<button class="chip" aria-pressed="${i===0}">${w}</button>`).join('')}</div>`;
   s+=`<div class="lbl">수업 길이</div><div class="field"><span>${c.len}</span></div>`;
-  s+=`<div class="lbl">횟수</div><div class="chips">${[1,2,3,4,5].map(x=>`<button class="chip" data-n="${x}" aria-pressed="${x===n}" ${x>c.max?'disabled':''}>${x}회</button>`).join('')}</div>`;
+  s+=`<div class="lbl">횟수</div><div class="chips" style="align-items:center"><button class="chip" data-d="-1" ${n<=1?'disabled':''}>−</button><input class="cnt" type="number" min="1" inputmode="numeric" value="${n}" style="width:5em;min-height:36px;border:1px solid var(--line);border-radius:9px;padding:0 10px;font:inherit;font-size:16px;background:var(--card);color:var(--fg)"><span>회</span><button class="chip" data-d="1">+</button></div>`;
   s+=`<div class="lbl">날짜·시간 (한국 시간)</div>`;
   for(let i=0;i<n;i++){
-    s+=`<div class="when"><span class="n">${i+1}회</span><div class="field"><span>${c.times[i]}</span><i>📅</i></div><div class="field"><span>오후 8:00</span></div></div>`;
+    s+=`<div class="when"><span class="n">${i+1}회</span><div class="field"><span>${day(i)}</span><i>📅</i></div><div class="field"><span>오후 8:00</span></div></div>`;
     if(i===1&&k==='promo') s+=`<div class="warn">Emma 이 시간에 STU-0021 수업이 있어요</div>`;
   }
-  const dates=c.times.slice(0,n).join('·');
+  const dates=n<=3?Array.from({length:n},(_,i)=>day(i)).join('·'):`${day(0)}~${day(n-1)}`;
   const conflict=(k==='promo'&&n>=2);
   s+=`<button class="btn main go" ${conflict?'disabled':''}>${conflict?'겹치는 시간을 바꿔 주세요':`만들기 · ${n}회 ${dates} 오후 8:00 한국 시간`}</button>`;
   return s;
@@ -203,10 +204,11 @@ function draw(){
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
-  if(b.dataset.k){k=b.dataset.k;n=Math.min(K[k].count,K[k].max);copied=false;draw();return}
-  if(b.dataset.n){n=+b.dataset.n;draw();return}
+  if(b.dataset.k){k=b.dataset.k;n=K[k].count;copied=false;draw();return}
+  if(b.dataset.d){n=Math.max(1,n+(+b.dataset.d));draw();return}
   if(b.id==='copy'&&!copied){copied=true;draw()}
 });
+document.addEventListener('change',e=>{if(e.target.classList.contains('cnt')){n=Math.max(1,parseInt(e.target.value,10)||1);draw()}});
 draw();
 }
 </script>
