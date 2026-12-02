@@ -992,7 +992,7 @@ export default function StudentHome(props: {
 
       <div className="min-w-0 flex-1 pb-6 pt-3 lg:pb-0 lg:pt-0">
         {props.adminBar && <div className="grid px-4 pt-3 lg:px-0 lg:pt-0">{props.adminBar}</div>}
-        <div className={`grid gap-2 px-4 pb-3 lg:px-0 lg:pb-4 lg:pt-1 ${askTz || (tab === 'home' && info) || linkNote ? '' : 'lg:hidden'}`}>
+        <div className={`grid gap-2 px-4 pb-3 lg:px-0 lg:pb-4 lg:pt-1 ${askTz || linkNote ? '' : 'lg:hidden'}`}>
           {askTz && (
             <section aria-label="시간대 확인" className="grid gap-2.5 rounded-[14px] border border-[#d9d0ff] bg-[#f3f0ff] px-3.5 py-3">
               <p className="text-[15px] font-semibold leading-relaxed text-[#1d1b2b]">
@@ -1014,7 +1014,6 @@ export default function StudentHome(props: {
           {/* '변경'은 시간대 기억값을 못 읽어도 항상 (배지 모양이 나중에 바뀌지 않게) — 바꾸기는 그대로 저장 함수가 처리 */}
           {/* PC 는 왼쪽 메뉴 이름 아래(SideZone), 휴대폰만 여기 (12/2 대표) */}
           <div className="grid lg:hidden"><SideZone change={zoneChange} top /></div>
-          {tab === 'home' && info && <LearnedBand minutes={info.learnedMin} onRecord={() => setOverlay({ kind: 'learned' })} />}
           {confetti && <Confetti onDone={() => setConfetti(false)} />}
           {linkNote && (
             <p role="status" className="flex items-start justify-between gap-2 rounded-[12px] border border-[#d9d0ff] bg-[#f3f0ff] px-3.5 py-2.5 text-[14px] font-semibold leading-relaxed text-[#3a22b0]">
@@ -1044,7 +1043,9 @@ export default function StudentHome(props: {
         {/* 홈 (11/11 대표 최신 시안, 모든 학생 같은 순서): (시간대·누적 학습 시간은 위) → 재등록 안내 → 할 일 → 다음 수업 → 수업 변경·취소/보강 신청 → 공지.
             수강·결제·적립금은 '내 정보'에만 */}
         {tab === 'home' && (
-          <div className="grid gap-3.5 px-4 lg:max-w-[760px] lg:px-0">
+          <div className="grid grid-cols-1 gap-3.5 px-4 lg:max-w-[760px] lg:px-0">
+            {info && <LearnedBand minutes={info.learnedMin} onRecord={() => setOverlay({ kind: 'learned' })} />}
+            <NoticeBar notices={notices} onAll={() => setOverlay({ kind: 'notices' })} />
             {renewalCard}
             {todoBars}
             {nextCard}
@@ -1072,7 +1073,6 @@ export default function StudentHome(props: {
                 <span className="text-[#8b88a0]">›</span>
               </button>
             )}
-            <NoticeBox notices={notices} onOpen={openNotice} onAll={() => setOverlay({ kind: 'notices' })} />
           </div>
         )}
 
@@ -2282,19 +2282,11 @@ const tzLabel = (tz: string) => {
 function LearnedBand({ minutes, onRecord }: { minutes: number; onRecord: () => void }) {
   const v = learnedView(minutes);
   return (
-    <section aria-label="나의 누적 학습 시간" className={`${card} px-5 py-4`}>
-      <div className="relative flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-1 text-[13px] font-medium text-[#55526a]">
-          나의 누적 학습 시간
-          <HelpTip label="누적 학습 시간 안내" icon="i" letter text={<>
-            영어를 처음 배우는 사람이 영어로 일상 대화를 나누기까지{' '}<br className="max-sm:hidden" />약 350시간의 학습이 필요하다고 해요.
-            <span className="mt-3 block">어떻게든 영어를 알아듣고 내 생각을 전달하려 애쓰는 시간,{' '}<br className="max-sm:hidden" />조금은 불편하겠지만 바로 그 시간이 쌓여야만 영어로 말할 수 있게 됩니다.</span>
-            <span className="mt-3 block">그 과정이 조금 더 즐거울 수 있도록{' '}<br className="max-sm:hidden" />저희도 더 좋은 학습 환경을 만들어 드릴게요.🫶</span>
-            <span className="mt-3 block">– 엣지영어 공동대표 시에나, 탠저린 드림 –</span>
-          </>} />
-        </h2>
+    <section aria-label="나의 누적 학습 시간" className={`${card} px-4 py-4`}>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-[13px] font-medium text-[#55526a]">나의 누적 학습 시간</h2>
         <button type="button" onClick={onRecord} disabled={v.achieved.length === 0}
-          className="-my-2 -mr-2 shrink-0 rounded-[8px] px-2 py-2 text-[13px] font-semibold text-[#55526a] hover:bg-[#f3f2f8] disabled:cursor-default disabled:text-[#c9c6d6] disabled:hover:bg-transparent">
+          className="-my-1.5 min-h-[32px] shrink-0 rounded-[8px] px-1.5 text-[12.5px] font-semibold text-[#5b3df0] hover:bg-[#f7f5fd] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#5b3df0] disabled:cursor-default disabled:text-[#c9c6d6] disabled:hover:bg-transparent">
           달성 기록 ›
         </button>
       </div>
@@ -2647,24 +2639,35 @@ function NoticeRow({ n, onOpen }: { n: StudentNotice; onOpen: (id: string) => vo
   return (
     <button type="button" onClick={() => onOpen(n.id)} className="flex min-h-[52px] w-full items-center gap-2 border-t border-[#eeecf4] py-2.5 text-left first:border-0">
       {!n.read && <span aria-label="새 공지" className="shrink-0 text-[11px] font-extrabold text-[#d93025]">N</span>}
-      <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{n.title}</span>
+      <span className="min-w-0 flex-1 break-keep text-[14px] font-semibold">{n.title}</span>
       <span className="shrink-0 text-[12px] text-[#6b6880]">{n.startsOn.replaceAll('-', '.')}</span>
       <span className={`shrink-0 text-[12px] font-semibold ${n.read ? 'text-[#6b6880]' : 'text-[#d93025]'}`}>{n.read ? '확인함' : '미확인'}</span>
     </button>
   );
 }
-function NoticeBox({ notices, onOpen, onAll }: { notices: StudentNotice[]; onOpen: (id: string) => void; onAll: () => void }) {
+/** 홈 공지 한 줄 (대표 12/2): 안 읽은 공지 중 최신 1개 제목 + '외 N건' + 그 공지 날짜. 다 읽었으면 '새로운 공지가 없어요.' 누르면 전체 목록 (목록만 열어서는 읽음 아님) */
+function NoticeBar({ notices, onAll }: { notices: StudentNotice[]; onAll: () => void }) {
+  const unread = notices.filter((n) => !n.read); // 이미 최신 등록순 (student_notices)
+  const top = unread[0];
   return (
-    <section aria-label="공지사항" className={`${card} px-4 pb-1.5 pt-3.5`}>
-      <div className="flex items-center justify-between">
-        <h2 className="text-[15px] font-bold">공지사항</h2>
-        {notices.length > 2 && (
-          <button type="button" onClick={onAll} className="min-h-[36px] text-[13px] font-semibold text-[#4b2fd6]">전체보기 ›</button>
-        )}
-      </div>
-      {notices.length === 0 && <p className="py-3 text-[14px] text-[#6b6880]">게시된 공지가 없어요.</p>}
-      {notices.slice(0, 2).map((n) => <NoticeRow key={n.id} n={n} onOpen={onOpen} />)}
-    </section>
+    <button type="button" aria-label="공지사항 전체 보기" onClick={onAll} disabled={notices.length === 0}
+      className={`${card} flex min-h-[52px] w-full items-center gap-2 px-4 text-left text-[14px] disabled:cursor-default`}>
+      <span className="shrink-0 font-bold">공지사항</span>
+      {top ? (
+        <>
+          <span aria-label="새 공지" className="shrink-0 text-[11px] font-extrabold text-[#d93025]">N</span>
+          <span className="min-w-0 flex-1 truncate">{top.title}</span>
+          {unread.length > 1 && <span className="shrink-0 text-[12px] text-[#6b6880]">외 {unread.length - 1}건</span>}
+          <span className="shrink-0 text-[12px] text-[#6b6880]">{top.startsOn.replaceAll('-', '.')}</span>
+          <span className="shrink-0 text-[#8b88a0]">›</span>
+        </>
+      ) : (
+        <>
+          <span className="min-w-0 flex-1 truncate text-[#6b6880]">새로운 공지가 없어요.</span>
+          {notices.length > 0 && <span className="shrink-0 text-[12.5px] font-semibold text-[#5b3df0]">전체 보기 ›</span>}
+        </>
+      )}
+    </button>
   );
 }
 function NoticeList({ notices, onOpen }: { notices: StudentNotice[]; onOpen: (id: string) => void }) {
@@ -2932,7 +2935,7 @@ function CancelSheet(props: {
 }
 
 // 작은 회색 ? — 마우스 올리기·클릭·터치·키보드 포커스로 열림, 카드 왼쪽 기준으로 아래에 떠서 카드 밖으로 잘리지 않음
-function HelpTip({ text, label = '변경권 안내', icon = '?', letter }: { text: React.ReactNode; label?: string; icon?: string; /** 공동대표 편지(누적 학습 시간 ⓘ): 아이보리 바탕·진한 글씨 (대표 12/2) */ letter?: boolean }) {
+function HelpTip({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const box = useRef<HTMLSpanElement>(null);
@@ -2945,16 +2948,14 @@ function HelpTip({ text, label = '변경권 안내', icon = '?', letter }: { tex
   return (
     <span ref={box} className="static inline-flex"
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') setOpen(true); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setOpen(false); }}>
-      <button type="button" aria-label={label} aria-describedby={open ? id : undefined} aria-expanded={open}
+      <button type="button" aria-label="변경권 안내" aria-describedby={open ? id : undefined} aria-expanded={open}
         onClick={() => setOpen(true)} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
         onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
         className="grid h-[18px] w-[18px] place-items-center rounded-full border border-[#c9c6d6] text-[11px] font-bold leading-none text-[#8b88a0] hover:border-[#8b88a0] hover:text-[#55526a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#5b3df0]">
-        {icon}
+        ?
       </button>
       {open && (
-        <span role="tooltip" id={id} className={letter
-          ? 'absolute left-0 top-full z-10 mt-1 max-w-full break-keep rounded-[12px] border border-[#e8dfcc] bg-[#fbf7ee] px-3.5 py-3 text-[13px] font-normal leading-relaxed text-[#4a3726] shadow-md'
-          : 'absolute left-0 top-full z-10 mt-1 max-w-full rounded-[8px] bg-[#1d1b2b] px-2.5 py-1.5 text-[12px] font-normal leading-snug text-white shadow-md'}>
+        <span role="tooltip" id={id} className="absolute left-0 top-full z-10 mt-1 max-w-full rounded-[8px] bg-[#1d1b2b] px-2.5 py-1.5 text-[12px] font-normal leading-snug text-white shadow-md">
           {text}
         </span>
       )}
