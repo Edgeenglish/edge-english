@@ -155,7 +155,7 @@ h2{font-size:20px;margin:0 0 10px}
 {
 const K={
   promo:{ko:'홍보용',en:'Promo class',tutors:['Emma','Benny','Maria','Olivia'],tutorNote:'활동 중 강사',who:['이O솔','이O민','+ 다른 사람'],len:'20분',max:5,count:2,times:['12/9(수)','12/16(수)','12/23(수)','12/30(수)','1/6(수)'],pay:'$3.66'},
-  demo:{ko:'데모',en:'Demo class',tutors:['Chloe · 체험용'],tutorNote:'체험용 강사만',who:['이O솔','이O민','+ 다른 사람'],len:'20분',max:5,count:1,times:['12/9(수)','12/16(수)','12/23(수)','12/30(수)','1/6(수)'],pay:'1·2번째 $0, 3번째부터 $3.66'}
+  demo:{ko:'데모',en:'Demo class',tutors:['Chloe'],tutorNote:'채용 전 강사만',who:['이O솔','이O민','+ 다른 사람'],len:'20분',max:5,count:1,times:['12/9(수)','12/16(수)','12/23(수)','12/30(수)','1/6(수)'],pay:'1·2번째 $0, 3번째부터 $3.66'}
 };
 let k='promo',n=2,copied=false;
 const h=(s)=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -182,7 +182,7 @@ function form(){
 function list(){
   const rows=[
     ['12/9(수) 오후 8:00 한국 시간','홍보용','Emma → 이O솔','예정'],
-    ['12/10(목) 오전 10:00 한국 시간','데모','Chloe(체험용) → 데모 기록 이O솔','예정'],
+    ['12/10(목) 오전 10:00 한국 시간','데모','Chloe → 데모 기록 이O솔','예정'],
     ['12/11(금) 오후 9:00 한국 시간','홍보용','Benny → 박서연','예정'],
     ['12/2(수) 오후 8:00 한국 시간','홍보용','Maria → 이O민','끝남 · Held']];
   return `<div class="lbl" style="margin-top:0">일회성 수업</div>`+rows.map(r=>`<div class="item"><span class="t">${r[0]}</span><span class="s"><span class="tag">${r[1]}</span>${h(r[2])}</span><span class="s">${r[3]}</span>${r[3].startsWith('끝남')?'':`<div class="acts"><button class="btn">시간 바꾸기</button><button class="btn">취소</button></div>`}</div>`).join('');
