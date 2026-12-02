@@ -177,8 +177,12 @@ def main():
     lay = os.path.join(base, "output", "layers", ep["name"]); os.makedirs(lay, exist_ok=True)
     starts, scene_len = piece_times(ep)
     scene_end = INTRO + scene_len
-    C = ep["cta"]; cta_start = scene_end; cta_at = cta_start + 0.15; cta_len = dur(os.path.join(base, C["voice"]))
-    total = cta_at + cta_len + C.get("hold", 0.4)
+    C = ep["cta"]; cta_len = dur(os.path.join(base, C["voice"])); NS = ep.get("note_save")
+    if NS:  # 수업 노트 저장 모션 (build_note_save.py) 뒤에 프로필 안내 화면. 홍보 음성은 모션 위에 나옴
+        ns_vid = os.path.join(base, NS["video"]); ns_len = dur(ns_vid)
+        cta_start = scene_end + ns_len; cta_at = scene_end + NS.get("voice_at", 0.3); total = cta_start + C.get("screen", 3.0)
+    else:
+        cta_start = scene_end; cta_at = cta_start + 0.15; total = cta_at + cta_len + C.get("hold", 0.4)
 
     # ---- 그림 레이어 (path, 시작, 끝, 페이드)
     L = []
@@ -227,6 +231,10 @@ def main():
         fc.append(f"[{ti}:v]setpts=PTS+{st:.3f}/TB,format=yuva420p,fade=in:st={st:.3f}:d=0.15:alpha=1[tm{q}]")
         fc.append(f"[{cur}][tm{q}]overlay={bx}:{by}:eof_action=pass:enable='between(t,{st:.3f},{en - 0.001:.3f})'[tv{q}]"); cur = f"tv{q}"
     j0 = nI + 1 + len(timers)
+    if NS:
+        inputs += ["-i", ns_vid]; nsi = j0; j0 += 1  # 타이머 영상들 다음 입력
+        fc.append(f"[{nsi}:v]setpts=PTS+{scene_end:.3f}/TB,format=yuv420p[nsv]")
+        fc.append(f"[{cur}][nsv]overlay=0:0:eof_action=pass:enable='between(t,{scene_end:.3f},{cta_start - 0.001:.3f})'[nso]"); cur = "nso"
     for j, (p, st, en, fd) in enumerate(L, start=j0):
         inputs += ["-loop", "1", "-t", f"{total:.3f}", "-i", p]; s_in = f"[{j}:v]"
         if fd == "bob":

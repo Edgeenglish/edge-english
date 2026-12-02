@@ -317,11 +317,16 @@
         ]
       }
     },
-    "text_size": 58
+    "text_size": 58,
+    "screen": 2.5
   },
   "promo": [
     "내가 말한 영어를 실시간으로 교정해주는 곳, 엣지영어"
   ],
   "promo_top": 251,
-  "promo_size": 36
+  "promo_size": 36,
+  "note_save": {
+    "video": "output/RealtimeCorrection_노트저장_모션_5.5초_1080x1920.mp4",
+    "voice_at": 1.0
+  }
 }

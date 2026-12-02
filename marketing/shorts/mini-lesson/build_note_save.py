@@ -194,16 +194,18 @@ def card_img():
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "output", "RealtimeCorrection_노트저장_모션_시안_1080x1920.mp4")
+    dur = float(sys.argv[2]) if len(sys.argv) > 2 else DUR  # 길이를 바꾸면 모든 동작이 같은 비율로 빨라짐/느려짐
+    k = DUR / dur
     global FULL, CONTENT_H
     FULL, CONTENT_H = build_content()
     base, title = base_layer(), title_layer()
-    n = int(DUR * FPS)
+    n = int(dur * FPS)
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                           "-c:v", "libx264", "-profile:v", "high", "-crf", "16", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
     for i in range(n):
-        p.stdin.write(frame(i / FPS, base, title).convert("RGB").tobytes())
+        p.stdin.write(frame(i / FPS * k, base, title).convert("RGB").tobytes())
     p.stdin.close(); p.wait()
-    print(out, DUR, "초")
+    print(out, dur, "초")
 
 
 if __name__ == "__main__":
