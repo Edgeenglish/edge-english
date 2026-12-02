@@ -10,6 +10,8 @@
  * - 실행 전 같은 드라이브에 폼 사본 백업
  *
  * 되돌리기: '되돌리기' 실행 → 두 질문 자리를 원래대로
+ * 실행 기록: 2026-12-03 02:49 support@ 새 Apps Script 프로젝트('제목 없는 프로젝트')에서 미리보기 → 적용 완료.
+ *   백업 사본 https://docs.google.com/forms/d/1XmC6bz33m5vDPor6l4DlY6008U2UfhdiQcjCnssSPjs/edit
  * 쓰는 법: 1) 미리보기 실행 → 실행 로그 확인  2) 적용 실행  (두 번 실행해도 두 번 바뀌지 않음)
  */
 
@@ -51,6 +53,7 @@ function swap_(form, show, hide, required) {
   form.moveItem(show.getIndex(), at);
   form.moveItem(hide.getIndex(), form.getItems().length - 1);
   if (show.getType() === FormApp.ItemType.TEXT) show.asTextItem().setRequired(required);
+  if (show.getType() === FormApp.ItemType.PARAGRAPH_TEXT) show.asParagraphTextItem().setRequired(required);
   if (hide.getType() === FormApp.ItemType.TEXT) hide.asTextItem().setRequired(false);
 }
 
@@ -59,7 +62,8 @@ function find_() {
   const form = FormApp.openById(FORM_ID);
   const items = form.getItems();
   const grid = items.filter((it) => it.getTitle().trim() === GRID && it.getType() === FormApp.ItemType.CHECKBOX_GRID);
-  const text = items.filter((it) => it.getTitle().trim() === OLD_TEXT && it.getType() === FormApp.ItemType.TEXT);
+  const text = items.filter((it) => it.getTitle().replace(/\s+/g, ' ').trim().indexOf(OLD_TEXT) === 0 && it.getType() !== FormApp.ItemType.CHECKBOX_GRID);
+  if (text.length !== 1) items.forEach((it) => Logger.log((it.getIndex() + 1) + '. [' + it.getType() + '] ' + JSON.stringify(it.getTitle().slice(0, 40))));
   const archive = items.filter((it) => it.getTitle().trim().indexOf(ARCHIVE) === 0 && it.getType() === FormApp.ItemType.PAGE_BREAK);
   if (grid.length !== 1 || text.length !== 1 || archive.length !== 1) {
     throw new Error('질문을 정확히 찾지 못했습니다 (시간표 ' + grid.length + '개, 희망 수업시간 ' + text.length + '개, 보관 섹션 ' + archive.length + '개). 아무것도 하지 않았습니다.');
