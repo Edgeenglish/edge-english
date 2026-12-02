@@ -41,7 +41,7 @@ function fakeData(): { data: Data; actions: SpecialActions } {
     create: async (_r: string, _s: string, _t: string, _p: SpecialPurpose, starts: Date[], dry: boolean) =>
       ({ ok: true, rows: starts.map((d, i) => ({ n: i + 1, conflict: d.getTime() < now ? '지난 시각' : null })), ...(dry ? {} : { pass_id: 'new' }) }),
     add: ok, move: ok,
-    cancel: async (id: string) => { rows = rows.map((r) => (r.id === id ? { ...r, state: 'canceled' as const, cancelReason: 'admin' } : r)); return {}; },
+    cancel: async (id: string, reason: string) => { rows = rows.map((r) => (r.id === id ? { ...r, state: 'canceled' as const, cancelReason: reason } : r)); return {}; },
     restore: async (id: string) => { rows = rows.map((r) => (r.id === id ? { ...r, state: 'scheduled' as const, classStatus: null, cancelReason: null } : r)); return { ok: true }; },
   } as unknown as SpecialActions;
   return { data: { rows, tutors, students }, actions };
@@ -145,9 +145,10 @@ function Row({ r, actions, onChanged, now }: { r: SpecialRow; actions: SpecialAc
       </div>
       {mode === 'cancel' && (
         <div className="mt-2 flex flex-col gap-2 rounded-[10px] bg-[#f7f6fb] p-3">
-          <p className="text-[14px] font-semibold">이 수업을 취소할까요? (변경권은 그대로)</p>
-          <div className="flex gap-2">
-            <button type="button" className={btn} disabled={busy} onClick={() => void run(() => actions.cancel(r.id), '취소했어요.')}>취소하기</button>
+          <p className="text-[14px] font-semibold">이 수업을 취소할까요?</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={btn} disabled={busy} onClick={() => void run(() => actions.cancel(r.id, 'admin'), '취소했어요.')}>운영진 사정으로 취소</button>
+            <button type="button" className={btn} disabled={busy} onClick={() => void run(() => actions.cancel(r.id, 'tutor'), '취소했어요.')}>강사 사정으로 취소</button>
             <button type="button" className={btn} onClick={() => setMode(null)}>돌아가기</button>
           </div>
         </div>

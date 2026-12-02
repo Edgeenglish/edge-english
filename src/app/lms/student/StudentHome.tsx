@@ -1482,7 +1482,7 @@ export default function StudentHome(props: {
               <div className="flex flex-col gap-3">
                 <h2 className="text-[18px] font-bold">이 수업을 취소할까요?</h2>
                 <p className="text-[15px] font-semibold">{whenText(l.startsAt)} · {typeKo(l.type, l.kind)}</p>
-                <p className="text-[14px]">{useCredit ? '변경권 1개를 써요.' : '변경권 없이 취소돼 1회 차감돼요.'}</p>
+                <p className="text-[14px]">{useCredit ? '홍보용 수업 변경권 1회를 써요.' : !early ? '수업 시작 6시간 이내라 수업 1회가 차감돼요.' : '남은 홍보용 수업 변경권이 없어 수업 1회가 차감돼요.'}</p>
                 <button type="button" disabled={busy} onClick={() => void confirmSpecialCancel(l)}
                   className="min-h-[50px] rounded-[14px] bg-[#5b3df0] text-[16px] font-bold text-white disabled:opacity-50">취소하기</button>
                 <button type="button" onClick={() => setOverlay(null)} className="min-h-[46px] rounded-[14px] border border-[#d9d5e8] text-[15px] font-semibold">돌아가기</button>
