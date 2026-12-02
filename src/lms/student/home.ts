@@ -23,6 +23,10 @@ export type StudentLesson = {
   tutorName: string;
   /** scheduled = 아직 하지 않은 수업. 진행·취소된 수업은 다른 값 */
   state: 'scheduled' | 'done' | 'canceled';
+  /** 일회성 수업(홍보용·데모, H26(233)): 수강권 숫자(남은 수업·사용한 수업)에 안 들어감 */
+  special?: 'promo' | 'demo';
+  /** 홍보용 묶음의 남은 변경권 */
+  specialCreditLeft?: number;
 };
 
 /** 남은 수업(정규·보강·보상·이월 + 날짜 미정 보강) 2회 이하일 때 재등록 안내 (POL-RN-08, 2026-10-27 대표: 보강·보상도 다 수업) */
@@ -37,7 +41,7 @@ const notYet = (l: StudentLesson, now: Date) => l.state === 'scheduled' && l.sta
 
 /** 아직 하지 않은 정규 수업 수 (화면 표시용 — 재등록 안내 기준은 보강·보상도 세는 lessonsLeft, POL-RN-08) */
 export function regularLessonsLeft(lessons: readonly StudentLesson[], now: Date): number {
-  return lessons.filter((l) => l.kind === 'regular' && notYet(l, now)).length;
+  return lessons.filter((l) => l.kind === 'regular' && !l.special && notYet(l, now)).length;
 }
 
 /**
@@ -46,7 +50,7 @@ export function regularLessonsLeft(lessons: readonly StudentLesson[], now: Date)
  */
 export function lessonsLeft(lessons: readonly StudentLesson[], now: Date, makeupsOwed = 0) {
   if (!Number.isInteger(makeupsOwed) || makeupsOwed < 0) throw new Error(`보강 수가 올바르지 않습니다: ${makeupsOwed}`);
-  const scheduled = lessons.filter((l) => notYet(l, now));
+  const scheduled = lessons.filter((l) => !l.special && notYet(l, now));
   const other = scheduled.filter((l) => l.kind !== 'regular').length + makeupsOwed;
   return { total: scheduled.length + makeupsOwed, regular: regularLessonsLeft(lessons, now), other };
 }
@@ -59,20 +63,20 @@ export function lessonsLeft(lessons: readonly StudentLesson[], now: Date, makeup
  * - usedBefore: 시트에서 옮긴 수강권이 옮기기 전에 쓴 수 (LMS 에 수업 줄이 없음)
  */
 export function passProgress(
-  lessons: readonly (Pick<StudentLesson, 'kind' | 'state' | 'startsAt' | 'finalEndDate'> & { tutorNoShow?: boolean; studentNoShow?: boolean; deducted?: boolean })[],
+  lessons: readonly (Pick<StudentLesson, 'kind' | 'state' | 'startsAt' | 'finalEndDate' | 'special'> & { tutorNoShow?: boolean; studentNoShow?: boolean; deducted?: boolean })[],
   now: Date,
   currentEnd: KstDate | '' | null | undefined,
   usedBefore = 0,
 ) {
-  const mine = lessons.filter((l) => l.kind !== 'compensation' && (!currentEnd || !l.finalEndDate || l.finalEndDate === currentEnd));
+  const mine = lessons.filter((l) => l.kind !== 'compensation' && !l.special && (!currentEnd || !l.finalEndDate || l.finalEndDate === currentEnd));
   const deducted = mine.filter((l) => l.deducted).length;
   const completed = mine.filter((l) => !l.deducted && ((l.state === 'done' && !l.tutorNoShow && !l.studentNoShow) || (l.state === 'scheduled' && l.startsAt.getTime() <= now.getTime()))).length;
   return { completed, deducted, used: usedBefore + completed + deducted };
 }
 
 /** 지금 수강권 수업만 (대표 11/13: '남은 수업'에 미리 재등록한 다음 수강권 수업을 더하지 않음). 수강권 종료일을 모르는 수업은 그대로 둠 */
-export function currentPassLessons<T extends Pick<StudentLesson, 'finalEndDate'>>(lessons: readonly T[], currentEnd: KstDate | '' | null | undefined): T[] {
-  return currentEnd ? lessons.filter((l) => !l.finalEndDate || l.finalEndDate <= currentEnd) : [...lessons];
+export function currentPassLessons<T extends Pick<StudentLesson, 'finalEndDate' | 'special'>>(lessons: readonly T[], currentEnd: KstDate | '' | null | undefined): T[] {
+  return lessons.filter((l) => !l.special && (!currentEnd || !l.finalEndDate || l.finalEndDate <= currentEnd));
 }
 
 /** 지금 들어갈 수 있거나 다음에 올 수업 (끝나기 전까지는 '다음 수업'에 남김 — 수업 입장 버튼) */

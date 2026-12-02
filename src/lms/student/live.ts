@@ -119,7 +119,7 @@ type Raw = {
     lessons_total: number; lessons_used_before?: number; credits_left: number; credits_granted: number; confirmed_on: KstDate | null; renewal_paid: boolean;
     next_regular_from: KstDate | null;
   };
-  lessons: { id: string; kind: string; starts_at: string; ends_at: string; state: string; tutor: string; meet_url: string | null; leave_postponed: boolean; substitute: boolean; leave_open?: boolean; class_status?: string | null; type?: string; lesson_final_end_date?: KstDate | null }[];
+  lessons: { id: string; kind: string; starts_at: string; ends_at: string; state: string; tutor: string; meet_url: string | null; leave_postponed: boolean; substitute: boolean; leave_open?: boolean; class_status?: string | null; type?: string; lesson_final_end_date?: KstDate | null; special_credit_left?: number | null }[];
   makeup_rights: { lesson_id: string | null; item_id: string | null; comp_id?: string | null; use_until?: KstDate | null; tutor?: string | null; tutor_choices?: MakeupTutor[]; original_at: string; time_known?: boolean; tutor_leave: boolean; carry_in?: boolean; season_until?: KstDate | null }[];
   leave_pending?: { id: string; starts_at: string; ends_at: string }[];
   makeup_requests: {
@@ -178,7 +178,7 @@ const DEDUCTED_STATUSES = ['Student canceled late', 'No change credits left', 'S
 
 export function parseStudentView(r: Raw): StudentView {
   const e = r.enrollment;
-  const lessonKind = (k: string): StudentLesson['kind'] => (k === 'regular' ? 'regular' : k === 'compensation' ? 'compensation' : 'makeup');
+  const lessonKind = (k: string): StudentLesson['kind'] => (k === 'regular' || k === 'special' ? 'regular' : k === 'compensation' ? 'compensation' : 'makeup');
   const lessonState = (s: string): StudentLesson['state'] => (s === 'scheduled' ? 'scheduled' : s === 'done' ? 'done' : 'canceled');
   const open = r.makeup_requests.filter((q) => q.status === 'requested' || q.status === 'countered');
   const at = (lessonId: string | null, itemId: string | null) => r.makeup_rights.find((m) => !m.comp_id && ((lessonId && m.lesson_id === lessonId) || (itemId && m.item_id === itemId)));
@@ -202,6 +202,7 @@ export function parseStudentView(r: Raw): StudentView {
       kind: lessonKind(l.kind),
       type: asClassType(l.type, l.kind, l.substitute),
       finalEndDate: l.lesson_final_end_date ?? undefined,
+      ...(l.kind === 'special' && (l.type === 'promo' || l.type === 'demo') ? { special: l.type, specialCreditLeft: l.special_credit_left ?? 0 } : {}),
       startsAt: new Date(l.starts_at),
       minutes: Math.round((new Date(l.ends_at).getTime() - new Date(l.starts_at).getTime()) / 60_000),
       tutorName: l.tutor,
@@ -501,6 +502,9 @@ export function studentActions(sb: SupabaseClient, adminStudentId: string | null
         ? check(await sb.rpc('admin_change_lesson', { p_request_id: id, p_lesson: lessonId, p_who: 'student', p_requested_at: null, p_dry_run: false }))
         : check(await sb.rpc('student_change_lesson', { p_request_id: id, p_lesson: lessonId, p_dry_run: false }));
     },
+    /** 일회성 홍보용 수업 취소 (H26(233)): 6시간 전 + 변경권 남음 = 변경권 사용, 아니면 1회 차감. 판정은 DB */
+    specialCancel: async (lessonId: string, dryRun: boolean): Promise<{ credit_used: boolean }> =>
+      check(await sb.rpc('student_special_cancel', { p_lesson: lessonId, p_dry_run: dryRun })),
     requestMakeup: async (right: RightRef, slots: Date[]): Promise<void> => {
       const p_slots = slots.map((s) => ({ starts_at: s.toISOString() }));
       if (right.tutorId) {
