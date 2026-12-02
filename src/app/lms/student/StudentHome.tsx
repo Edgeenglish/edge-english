@@ -2256,7 +2256,8 @@ function LearnedBand({ minutes, onRecord }: { minutes: number; onRecord: () => v
           <HelpTip label="누적 학습 시간 안내" icon="i" text={<>
             영어를 처음 배우는 사람이 영어로 일상적인 대화를 나누기까지 약 350시간의 학습이 필요하다고 해요.
             <span className="mt-1.5 block text-white">어떻게든 영어를 알아듣고 내 생각을 영어로 전달하려 애쓰는 그 불편한 시간들이야말로 영어가 느는 시간이라는 걸 꼭 기억해 주세요!</span>
-            <span className="mt-1.5 block text-[11px] text-[#c9c6d6]">출처: Cambridge English 학습 시간 기준</span>
+            <span className="mt-1.5 block text-white">그 과정이 조금 더 즐겁고 꾸준히 이어질 수 있도록, 저희도 더 좋은 학습 환경을 만들어 갈게요.</span>
+            <span className="mt-1.5 block text-white">– 엣지영어 공동대표 시에나, 탠저린 드림 –</span>
           </>} />
         </h2>
         <button type="button" onClick={onRecord} disabled={v.achieved.length === 0}
