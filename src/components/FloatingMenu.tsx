@@ -20,9 +20,10 @@ export default function FloatingMenu() {
           href="https://forms.gle/cj9Ws5z3JoTwBT1U9"
             target="_blank"
             rel="noopener noreferrer"
-          className="fixed bottom-4 left-1/2 z-[1] -translate-x-1/2 whitespace-nowrap rounded-full bg-edge-yellow px-6 py-3 font-semibold"
+          className="fixed bottom-4 left-1/2 z-[1] -translate-x-1/2 whitespace-nowrap rounded-full bg-edge-yellow px-6 py-2 text-center font-semibold leading-tight"
         >
           수강 신청하기
+          <span className="block text-xs font-medium text-[#333]">회원가입 없이 바로 신청 가능!</span>
         </a>
       )}
       <div
