@@ -34,6 +34,7 @@ import {
   lateMinutesLabel,
   lateNoticeOpen,
   lessonsLeft,
+  passProgress,
   nextLesson,
   PAYMENT_METHOD_LABEL,
   pointsHistory,
@@ -780,6 +781,7 @@ export default function StudentHome(props: {
     ['종료일', endDate ? endDay(endDate) : '-'],
     ...(nextP ? [['다음 수강권', `${fmtDate(nextP.periodStart)}~${fmtDate(nextP.periodEnd)}`] as [string, string]] : []),
   ];
+  const progress = passProgress(s.lessons, now, s.finalEndDate, s.usedBefore ?? 0);
   const summary = (
     <section aria-label="내 수강 정보" className={`${card} px-4 py-3`}>
       <div className="flex items-center justify-between gap-2">
@@ -794,6 +796,20 @@ export default function StudentHome(props: {
           <span key={k} className="max-w-full break-keep"><span className="whitespace-nowrap text-[#8b88a0]">{k}</span> <b className="font-semibold text-[#1d1b2b]">{v}</b></span>
         ))}
       </p>
+      {/* 수업 진행 현황 (대표 12/2): 전체 = 수강권 등록 횟수(구매+이월), 사용 = 완료+차감, 남은 = 위 '남은 수업'과 같은 수. 진행 막대 없음 */}
+      {!notStarted && s.totalLessons > 0 && (
+        <div className="mt-2.5 border-t border-[#eeecf4] pt-2.5">
+          <dl className="grid grid-cols-3 gap-2">
+            {([['전체 수업', s.totalLessons, 'text-[#1d1b2b]'], ['사용한 수업', progress.used, 'text-[#1d1b2b]'], ['남은 수업', left.total, 'text-[#5b3df0]']] as const).map(([k, n, c]) => (
+              <div key={k} className="grid gap-0.5">
+                <dt className="text-[12px] text-[#8b88a0]">{k}</dt>
+                <dd className={`text-[22px] font-extrabold leading-tight ${c}`}>{n}회</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-1.5 text-[11.5px] text-[#6b6880]">남은 정규 수업 {left.regular}회 · 보강 수업 {left.other}회</p>
+        </div>
+      )}
     </section>
   );
   const quick = (

@@ -51,6 +51,25 @@ export function lessonsLeft(lessons: readonly StudentLesson[], now: Date, makeup
   return { total: scheduled.length + makeupsOwed, regular: regularLessonsLeft(lessons, now), other };
 }
 
+/**
+ * '내 수강 정보' 수업 진행 현황 (대표 12/2): 사용한 수업 = 완료 + 차감, 지금 수강권 수업만.
+ * - 완료: 진행된 수업(강사 노쇼·학생 결석 제외) + 시작 시각이 지난 예정 수업(기록 전도 한 것으로 셈 — '남은 수업'과 같은 기준)
+ * - 차감: 6시간 미만 취소·변경권 없이 취소·결석 (보강 없이 1회 차감)
+ * - 보상 수업(강사 노쇼 보상)은 등록 횟수 밖이라 세지 않음
+ * - usedBefore: 시트에서 옮긴 수강권이 옮기기 전에 쓴 수 (LMS 에 수업 줄이 없음)
+ */
+export function passProgress(
+  lessons: readonly (Pick<StudentLesson, 'kind' | 'state' | 'startsAt' | 'finalEndDate'> & { tutorNoShow?: boolean; studentNoShow?: boolean; deducted?: boolean })[],
+  now: Date,
+  currentEnd: KstDate | '' | null | undefined,
+  usedBefore = 0,
+) {
+  const mine = lessons.filter((l) => l.kind !== 'compensation' && (!currentEnd || !l.finalEndDate || l.finalEndDate === currentEnd));
+  const deducted = mine.filter((l) => l.deducted).length;
+  const completed = mine.filter((l) => !l.deducted && ((l.state === 'done' && !l.tutorNoShow && !l.studentNoShow) || (l.state === 'scheduled' && l.startsAt.getTime() <= now.getTime()))).length;
+  return { completed, deducted, used: usedBefore + completed + deducted };
+}
+
 /** 지금 수강권 수업만 (대표 11/13: '남은 수업'에 미리 재등록한 다음 수강권 수업을 더하지 않음). 수강권 종료일을 모르는 수업은 그대로 둠 */
 export function currentPassLessons<T extends Pick<StudentLesson, 'finalEndDate'>>(lessons: readonly T[], currentEnd: KstDate | '' | null | undefined): T[] {
   return currentEnd ? lessons.filter((l) => !l.finalEndDate || l.finalEndDate <= currentEnd) : [...lessons];

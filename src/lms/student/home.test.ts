@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { kstToInstant } from '../rules/dates';
 import {
   currentPassLessons,
+  passProgress,
   LATE_NOTICE,
   lateMinutesLabel,
   lateNoticeOpen,
@@ -280,5 +281,24 @@ describe('겨울 특별 변경권 (H26(220)): 공휴일 무료 → 겨울 무료
     const plan = planCancelMany([lesson('x', 'regular', '2026-11-26'), lesson('y', 'regular', '2027-02-02')], base);
     expect(plan.seasonUses).toBe(0);
     expect(plan.uses).toBe(2);
+  });
+});
+
+describe('passProgress (내 수강 정보 수업 진행 현황, 대표 12/2)', () => {
+  const now = new Date('2026-12-02T10:00:00Z');
+  const L = (over: Record<string, unknown>) => ({ kind: 'regular', state: 'done', startsAt: new Date('2026-11-20T04:00:00Z'), finalEndDate: '2026-12-03', ...over }) as never;
+  it('완료 + 차감 + 시트에서 쓴 수, 다른 수강권·보상·강사 노쇼·사전 취소는 빼고, 시작 지난 예정 수업은 완료로', () => {
+    const p = passProgress([
+      L({}),
+      L({ state: 'scheduled', startsAt: new Date('2026-12-02T09:00:00Z') }),
+      L({ state: 'scheduled', startsAt: new Date('2026-12-03T09:00:00Z') }),
+      L({ state: 'canceled' }),
+      L({ state: 'canceled', deducted: true }),
+      L({ state: 'done', studentNoShow: true, deducted: true }),
+      L({ state: 'done', tutorNoShow: true }),
+      L({ kind: 'compensation' }),
+      L({ finalEndDate: '2026-11-05' }),
+    ], now, '2026-12-03' as never, 3);
+    expect(p).toEqual({ completed: 2, deducted: 2, used: 7 });
   });
 });
