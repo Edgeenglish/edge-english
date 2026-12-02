@@ -1,10 +1,11 @@
-## 🔧 12/2 지난 수강권 보강 이월 수 자동 반영 — 시험 DB 적용·시험 통과, **운영 적용 대표 답 대기** (브랜치 claude/brave-ride-uyw72q)
+## ✅ 12/2 지난 수강권 보강 이월 수 자동 반영 — **운영 적용 끝 (대표 '응', 백업 snapshots 104 → migration 20261202150000, 메일 없음)** (H26(232), 브랜치 claude/brave-ride-uyw72q)
 - 원인: 11/22 lms_makeup_until 로 재등록(종료일까지 결제) 학생의 지난 수강권 보강을 새 종료일까지 잡게 했지만 lessons_carried_in 은 운영자 [보강 이월]로만 늘어 STU-0003 '전체 8 · 사용 2 · 남은 8'(맞는 값 10·2·8). 보강을 잡으면 수업이 지난 수강권에 들어가 '사용'도 안 늘었음
 - 대표 12/2: 근본 수정. 지난 수강권 상태(active)는 그대로 둠 — completed 로 바꾸면 student_screen(v_open)에서 그 보강이 사라짐
 - migration **20261202150000_lms_makeup_carry_in_count**: 표 makeup_carry_ins(권리 하나당 한 줄) · lms_makeup_carry_next · lms_makeup_lesson_enrollment(보강 날짜가 지난 종료일 뒤면 새 수강권에 넣고 이월 +1, 강사 장기 휴무·겨울 혜택 보강 제외) · lms_carry_in_run(지난 수강권이 끝났는데 날짜 안 잡은 보강 → 이월 +1, 기존 예약 작업 lms-makeup-nudge 앞에 붙임) · lms_makeup_book·admin_makeup_record_past 보강 넣는 자리 교체. 메일 변화 없음
 - 시험 DB: 되돌림 시험(미리 잡은 보강 → 새 수강권·+1 / 종료일 안 → 지난 수강권 / 휴무 → 그대로 / 끝난 뒤 실행 +1·다시 실행 0 / 넘어간 권리 예약 → 다시 안 셈) · 실제 lms_makeup_book 으로 예약 → 새 수강권·회차 4/26·이월 그대로 2. STU-0018 시험 데이터: 2차 결제일 11/18→11/16, 1차 11/19 수업 2개 '학생 취소' → 이월 2, 학생 홈 '전체 26 · 사용 3 · 남은 23' 화면 확인
 - 운영 미리 셈(읽기): 넘어갈 것 = STU-0003 11/9·11/16 두 개뿐
-- 남은 일: 운영 백업 → migration 적용 → STU-0003 전체 10 확인 · lms-prod 에 migration 파일 기록(화면 코드 변경 없음)
+- 운영 확인: STU-0003 2차 이월 0→2(전체 10), makeup_carry_ins 2줄(ended), 다시 실행 0, 예약 작업 lms-makeup-nudge 앞에 lms_carry_in_run, 새 함수 anon·authenticated 실행 불가, 학생 14·수업 230·수강권 19, 메일 대기 0. 되돌리기 = snapshots 104 `_functions_before` 실행 + 예약 작업 명령 `_cron_before` 로 + 2차 lessons_carried_in 0
+- 남은 일: lms-prod 에 migration 파일 기록은 다음 운영 배포 때 함께(화면 코드 변경 없음). H26 문서 끝에 (230) 번호가 두 번 있음(대표 정리 몫)
 ## ✅ 12/2 수강 종료일 2227 오류(정규 일정 수정 중 자동 연장) 수정 — **운영 반영 끝** (H26(229), 브랜치 claude/zen-fermat-6osvwx)
 - migration **20261201100000_lms_regular_change_no_fault_extension_while_moving**: admin_regular_change 가 수업을 200년 뒤로 비켜 두는 동안 `lms.lessons_moving=on` → lessons_fault_extension·lessons_leave_extension 건너뜀, 끝난 뒤 lms_leave_sync_extension(→fault sync) 한 번. 시험 DB 시험(STU-0018 강사 귀책 1일 있는 상태에서 정규 일정 저장 → 귀책 연장 그대로·비켜 둔 수업 0, 되돌림). 운영 적용(백업 snapshots 99, admin_regular_change md5 시험=운영 be3fa474…), 메일 없음
 - STU-0007 정정(−73,043일, 종료일 1/6)은 12/2 다른 곳에서 이미 들어감(note 백업 backup.fix_20261202_enr_a9047275)
