@@ -208,6 +208,8 @@ export function fakeStore(now: Date): { view: StudentView; extras: PreviewExtras
     history: async () => s.payments.map((p) => ({ ...p, paid: !!p.confirmedOn })),
     myInfo: async () => ({ level: 'Intermediate', goal: 'Speak more confidently at work and improve fluency.', style: '교재 중심 · Speak Now 2', noteUrl: 'https://docs.google.com/document/d/example-preview-doc', learnedMin: 2540, subNotes: [] }),
     levelTest: async () => null,
+    learnedCelebrated: async () => null,
+    learnedCelebratedSet: async () => {},
     intro: async () => intro,
     saveIntro: async (v: import('./live').IntroInput) => {
       const ko = Object.fromEntries(Object.entries(v).filter(([k, x]) => !['correction_style', 'class_style'].includes(k) && x?.trim()).map(([k, x]) => [k, x!.trim()]));
