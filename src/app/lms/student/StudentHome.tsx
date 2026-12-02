@@ -192,6 +192,34 @@ function ZoneBar({ change }: { change?: { value: string; options: string[]; disa
   );
 }
 /**
+ * PC 왼쪽 메뉴의 시간대 줄 (12/2 대표: 수강생 이름 바로 아래 '🕒 한국 시간 기준 · 변경 ›'). 휴대폰은 위 ZoneBar 그대로.
+ * 글자·바꾸기·운영자 '한국 시간으로 보기'는 ZoneBar 와 같음
+ */
+function SideZone({ change }: { change: { value: string; options: string[]; disabled: boolean; onChange: (tz: string) => void } }) {
+  const c = useContext(KstCtx);
+  return (
+    <div className="grid gap-1 px-3 pt-1.5">
+      <label className="relative flex items-center justify-between gap-2 text-[13px] text-[#55526a]">
+        <span className="inline-flex items-center gap-1.5 text-[#55526a]">
+          <Icon d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2" className="h-3.5 w-3.5 shrink-0 text-[#55526a]" />
+          {zoneText()} 기준
+        </span>
+        <span className="shrink-0 text-[#3a22b0]">변경 ›</span>
+        <select aria-label="시간대 변경" value={change.value} disabled={change.disabled}
+          onChange={(e) => e.target.value !== change.value && change.onChange(e.target.value)}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
+          {change.options.map((z) => <option key={z} value={z}>{tzLabel(z)}</option>)}
+        </select>
+      </label>
+      {c.admin && c.studentTz !== 'Asia/Seoul' && (
+        <button type="button" onClick={() => c.set(!c.on)} className="text-left text-[12.5px] font-semibold text-[#55526a]">
+          {c.on ? `${koZoneCity(c.studentTz)} 시간으로 보기 ›` : '한국 시간으로 보기 ›'}
+        </button>
+      )}
+    </div>
+  );
+}
+/**
  * 수강 종료(재등록 마감) 시각: 기준은 한국 종료일 23:59 (POL-RN-01). 보이는 시간대로 바꿔
  * 국내 '11/30(월) 오후 11:59', 시드니 '12/1(화) 오전 1:59' (11/3 대표·ChatGPT: 종료 시각도 현지로 정확히)
  */
@@ -937,6 +965,7 @@ export default function StudentHome(props: {
   const myTutors = [...new Set(slots.map((x) => x.tutor))].join(' · ') || upcoming[0]?.tutorName || '';
   const enrollText = s.enrollmentStatus === 'active' || s.enrollmentStatus === 'confirmed' ? '수강 중' : s.enrollmentStatus === 'completed' ? '수강 종료' : s.enrollmentStatus === 'pending_payment' ? '결제 확인 중' : null;
 
+  const zoneChange = { value: studentTz, options: tzOptions(studentTz, deviceTz), disabled: busy, onChange: (z: string) => saveTimezone({ set: z }) };
   // 로고·수강생용 표시는 없앰 — 위에 홈페이지 머리글(로고·[내 수업])이 있음 (H26(206) 보충, 11/17)
   return (
     <KstCtx.Provider value={{ admin: isAdminView, studentTz, on: adminKst, set: setAdminKst }}>
@@ -954,13 +983,15 @@ export default function StudentHome(props: {
             {t.label}
           </button>
         ))}
-        <span className="px-3 pt-5 text-[13px] text-[#55526a]">{s.name} 님</span>
+        <div className="mx-3 mt-4 border-t border-[#e6e3ef]" />
+        <span className="px-3 pt-4 text-[13px] text-[#55526a]">{s.name} 님</span>
+        <SideZone change={zoneChange} />
         {/* 로그아웃은 홈페이지 머리글 오른쪽 위 하나만 (11/17 대표) */}
       </nav>
 
       <div className="min-w-0 flex-1 pb-6 pt-3 lg:pb-0 lg:pt-0">
         {props.adminBar && <div className="grid px-4 pt-3 lg:px-0 lg:pt-0">{props.adminBar}</div>}
-        <div className="grid gap-2 px-4 pb-3 lg:px-0 lg:pb-4 lg:pt-1">
+        <div className={`grid gap-2 px-4 pb-3 lg:px-0 lg:pb-4 lg:pt-1 ${askTz || (tab === 'home' && info) || linkNote ? '' : 'lg:hidden'}`}>
           {askTz && (
             <section aria-label="시간대 확인" className="grid gap-2.5 rounded-[14px] border border-[#d9d0ff] bg-[#f3f0ff] px-3.5 py-3">
               <p className="text-[15px] font-semibold leading-relaxed text-[#1d1b2b]">
@@ -980,7 +1011,8 @@ export default function StudentHome(props: {
           )}
           {/* 시간대 띠는 모든 학생·운영자 보기에서 같은 자리·같은 모양 (11/11 대표: 학생마다 화면이 달라 보이지 않게) */}
           {/* '변경'은 시간대 기억값을 못 읽어도 항상 (배지 모양이 나중에 바뀌지 않게) — 바꾸기는 그대로 저장 함수가 처리 */}
-          <ZoneBar change={{ value: studentTz, options: tzOptions(studentTz, deviceTz), disabled: busy, onChange: (z) => saveTimezone({ set: z }) }} />
+          {/* PC 는 왼쪽 메뉴 이름 아래(SideZone), 휴대폰만 여기 (12/2 대표) */}
+          <div className="grid lg:hidden"><ZoneBar change={zoneChange} /></div>
           {tab === 'home' && info && <LearnedBand minutes={info.learnedMin} onRecord={() => setOverlay({ kind: 'learned' })} />}
           {confetti && <Confetti onDone={() => setConfetti(false)} />}
           {linkNote && (
@@ -2943,7 +2975,7 @@ export function StudentHomeSkeleton() {
       </nav>
       <div className="min-w-0 flex-1 pb-6 pt-3 lg:pb-0 lg:pt-0">
         <div className="grid gap-2 px-4 pb-3 lg:px-0 lg:pb-4 lg:pt-1">
-          <span className={`${bar} h-[32px] w-[280px] max-w-full`} />
+          <span className={`${bar} h-[32px] w-[280px] max-w-full lg:hidden`} />
           <span className={`${bar} h-[30px] w-[220px] max-w-full`} />
         </div>
         <div className="grid gap-3 px-4 lg:px-0">
