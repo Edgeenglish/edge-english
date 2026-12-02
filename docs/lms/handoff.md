@@ -1,3 +1,9 @@
+## ✅ 12/2 학생 홈 누적 학습 시간 달성 축하 · 공지 한 줄 — **운영 반영 끝** (H26(233), 브랜치 claude/compassionate-babbage-knvwq7)
+- 수정: `src/lms/student/learned-milestones.ts`(구간·메시지, 새 구간은 배열에 한 줄) · `StudentHome.tsx`(LearnedBand·LearnedRecord·Confetti·NoticeBar, 하단 NoticeBox 삭제, 홈 칸 grid-cols-1) · `live.ts`(learnedCelebrated·Set) · migration `20261202120000`(students.learned_celebrated_min + 함수 2개)
+- 운영: 백업 snapshots 102 → migration → 편지 공지(announcements 1e9d002a…, 12/2~2027.12.31) → lms-prod. lms-prod 는 lms-test 와 달라 이 변경만 얹음(로컬 브랜치 prod-deploy). 되돌리기: lms-prod d9357fd2, DB snapshots 102
+- 시험 DB: STU-0018 legacy_learned_minutes 560분 넣음(꽃가루 확인용, 되돌리기 = 그 줄 삭제), 편지 공지 dd567bea…
+- 남은 일 없음
+
 ## ✅ 12/2 강사 휴무 보강 날짜를 휴무 전부터 고르기 — **운영 반영 끝** (H26(230), 브랜치 claude/zen-fermat-6osvwx)
 - migration **20261202150000_lms_leave_makeup_before_leave**: lms_makeup_options·lms_makeup_options_for_tutor 수강기간 안 시작일 greatest(오늘, 휴무 끝난 날) → 오늘, admin_leave_makeup_options greatest(내일, 휴무 끝) → 내일. 휴무 기간 시간은 lms_makeup_conflict 가 계속 막음(시험 DB STU-0129 확인: 휴무 전 438칸 나옴, 12/23~1/5 0칸). 운영 백업 snapshots 103, 메일 없음
 - 계기: STU-0007 12/23(Benny 휴무) 보강을 학생·강사가 12/19(토) 11:00 로 정했는데 1/5부터만 보임 → admin_makeup_confirm_now(kakao_agreed)로 운영진 대신 확정. 메일 4통 나감(학생·Benny 각 '보강 신청 접수' + '보강 확정', Resend 200)
