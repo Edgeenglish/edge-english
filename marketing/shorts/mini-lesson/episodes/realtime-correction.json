@@ -344,7 +344,7 @@
         ]
       ]
     ],
-    "title_size": 88,
+    "title_size": 108,
     "title_top": 330,
     "title_lh": 120,
     "question": "“나 오늘 일이 많았어”",
@@ -365,7 +365,7 @@
         "#C8C8D0"
       ]
     ],
-    "hint_size": 76,
+    "hint_size": 68,
     "hint_top": 1580
   }
 }
