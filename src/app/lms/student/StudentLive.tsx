@@ -148,7 +148,7 @@ function StudentPicker({ students, current }: { students: StudentAccount[]; curr
   const [open, setOpen] = useState(false);
   const cur = students.find((x) => x.id === current);
   const found = searchStudents(students, q).slice(0, 20);
-  const label = (x: StudentAccount) => `${x.code} ${x.name}${x.nameEn ? ` (${x.nameEn})` : ''}${x.tutors ? ` · ${x.tutors}` : ''}`;
+  const label = (x: StudentAccount) => `${x.code} ${x.name}${x.nameEn ? ` (${x.nameEn})` : ''}${x.tutors ? ` · ${x.tutors}` : ''}${x.ended ? ' · 수강 종료' : ''}`;
   return (
     <div className="relative min-w-0 flex-1">
       <input

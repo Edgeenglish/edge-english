@@ -541,10 +541,12 @@ export type StudentActions = ReturnType<typeof studentActions>;
 export type IntroInput = { job: string; hobbies: string; interests: string; improve: string; hopes: string; correction_style: string; class_style: string; correction_note?: string; class_style_note?: string };
 export type StudentIntro = { needed: boolean; submittedAt: string | null; ko: Record<string, string>; correctionStyle: string | null; classStyle: string | null };
 
-export type StudentAccount = { id: string; code: string; name: string; nameEn: string; tutors: string; hasLogin: boolean };
+export type StudentAccount = { id: string; code: string; name: string; nameEn: string; tutors: string; hasLogin: boolean; ended: boolean };
 export async function loadStudentAccounts(sb: SupabaseClient): Promise<StudentAccount[]> {
-  const rows = check(await sb.rpc('admin_student_accounts')) as { id: string; code: string; name_ko: string; name_en: string; tutors: string | null; has_login: boolean }[];
-  return rows.map((r) => ({ id: r.id, code: r.code, name: r.name_ko, nameEn: r.name_en, tutors: r.tutors ?? '', hasLogin: r.has_login }));
+  const rows = check(await sb.rpc('admin_student_accounts')) as { id: string; code: string; name_ko: string; name_en: string; tutors: string | null; has_login: boolean; ended?: boolean }[];
+  // 수강 중 먼저, 수강 종료는 아래 (강사 보기 '활동 중 먼저'와 같게). 같은 묶음 안은 번호 순
+  return rows.map((r) => ({ id: r.id, code: r.code, name: r.name_ko, nameEn: r.name_en, tutors: r.tutors ?? '', hasLogin: r.has_login, ended: !!r.ended }))
+    .sort((a, b) => Number(a.ended) - Number(b.ended));
 }
 
 /** 운영자 보기 수강생 검색: 한글·영문 이름, 수강생 번호, 강사 이름 (공백 무시) */
