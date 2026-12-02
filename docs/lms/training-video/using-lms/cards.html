@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{margin:0;box-sizing:border-box}
+body{width:1280px;height:720px;background:#162641;font-family:Inter,sans-serif;color:#f4f6fa;position:relative;overflow:hidden}
+.brand{position:absolute;left:80px;top:72px;color:#ed8124;font-weight:700;font-size:24px}
+.card{display:none}.show{display:block}
+h1{position:absolute;left:80px;font-weight:700;font-size:50px;letter-spacing:-0.3px}
+.sub{position:absolute;left:80px;font-size:24px;color:#b9c4d9}
+.u{text-decoration:underline;text-decoration-color:#ff5c54;text-decoration-thickness:4px;text-underline-offset:8px}
+.cols{position:absolute;left:80px;right:80px;top:275px;display:flex;gap:40px}
+.col{flex:1;border:2px solid #2f4570;border-radius:16px;padding:28px 32px;background:#1b2e4f}
+.tag{color:#ed8124;font-weight:700;font-size:20px;letter-spacing:1.5px}
+.t{font-weight:700;font-size:32px;margin:10px 0 18px}
+ul{list-style:none;padding:0}
+li{font-size:24px;line-height:1.35;margin:10px 0;padding-left:30px;position:relative;color:#e6e9ef}
+li:before{content:"";position:absolute;left:2px;top:11px;width:13px;height:13px;border-radius:50%;background:#ed8124}
+.bottom{position:absolute;left:80px;top:590px;font-size:28px;font-weight:600}
+</style></head><body>
+<div class="brand">Edge English</div>
+<div class="card" id="next">
+ <h1 style="top:170px">Next, reply to our email</h1>
+ <div class="sub" style="top:244px">We'll connect your tutor account. Then log in with your email and password.</div>
+</div>
+<div class="card" id="diff">
+ <h1 style="top:170px">Class notes <span style="color:#ff5c54">≠</span> LMS record</h1>
+ <div class="cols">
+  <div class="col"><div class="tag">DURING CLASS</div><div class="t">Class notes (Google Doc)</div>
+   <ul><li>Your live feedback for the student</li><li>Share your screen with it</li></ul></div>
+  <div class="col"><div class="tag">AFTER CLASS</div><div class="t">LMS</div>
+   <ul><li><b>Class Record</b> — every class</li><li><b>First Lesson Follow-up</b> — first class with a new student</li></ul></div>
+ </div>
+ <div class="bottom">Do <span class="u">both</span>. One doesn't replace the other.</div>
+</div>
+<script>document.getElementById(new URLSearchParams(location.search).get('c')).classList.add('show')</script>
+</body></html>
