@@ -26,10 +26,11 @@ describe('누적 학습 시간 달성 구간', () => {
     expect(v.achieved.map((x) => x.hours)).toEqual([10, 5, 3, 1]);
     expect(v.message).toBe(MILESTONES[3].message);
   });
-  it('30시간 이후: 30시간 메시지 유지, 다음 목표 350시간, 계속 집계', () => {
+  it('30시간 이후: 다음 목표 35시간', () => expect(learnedView(32 * 60 + 30).next).toEqual({ hours: 35, leftMin: 150 }));
+  it('35시간 이후: 35시간 메시지 유지, 다음 목표 350시간, 계속 집계', () => {
     const v = learnedView(45 * 60 + 30);
-    expect(v.achieved).toHaveLength(8);
-    expect(v.message).toBe(MILESTONES[7].message);
+    expect(v.achieved).toHaveLength(9);
+    expect(v.message).toBe(MILESTONES[8].message);
     expect(v.next).toEqual({ hours: 350, leftMin: 350 * 60 - (45 * 60 + 30) });
     expect(hm(v.next!.leftMin)).toBe('304시간 30분');
   });
