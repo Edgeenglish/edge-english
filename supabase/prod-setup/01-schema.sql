@@ -33686,13 +33686,14 @@ create or replace function lms_special_change_mails(p_lesson uuid, p_old timesta
 language plpgsql security definer set search_path = public as $$
 declare
   l lessons; sp special_passes; tu tutors; st students;
-  v_kind text; v_min int; v_key text; v_tz_old text; v_tz_new text; v_stz text;
+  v_kind text; v_ko text; v_min int; v_key text; v_tz_old text; v_tz_new text; v_stz text;
 begin
   select * into l from lessons where id = p_lesson;
   select * into sp from special_passes where id = l.special_pass_id;
   select * into tu from tutors where id = l.tutor_id;
   select * into st from students where id = l.student_id;
   v_kind := case sp.purpose when 'promo' then 'Promo class' else 'Demo class' end;
+  v_ko := case sp.purpose when 'promo' then '홍보용 수업' else '데모 레슨' end;   -- 학생 메일 제목·첫 줄에 수업 종류 (대표 12/3)
   v_min := round(extract(epoch from l.ends_at - l.starts_at) / 60)::int;
   v_stz := coalesce(nullif(st.timezone, ''), 'Asia/Seoul');
   v_tz_new := lms_tutor_tz_at(tu.id, l.starts_at);
@@ -33706,8 +33707,8 @@ begin
             'Your schedule has been updated in the LMS.',
             'Thanks,' || E'\n' || 'Edge English'], false);
     perform lms_special_student_mail(l.id, v_key || ':student',
-      '[엣지영어] 수업 취소 안내 · ' || split_part(lms_mail_ko_at(l.starts_at, v_stz), ' / ', 1),
-      array['아래 수업이 취소됐어요.',
+      '[엣지영어] ' || v_ko || ' 취소 안내 · ' || split_part(lms_mail_ko_at(l.starts_at, v_stz), ' / ', 1),
+      array['아래 ' || v_ko || '이 취소됐어요.',
             '일시: ' || lms_mail_ko_at(l.starts_at, v_stz) || ' (' || v_min || '분)' || E'\n' || '강사: ' || tu.name,
             p_student_line]);
   else
@@ -33721,8 +33722,8 @@ begin
             'Your schedule has been updated in the LMS.',
             'Thanks,' || E'\n' || 'Edge English'], false);
     perform lms_special_student_mail(l.id, v_key || ':student',
-      '[엣지영어] 수업 시간 변경 안내 · ' || split_part(lms_mail_ko_at(l.starts_at, v_stz), ' / ', 1),
-      array['아래 수업 시간이 바뀌었어요.',
+      '[엣지영어] ' || v_ko || ' 시간 변경 안내 · ' || split_part(lms_mail_ko_at(l.starts_at, v_stz), ' / ', 1),
+      array['아래 ' || v_ko || ' 시간이 바뀌었어요.',
             '이전: ' || lms_mail_ko_at(p_old, v_stz) || E'\n' || '변경: ' || lms_mail_ko_at(l.starts_at, v_stz) || ' (' || v_min || '분)' || E'\n' || '강사: ' || tu.name]);
   end if;
   perform set_config('app.tutor_mail_foot', '', true);
