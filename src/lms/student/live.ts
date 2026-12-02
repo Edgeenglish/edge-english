@@ -34,6 +34,8 @@ export type MakeupRight = {
   tutorCanceled?: boolean;
   /** 지난 수강 기간에서 이월된 권리 (원래 수업이 지금 수강권이 아닌 앞 수강권 것) — 카드 '이월된 수업' (11/12 대표) */
   carryIn?: boolean;
+  /** 겨울 특별 변경권으로 취소한 수업의 보강 기한 (H26(220), 12/2) — 없으면 수강 종료일 */
+  seasonUntil?: KstDate | null;
   tutorChoices?: MakeupTutor[];
   tutorId?: string | null;
 };
@@ -116,7 +118,7 @@ type Raw = {
     next_regular_from: KstDate | null;
   };
   lessons: { id: string; kind: string; starts_at: string; ends_at: string; state: string; tutor: string; meet_url: string | null; leave_postponed: boolean; substitute: boolean; leave_open?: boolean; class_status?: string | null; type?: string; lesson_final_end_date?: KstDate | null }[];
-  makeup_rights: { lesson_id: string | null; item_id: string | null; comp_id?: string | null; use_until?: KstDate | null; tutor?: string | null; tutor_choices?: MakeupTutor[]; original_at: string; time_known?: boolean; tutor_leave: boolean; carry_in?: boolean }[];
+  makeup_rights: { lesson_id: string | null; item_id: string | null; comp_id?: string | null; use_until?: KstDate | null; tutor?: string | null; tutor_choices?: MakeupTutor[]; original_at: string; time_known?: boolean; tutor_leave: boolean; carry_in?: boolean; season_until?: KstDate | null }[];
   leave_pending?: { id: string; starts_at: string; ends_at: string }[];
   makeup_requests: {
     confirmed_lesson_id?: string | null;
@@ -219,6 +221,7 @@ export function parseStudentView(r: Raw): StudentView {
       tutorFault: TUTOR_FAULT.includes(r.lessons.find((l) => l.id === m.lesson_id)?.class_status ?? ''),
       tutorCanceled: ['Tutor canceled in advance', 'Tutor canceled late'].includes(r.lessons.find((l) => l.id === m.lesson_id)?.class_status ?? ''),
       carryIn: !!m.carry_in,
+      seasonUntil: m.season_until ?? null,
       // 원래 수업 보강과 보상수업은 신청이 따로 (4100)
       requested: open.some((q) => (m.comp_id ? q.comp_id === m.comp_id : !q.comp_id && ((m.lesson_id && q.lesson_id === m.lesson_id) || (m.item_id && q.item_id === m.item_id)))),
     })),
@@ -279,11 +282,13 @@ export function withSuggestions(v: StudentView, rows: SuggestionRow[]): StudentV
 }
 
 /** 시즌 무료 변경 남은 횟수 (student_season_credits) */
-export type SeasonCredits = { key: string; name: string; startsOn: KstDate; endsOn: KstDate; granted: number; used: number; left: number };
+export type SeasonCredits = { key: string; name: string; startsOn: KstDate; endsOn: KstDate; granted: number; used: number; left: number;
+  /** 지금 겨울 무료 변경으로 취소하면 보강 기한 (12/2) */
+  makeupUntil?: KstDate | null };
 function parseSeason(x: unknown): SeasonCredits | null {
   if (!x || typeof x !== 'object') return null;
-  const r = x as { key: string; name: string; starts_on: KstDate; ends_on: KstDate; granted: number; used: number; left: number };
-  return { key: r.key, name: r.name, startsOn: r.starts_on, endsOn: r.ends_on, granted: r.granted, used: r.used, left: r.left };
+  const r = x as { key: string; name: string; starts_on: KstDate; ends_on: KstDate; granted: number; used: number; left: number; makeup_until?: KstDate | null };
+  return { key: r.key, name: r.name, startsOn: r.starts_on, endsOn: r.ends_on, granted: r.granted, used: r.used, left: r.left, makeupUntil: r.makeup_until ?? null };
 }
 
 /** studentId: 운영자가 고른 수강생 (수강생 본인은 비움) */
