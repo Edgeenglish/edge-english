@@ -1,3 +1,8 @@
+## ⏭ 12/2 프로모 수업 LMS 반영 — **시안부터, 새 세션** (정책 원본 H26(227))
+- 프로모 수업 = 운영진이 강사에게 받는 20분 수업(릴스 촬영용), 강사 페이 1회 $3.66 고정(H26(227)). 대표 12/2: LMS에 수업 종류로 넣기 '응', **학생 통계·적립금·수강기간·변경권 등 학생 쪽에 절대 섞이면 안 됨**
+- 할 일: 어디에서 어떻게 보이는지 시안(PC·휴대폰) 먼저 — 운영자(입력·정산), 강사 Class Record·Schedule, 강사 페이 메일(H26(226)) 기준. 참고 `supabase/migrations/20261016000300_lms_payroll.sql`, `src/lms/class-type.ts`
+- 인센티브 적용 여부는 대표에게 묻지 않았음(고정값이라 시안 때 확인)
+
 ## ✅ 11/29 학생 자기소개 7항목 직접 쓰기 — **운영 반영 끝 (lms-prod 5748c2d, 운영 DB 백업 snapshots 97 → migration 20261129120000·20261129130000)** (브랜치 claude/bold-ramanujan-16spuq, 정책 원본 H26(225))
 - 시안 `docs/lms/previews/student-intro-drafts.html` (https://claude.ai/artifact/4xd6QfBdES9icCpg3YQEqg)
 - migration `20261129120000_lms_student_intro.sql` (시험 DB 적용): students.intro_ko·intro_submitted_at·intro_translated_at, tutor_updates kind 'intro_updated', 함수 student_intro·student_intro_save·student_intro_status·admin_intro_translated·admin_intro_todos·lms_intro_remind_mail·lms_intro_remind_run(cron lms-intro-remind-mail 10분), feature_flags 'intro_remind_since'(그 뒤 만든 학생만 메일)
