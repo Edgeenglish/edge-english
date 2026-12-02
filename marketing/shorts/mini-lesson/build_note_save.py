@@ -2,7 +2,7 @@
 """Emma 3편 '수업 노트 저장' 모션 그래픽 (약 6.5초, 1080x1920, 24fps, 소리 없음 — 12/2 시안).
 0~3초 수업 노트(Google Docs 모양)가 주르륵 스크롤 → 3~4초 커서가 Save 클릭 → 4초~ 초록 체크 + '수업 노트에 저장됐어요!'
 사용: python3 build_note_save.py [출력.mp4]
-노트 내용은 강사 교육 자료(How to Write Class Notes)의 예시 문장 + 이번 편 교정 문장. 실제 수강생 노트 아님.
+노트는 LMS 수업 노트 템플릿 모습(12/2 대표, 곧 만들 기능). 지난 날짜 문장은 강사 교육 자료 예시, 실제 수강생 노트 아님.
 """
 import importlib.util, math, os, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont
@@ -21,28 +21,14 @@ def arial(bold, s):
     return ImageFont.truetype(LIB.format("Bold" if bold else "Regular"), s)
 
 
-# 노트 내용: (종류, 조각들)  종류 date / text / gap ,  조각 = (글, 'b'=굵게 'r'=빨강 굵게 ''=보통)
+# 노트 내용 (12/2 대표: LMS 수업 노트 템플릿 모습 — 구역 이름은 한국어 '교정된 문장 / 새로 배운 표현'(실제 템플릿의 영어 괄호는 홍보 영상엔 안 넣음),
+# 표현 뜻은 실제처럼 영어로. 지난 날짜 문장은 강사 교육 자료 예시, 실제 수강생 노트 아님)
+# 날짜마다 (날짜, [(원래 문장, [(고친 문장 조각, 빨강 여부)])...], [(표현, 뜻)...])
 NOTE = [
-    ("date", [("Mon, 11/23/2026", "b")]),
-    ("text", [("I go to Starbucks yesterday with my friend.", "")]),
-    ("text", [("--> I ", ""), ("went", "r"), (" to Starbucks yesterday with my friend.", "")]),
-    ("text", [("I'm boring today. --> I'm ", ""), ("bored", "r"), (" today.", "")]),
-    ("text", [("starving", "b"), (" = very hungry", "")]),
-    ("gap", []),
-    ("date", [("Wed, 11/25/2026", "b")]),
-    ("text", [("She have two child. --> She ", ""), ("has", "r"), (" two ", ""), ("children", "r"), (".", "")]),
-    ("text", [("I ate too much. My stomach is very full.", "")]),
-    ("text", [("--> ", ""), ("I'm stuffed.", "r")]),
-    ("text", [("exhausted", "b"), (" = very tired", "")]),
-    ("text", [("commute", "b"), (" = the trip to work or school", "")]),
-    ("gap", []),
-    ("date", [("Fri, 11/27/2026", "b")]),
-    ("text", [("We became friends really fast. --> ", ""), ("We hit it off.", "r")]),
-    ("text", [("tired", "b"), (" --> exhausted / worn out / I'm beat", "")]),
-    ("gap", []),
-    ("date", [("Tue, 12/1/2026", "b")]),
-    ("text", [("I have many many works today.", "")]),
-    ("text", [("--> I ", ""), ("had a lot of work", "r"), (" today.", "")]),
+    ("Wed, 11/25/2026", [("I'm boring today.", [("I'm ", 0), ("bored", 1), (" today.", 0)])], [("starving", "very hungry")]),
+    ("Fri, 11/27/2026", [("We became friends really fast.", [("We ", 0), ("hit it off", 1), (".", 0)])], [("stuffed", "very full")]),
+    ("Tue, 12/1/2026", [("I have many many works today.", [("I ", 0), ("had a lot of work", 1), (" today.", 0)])],
+     [("exhausted", "very tired"), ("catch up on", "finish unfinished work")]),
 ]
 
 # 배치
@@ -53,43 +39,47 @@ FS, LH, DS = 46, 64, 42
 SAVE = (742, WY0 + 20, 980, WY0 + 86)         # Save 버튼
 
 
-def wrap(segs, avail):
-    """조각 목록을 낱말 단위로 줄바꿈 → 줄마다 조각 목록"""
-    toks = []
-    for t, st in segs:
-        for k, w in enumerate(t.split(" ")):
-            if k:
-                toks.append((" ", st))
-            if w:
-                toks.append((w, st))
-    lines, cur, x = [], [], 0
-    for t, st in toks:
-        f = arial(st != "", FS); w = f.getlength(t)
-        if t != " " and cur and x + w > avail:
-            while cur and cur[-1][0] == " ":
-                cur.pop()
-            lines.append(cur); cur, x = [], 0
-        if t == " " and not cur:
-            continue
-        cur.append((t, st)); x += w
-    lines.append(cur)
-    return lines
+PINK = (253, 228, 231)
 
 
-def layout():
-    rows, y = [], 0
-    for kind, segs in NOTE:
-        if kind == "gap":
-            y += 34; continue
-        if kind == "date":
-            rows.append((y, [(segs[0][0], "d")])); y += LH + 4; continue
-        for ln in wrap(segs, TX1 - TX0):
-            rows.append((y, ln)); y += LH
-    return rows, y
+def section_icon(d, x, y, kind):
+    """구역 아이콘: 보라 테두리 둥근 네모 + 안쪽 기호"""
+    d.rounded_rectangle([x, y, x + 40, y + 40], radius=10, outline=(*PURPLE, 255), width=4)
+    if kind == "fix":
+        d.line([x + 12, y + 28, x + 28, y + 12], fill=(*PURPLE, 255), width=5)
+    else:
+        d.line([x + 20, y + 11, x + 20, y + 29], fill=(*PURPLE, 255), width=5); d.line([x + 11, y + 20, x + 29, y + 20], fill=(*PURPLE, 255), width=5)
 
 
-ROWS, CONTENT_H = layout()
+def build_content():
+    """노트 전체를 긴 그림 한 장으로 (프레임마다 스크롤 위치만 잘라 씀)"""
+    im = Image.new("RGBA", (W, 4000), (0, 0, 0, 0)); d = ImageDraw.Draw(im); y = 0
+    fl, fe, fr, fv = M.font("Bold", 42), M.font("Medium", 44), M.font("Bold", 44), M.font("Bold", 42)
+    fk, fd = M.font("Medium", 42), arial(True, 36)
+    for di, (date, fixes, words) in enumerate(NOTE):
+        if di:
+            y += 30; d.line([TX0, y, TX1, y], fill=(232, 230, 242, 255), width=2); y += 34
+        d.text((TX0, y), date, font=fd, fill=(110, 110, 125, 255), anchor="lt"); y += 62
+        section_icon(d, TX0, y, "fix"); d.text((TX0 + 58, y + 20), "교정된 문장", font=fl, fill=(25, 25, 40, 255), anchor="lm"); y += 66
+        for orig, segs in fixes:
+            bh = 146; d.rounded_rectangle([TX0, y, TX1, y + bh], radius=20, fill=(*PINK, 255))
+            ox = TX0 + 30; t1 = "– " + orig; oy = y + 44
+            d.text((ox, oy), t1, font=fe, fill=(95, 95, 105, 255), anchor="lm")
+            d.line([ox + fe.getlength("– "), oy + 3, ox + fe.getlength(t1), oy + 3], fill=(95, 95, 105, 255), width=3)  # 취소선
+            x = ox; ny = y + 104; d.text((x, ny), "→ ", font=fe, fill=(25, 25, 40, 255), anchor="lm"); x += fe.getlength("→ ")
+            for t, red in segs:
+                f = fr if red else fe; d.text((x, ny), t, font=f, fill=(*RED, 255) if red else (25, 25, 40, 255), anchor="lm"); x += f.getlength(t)
+            y += bh + 26
+        y += 12; section_icon(d, TX0, y, "word"); d.text((TX0 + 58, y + 20), "새로 배운 표현", font=fl, fill=(25, 25, 40, 255), anchor="lm"); y += 70
+        for en, ko in words:
+            d.ellipse([TX0 + 14, y + 15, TX0 + 28, y + 29], fill=(*PURPLE, 255))
+            x = TX0 + 48; d.text((x, y + 22), en, font=fv, fill=(25, 25, 40, 255), anchor="lm"); x += fv.getlength(en)
+            d.text((x, y + 22), " = " + ko, font=fk, fill=(60, 60, 75, 255), anchor="lm"); y += 60
+    return im.crop((0, 0, W, y + 10)), y + 10
+
+
 VIEW_Y0, VIEW_Y1 = WY0 + HDR + 30, WY1 - 30
+FULL, CONTENT_H = None, 0
 
 
 def ease(t):
@@ -142,18 +132,8 @@ def draw_cursor(d, x, y, s=1.25):
 
 def content(scroll):
     """스크롤된 노트 내용 (창 안 보이는 영역만)"""
-    im = Image.new("RGBA", (W, VIEW_Y1 - VIEW_Y0), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    for y, segs in ROWS:
-        yy = y - scroll
-        if yy < -LH or yy > im.height:
-            continue
-        x = TX0
-        for t, st in segs:
-            if st == "d":
-                f = arial(True, DS); col = (0, 0, 0)
-            else:
-                f = arial(st in ("b", "r"), FS); col = RED if st == "r" else (0, 0, 0)
-            d.text((x, yy + f.getmetrics()[0]), t, font=f, fill=(*col, 255), anchor="ls"); x += f.getlength(t)
+    im = Image.new("RGBA", (W, VIEW_Y1 - VIEW_Y0), (0, 0, 0, 0)); s = int(scroll)
+    im.alpha_composite(FULL.crop((0, s, W, s + im.height)))
     fade = Image.new("L", im.size, 255); fd = ImageDraw.Draw(fade)  # 위·아래 끝 살짝 흐리게
     for k in range(30):
         fd.line([0, k, W, k], fill=int(255 * k / 30)); fd.line([0, im.height - 1 - k, W, im.height - 1 - k], fill=int(255 * k / 30))
@@ -214,6 +194,8 @@ def card_img():
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "output", "RealtimeCorrection_노트저장_모션_시안_1080x1920.mp4")
+    global FULL, CONTENT_H
+    FULL, CONTENT_H = build_content()
     base, title = base_layer(), title_layer()
     n = int(DUR * FPS)
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
