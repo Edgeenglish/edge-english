@@ -36,6 +36,9 @@ function 미리보기() {
 function 적용() {
   const plan = check_();
   const form = plan.form;
+  // 백업: 같은 드라이브에 폼 사본 (응답은 복사되지 않음, 예전 응답은 원본 폼·응답 시트에 그대로)
+  const copy = DriveApp.getFileById(FORM_ID).makeCopy('[백업 2026-12-03, 수정 전] ' + form.getTitle());
+  Logger.log('백업 사본: ' + copy.getUrl());
   const at = plan.grid.getIndex();
   const text = form.addParagraphTextItem().setTitle(NEW_TEXT).setHelpText(TEXT_HELP).setRequired(true);
   form.moveItem(text.getIndex(), at); // 시간표 자리
