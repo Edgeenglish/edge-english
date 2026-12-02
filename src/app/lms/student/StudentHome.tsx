@@ -60,6 +60,7 @@ import { tutorLateBand } from '@/lms/tutor/late';
 import { makeupTutorText, type RightRef } from '@/lms/student/live';
 import { KAKAO_CHANNEL, renewalStage, type RenewalInfo } from '@/lms/student/renewal-apply';
 import RenewalApply from './RenewalApply';
+import { hm, learnedView, shouldCelebrate } from '@/lms/student/learned-milestones';
 
 type Tab = 'home' | 'schedule' | 'requests' | 'materials' | 'me';
 type Right = RightRef;
@@ -85,6 +86,7 @@ type Overlay =
   | { kind: 'tutor_change' }
   | { kind: 'late'; lessonId: string }
   | { kind: 'renew' }
+  | { kind: 'learned' }
   | { kind: 'ttl'; tutorId: string; review: boolean };
 
 const TABS: { key: Tab; label: string; icon: string }[] = [
@@ -573,6 +575,25 @@ export default function StudentHome(props: {
     actions.myInfo().then((x) => { if (alive) setInfo(x); }, () => {});
     return () => { alive = false; };
   }, [actions, s]);
+  // 누적 학습 시간 새 구간 달성 → 홈에서 꽃가루 1회 (대표 12/2, 20261202120000). 학생: DB 에 본 분을 저장해 새로고침·재로그인·다른 기기에서도 반복 안 함
+  // 운영자 보기: 학생 기록은 건드리지 않고 이 브라우저 탭에서 한 번만
+  const [confetti, setConfetti] = useState(false);
+  const celebrateChecked = useRef(false);
+  useEffect(() => {
+    if (tab !== 'home' || !info || celebrateChecked.current) return;
+    celebrateChecked.current = true;
+    const min = info.learnedMin;
+    const key = `edge-learned-celebrated:${location.search}:${min}`;
+    actions.learnedCelebrated().then((seen) => {
+      if (seen === null || !shouldCelebrate(min, seen)) return;
+      if (isAdminView) {
+        try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch { /* 저장 못 해도 한 번은 보임 */ }
+      } else {
+        actions.learnedCelebratedSet(min).catch(() => {});
+      }
+      if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) setConfetti(true);
+    }, () => {});
+  }, [tab, info, actions, isAdminView]);
   // 첫 수업 자기소개 (20261129120000): 등록하자마자 할 일, 쓴 뒤에는 내 정보에서 보고 고침
   const [intro, setIntro] = useState<StudentIntro | null>(null);
   useEffect(() => {
@@ -960,7 +981,8 @@ export default function StudentHome(props: {
           {/* 시간대 띠는 모든 학생·운영자 보기에서 같은 자리·같은 모양 (11/11 대표: 학생마다 화면이 달라 보이지 않게) */}
           {/* '변경'은 시간대 기억값을 못 읽어도 항상 (배지 모양이 나중에 바뀌지 않게) — 바꾸기는 그대로 저장 함수가 처리 */}
           <ZoneBar change={{ value: studentTz, options: tzOptions(studentTz, deviceTz), disabled: busy, onChange: (z) => saveTimezone({ set: z }) }} />
-          {tab === 'home' && info && <LearnedBand minutes={info.learnedMin} />}
+          {tab === 'home' && info && <LearnedBand minutes={info.learnedMin} onRecord={() => setOverlay({ kind: 'learned' })} />}
+          {confetti && <Confetti onDone={() => setConfetti(false)} />}
           {linkNote && (
             <p role="status" className="flex items-start justify-between gap-2 rounded-[12px] border border-[#d9d0ff] bg-[#f3f0ff] px-3.5 py-2.5 text-[14px] font-semibold leading-relaxed text-[#3a22b0]">
               <span>{linkNote}</span>
@@ -1365,6 +1387,7 @@ export default function StudentHome(props: {
               onSubmit={async (items, reason, start) => { const v = await run(() => actions.regularRequest(items, reason, start), ''); await reloadChangeReqs(); return !!v; }}
               onWithdraw={async (id) => { const v = await run(() => actions.regularWithdraw(id), ''); await reloadChangeReqs(); return !!v; }} />
           )}
+          {overlay.kind === 'learned' && info && <LearnedRecord minutes={info.learnedMin} />}
           {overlay.kind === 'renew' && rInfo && (
             <RenewalApply info={rInfo} actions={actions.renewal} onChanged={setRInfo}
               slotsText={slotText ? slotText.map((x) => x.short).join(', ') : null}
@@ -2222,16 +2245,73 @@ const tzLabel = (tz: string) => {
   return n === tz ? `${koZoneCity(tz)} (${tz})` : n;
 };
 
-/** 홈 '나의 누적 학습 시간' (11/11 대표: 시간대 띠처럼 가볍게, 숫자는 작게) */
-function LearnedBand({ minutes }: { minutes: number }) {
-  // 11/11 대표 콤팩트 시안: 얇은 베이지 띠, 늘 '○시간 ○분', 제목·숫자·문구 사이 간격
-  const text = `${Math.floor(minutes / 60)}시간 ${minutes % 60}분`;
+/** 홈 '나의 누적 학습 시간' 카드 (대표 12/2 시안: 진행률 바 · 다음 목표 · 최근 달성 구간 메시지 · 달성 기록, 구간은 learned-milestones.ts) */
+function LearnedBand({ minutes, onRecord }: { minutes: number; onRecord: () => void }) {
+  const v = learnedView(minutes);
   return (
-    <p aria-label="나의 누적 학습 시간" className="flex w-fit flex-wrap items-baseline gap-x-2.5 gap-y-0.5 rounded-[18px] bg-[#f5f1e9] px-3 py-[7px] leading-snug">
-      <span className="text-[11px] font-semibold text-[#7a6d5a]">나의 누적 학습 시간</span>
-      <b className="whitespace-nowrap text-[12.5px] font-extrabold text-[#4a3726]">{text}</b>
-      <span className="text-[11px] font-normal text-[#9a8e7c]">영어 공부에는 비법이 없고 꾸준히 접할수록 늘어요. 벌써 이만큼이나 <span className="whitespace-nowrap font-normal text-[#9a8e7c]">쌓였어요🔥</span></span>
-    </p>
+    <section aria-label="나의 누적 학습 시간" className={`${card} px-5 py-4`}>
+      <div className="relative flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-1 text-[13px] font-medium text-[#55526a]">
+          나의 누적 학습 시간
+          <HelpTip label="누적 학습 시간 안내" icon="i" text={<>
+            영어를 처음 배우는 사람이 영어로 일상적인 대화를 나누기까지 약 350시간의 학습이 필요하다고 해요.
+            <span className="mt-1.5 block text-white">어떻게든 영어를 알아듣고 내 생각을 영어로 전달하려 애쓰는 그 불편한 시간들이야말로 영어가 느는 시간이라는 걸 꼭 기억해 주세요!</span>
+            <span className="mt-1.5 block text-[11px] text-[#c9c6d6]">출처: Cambridge English 학습 시간 기준</span>
+          </>} />
+        </h2>
+        <button type="button" onClick={onRecord} disabled={v.achieved.length === 0}
+          className="-my-2 -mr-2 shrink-0 rounded-[8px] px-2 py-2 text-[13px] font-semibold text-[#55526a] hover:bg-[#f3f2f8] disabled:cursor-default disabled:text-[#c9c6d6] disabled:hover:bg-transparent">
+          달성 기록 ›
+        </button>
+      </div>
+      <p className="mt-1 text-[22px] font-extrabold text-[#1d1b2b]">{hm(minutes, true)}</p>
+      <p className="mt-1.5 text-[14px] leading-relaxed text-[#1d1b2b]">{v.message}</p>
+      <div role="progressbar" aria-label={v.next ? `다음 목표 ${v.next.hours}시간까지 진행률` : '진행률'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v.progress * 100)}
+        className="mt-2.5 h-[6px] overflow-hidden rounded-full bg-[#e8e7ec]">
+        <div className="h-full rounded-full bg-[#8fa98a]" style={{ width: `${Math.min(100, v.progress * 100)}%` }} />
+      </div>
+      {v.next && <p className="mt-2 text-[13px] text-[#55526a]">다음 목표: {v.next.hours}시간 · {hm(v.next.leftMin)} 남았어요!</p>}
+    </section>
+  );
+}
+
+/** '달성 기록 ›' 팝업: 달성한 구간만, 최신부터 */
+function LearnedRecord({ minutes }: { minutes: number }) {
+  const { achieved } = learnedView(minutes);
+  return (
+    <div className="grid gap-3">
+      <h2 className="text-[18px] font-bold">달성 기록</h2>
+      <ol className="grid gap-2.5">
+        {achieved.map((x) => (
+          <li key={x.hours} className={`${card} px-4 py-3.5`}>
+            <p className="text-[15px] font-extrabold text-[#1d1b2b]">{x.hours}시간 달성</p>
+            <p className="mt-1 text-[14px] leading-relaxed text-[#1d1b2b]">{x.message}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** 새 구간 달성 꽃가루 (약 3초, 한 번). 화면 누르기를 막지 않음 */
+function Confetti({ onDone }: { onDone: () => void }) {
+  const pieces = useMemo(() => Array.from({ length: 70 }, (_, i) => ({
+    left: Math.random() * 100, delay: Math.random() * 0.6, dur: 2.2 + Math.random() * 1.2, drift: (Math.random() - 0.5) * 160,
+    rot: Math.random() * 720 - 360, w: 6 + Math.random() * 5, round: i % 3 === 0,
+    color: ['#8fa98a', '#5b3df0', '#f4b740', '#ef7d8c', '#7cc4f2', '#f6d365'][i % 6],
+  })), []);
+  useEffect(() => { const t = setTimeout(onDone, 3800); return () => clearTimeout(t); }, [onDone]);
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-0 z-30 overflow-hidden">
+      <style>{`@keyframes edge-confetti{0%{transform:translate3d(0,-20px,0) rotate(0);opacity:1}85%{opacity:1}100%{transform:translate3d(var(--dx),105vh,0) rotate(var(--rot));opacity:0}}`}</style>
+      {pieces.map((p, i) => (
+        <span key={i} className="absolute top-0 block" style={{
+          left: `${p.left}%`, width: p.w, height: p.round ? p.w : p.w * 0.45, background: p.color, borderRadius: p.round ? '50%' : 2,
+          animation: `edge-confetti ${p.dur}s ${p.delay}s cubic-bezier(.25,.6,.45,1) forwards`, transform: 'translateY(-20px)',
+          ['--dx' as string]: `${p.drift}px`, ['--rot' as string]: `${p.rot}deg`,
+        } as React.CSSProperties} />
+      ))}
+    </div>
   );
 }
 
@@ -2818,7 +2898,7 @@ function CancelSheet(props: {
 }
 
 // 작은 회색 ? — 마우스 올리기·클릭·터치·키보드 포커스로 열림, 카드 왼쪽 기준으로 아래에 떠서 카드 밖으로 잘리지 않음
-function HelpTip({ text }: { text: string }) {
+function HelpTip({ text, label = '변경권 안내', icon = '?' }: { text: React.ReactNode; label?: string; icon?: string }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const box = useRef<HTMLSpanElement>(null);
@@ -2831,11 +2911,11 @@ function HelpTip({ text }: { text: string }) {
   return (
     <span ref={box} className="static inline-flex"
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') setOpen(true); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setOpen(false); }}>
-      <button type="button" aria-label="변경권 안내" aria-describedby={open ? id : undefined} aria-expanded={open}
+      <button type="button" aria-label={label} aria-describedby={open ? id : undefined} aria-expanded={open}
         onClick={() => setOpen(true)} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
         onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
         className="grid h-[18px] w-[18px] place-items-center rounded-full border border-[#c9c6d6] text-[11px] font-bold leading-none text-[#8b88a0] hover:border-[#8b88a0] hover:text-[#55526a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#5b3df0]">
-        ?
+        {icon}
       </button>
       {open && (
         <span role="tooltip" id={id} className="absolute left-0 top-full z-10 mt-1 max-w-full rounded-[8px] bg-[#1d1b2b] px-2.5 py-1.5 text-[12px] font-normal leading-snug text-white shadow-md">
