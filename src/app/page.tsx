@@ -595,7 +595,7 @@ export default async function Home() {
         <div className="relative mx-auto w-fit">
           <div className="w-[228px] self-center text-center">
             <Bubble
-              text="30초면 충분해요"
+              text="30초 만에 간편 수강신청!"
               bg="#333333"
               textClassName="text-white"
               left={5}

@@ -23,7 +23,7 @@ export default function PricePage() {
         {/* 수강 신청하기 버튼 */}
         <div className="w-[228px] self-center text-center">
           <Bubble
-            text="회원가입 없이, 30초면 신청 끝"
+            text="회원가입 없이 30초 만에 신청하기!"
             bg="#333333"
             textClassName="text-white"
           />
