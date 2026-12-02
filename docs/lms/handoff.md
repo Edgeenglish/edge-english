@@ -37,6 +37,7 @@
 - 메일: 새 메일 없음(공지는 메일 안 감). 취소·보강 메일은 기존 그대로
 - 운영 확인(11/25): 함수 md5 = 시험 DB(lms_fault_sync_extension 은 운영 원래 정의가 달라 패치 문자열만 확인) · anon 실행 불가 · 학생 13·수업 219·연장 18 그대로 · 12/1 수업 미리 판정 = 겨울 무료(남은 1), 11/30 = 일반 변경권 · edgeenglish.kr JS 반영 · check-public-pages 통과. 추가 시험(시험 DB): 6시간 미만 취소는 겨울 차감 없음 · 2/2 수업은 일반 변경권 · 1/28 수업은 겨울
 - 11/28(H26(223)): 학생 10명 안내 메일 1통(support@ 받는 사람·학생 숨은참조) · 운영 공지 본문 메일과 같게 · 카드 작은 글씨 '12/1~1/31 수업용 · 지금 바로 사용 가능' + (?) 설명 → lms-prod 86eca96d. 시험 DB STU-0018 전 과정 시험(일반 변경권 0개 → 12/3 겨울 취소 → 보강 2/17 신청·확정 → 종료일 2/15→2/17 연장), 시험 데이터 그대로 둠
+- 12/2(H26(224)): 겨울 보강 기한을 '수업 날짜 고르기'·취소 확인 창에 그대로(student_screen.makeup_rights.season_until · student_season_credits.makeup_until, migration 20261202100000) + 사유 '(겨울 특별 변경권)' → 운영 DB 백업 snapshots 100 → lms-prod 89134c0d. 운영 확인: 표시 기한 = 실제 예약 가능 마지막 날(STU-0013 12/10 · STU-0004 2/16). 시험 DB STU-0018: 12/8 겨울·12/22 일반 변경권 취소 상태로 둠
 - 되돌리기: DB = snapshots 96 `_functions_before` 9개 정의 실행 + 트리거 lessons_zzz_season_extension 삭제(새 표·함수는 남겨도 영향 없음) / 코드 = lms-prod 를 2fe71cbb 로
 
 ## ✅ 11/25 홈 '강사 채용 과정 5단계' 새 섹션 — **운영 반영 끝 (대표 '운영 반영해', lms-prod 2fe71cbb = 파일 4개: 홈·레벨테스트 카드·운영자 머리글 [홈페이지] 버튼·TutorHiring)** (브랜치 claude/sleepy-hypatia-yvxi5w)
