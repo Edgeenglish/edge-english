@@ -1,3 +1,5 @@
+## ✅ 12/2 학생 화면 시간대 안내 위치: PC는 왼쪽 메뉴 이름 아래(SideZone), 휴대폰은 위 띠 그대로 — lms-test 0ed64407 · **운영 반영 19171c7d (대표 12/2 '운영 반영해', lms-prod 위에 StudentHome.tsx 하나만, DB·메일 없음)**
+
 ## ⏳ 12/2 학생 홈 '내 수강 정보' 수업 진행 현황(전체·사용·남은 수업, 진행 막대 없음) — **시험 DB·lms-test 반영, 운영 반영은 대표 결정 대기** (브랜치 claude/peaceful-volta-dr24ch, 968b0825)
 - 사용한 수업 = 시트에서 옮기기 전 쓴 수(import_checks.sheet_used) + LMS 완료 + 차감(6시간 미만 취소·변경권 없이 취소·결석), 지금 수강권만, 보상 수업 제외 (`src/lms/student/home.ts` passProgress). 남은 수업 = 기존 '남은 수업'과 같은 수
 - migration `20261202130000_lms_student_screen_used_before.sql` (student_screen 에 lessons_used_before 한 칸 추가, 메일·데이터 변화 없음): 시험 DB 적용 끝, 운영 DB 미적용(운영 함수에 바꿀 자리 있음 확인)
