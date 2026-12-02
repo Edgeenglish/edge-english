@@ -32812,5 +32812,178 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function lms_intro_needed(students) from public, anon, authenticated;
 
+-- >>> 20261130100000_lms_lesson_reminder_tomorrow.sql
+-- 학생 수업 리마인더 메일: 제목·첫 문장에 '내일' + 첫마디 '안녕하세요' (대표 11/30)
+-- 24시간 전 알림이 '오늘 수업'으로 읽혀 놀란다는 지적. 수업이 학생 거주지 기준 내일이면 제목 '[엣지영어] 내일 수업 안내드려요 · 날짜 시각',
+-- 첫 문장 '안녕하세요, ○○님. 내일 수업 안내드려요.' 내일이 아니면(2시간 전 알림 등) 제목은 '수업 안내 · …' 그대로, 첫 문장만 '안녕하세요, ○○님. 수업 안내드려요.'
+-- 함수 문구만 바뀜: 이미 보낸 메일·대기 중인 메일 없음, 데이터 변경 없음.
+
+create or replace function lms_lesson_reminder_mail(l lessons, p_which text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_live boolean := coalesce((select x.enabled from feature_flags x where x.key = 'send_emails'), false);
+  st students;
+  tu tutors;
+  v_tz text;
+  v_intended text;
+  v_to text;
+  v_sub boolean := l.original_tutor_id is not null;
+  v_kind text := case when l.kind = 'regular' then '수업' else '보강 수업' end;
+  v_min int := round(extract(epoch from l.ends_at - l.starts_at) / 60)::int;
+  v_when text;
+  v_url text;
+  v_btn text := '수업 입장하기';
+  v_late_btn text := '강사님께 늦는다고 알리기';
+  v_late_url text := lms_url() || '/student?late=' || l.id;
+  v_p1 text;
+  v_p2 text;
+  v_subject text;
+  v_day text;
+  v_off text := '알림 끄기: 엣지영어 LMS › 내 정보 › 이메일 알림 설정';
+  v_foot text := '문의: 카카오톡 채널 엣지영어';
+  v_html text;
+  v_body text;
+  v_key text := 'lesson_reminder:' || l.id || ':' || to_char(l.starts_at at time zone 'UTC', 'YYYYMMDD"T"HH24MI') || ':' || p_which;
+  v_id uuid;
+begin
+  select * into st from students where id = l.student_id;
+  select * into tu from tutors where id = l.tutor_id;
+  v_intended := lms_notice_recipient_email('student', st.id);
+  if v_intended is null then return null; end if;
+  v_to := case when v_live then v_intended else 'support@edgeenglish.kr' end;
+  v_tz := coalesce(nullif(st.timezone, ''), 'Asia/Seoul');
+  v_when := lms_mail_ko_at(l.starts_at, v_tz);
+  -- 수업이 학생 거주지 기준 '내일'이면 제목·첫 문장에 '내일' (24시간 전 알림을 오늘 수업으로 착각하지 않게, 대표 11/30)
+  v_day := case when (l.starts_at at time zone v_tz)::date - (now() at time zone v_tz)::date = 1 then '내일 ' else '' end;
+  v_url := coalesce(nullif(trim(tu.meet_url), ''), lms_url() || '/student');
+  v_subject := case when v_live then '' else '[시험 · ' || st.code || '] ' end
+               || '[엣지영어] ' || v_day || v_kind || case when v_day <> '' then ' 안내드려요' else ' 안내' end || case when v_sub then ' (대체강사)' else '' end || ' · ' || split_part(v_when, ' / ', 1);
+  v_p1 := '안녕하세요, ' || st.name_ko || '님. ' || v_day || v_kind || ' 안내드려요.';
+  v_p2 := '일시: ' || v_when || ' (' || v_min || '분)' || E'\n' || '강사: ' || tu.name || case when v_sub then ' (대체강사)' else '' end;
+  v_body := v_p1 || E'\n\n' || case when v_sub then '대체강사 수업이에요. 수업 링크가 달라요.' || E'\n\n' else '' end
+            || v_p2 || E'\n\n' || v_btn || ': ' || v_url || case when p_which = '2h' then E'\n' || v_late_btn || ': ' || v_late_url else '' end || E'\n\n'
+            || v_off || E'\n' || v_foot
+            || case when v_live then '' else E'\n\n(시험 발송 · 원래 받는 사람: ' || v_intended || ')' end;
+  v_html := '<div style="font-family:sans-serif;font-size:15px;line-height:1.6;color:#1d1b2a;max-width:480px">'
+            || case when v_live then '' else '<p style="background:#fff4d6;color:#5c3b00;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:600">시험 발송 · 원래 받는 사람: ' || lms_html(v_intended) || '</p>' end
+            || '<p>' || lms_html(v_p1) || '</p>'
+            || case when v_sub then '<p style="background:#fff6dd;color:#7a5200;border-radius:8px;padding:9px 11px;font-weight:600">대체강사 수업이에요. 수업 링크가 달라요.</p>' else '' end
+            || '<p style="font-weight:700">' || replace(lms_html(v_p2), E'\n', '<br>') || '</p>'
+            || '<p><a href="' || lms_html(v_url) || '" style="display:inline-block;background:#5b3df0;color:#fff;border-radius:10px;padding:11px 18px;font-weight:700;text-decoration:none">' || lms_html(v_btn) || '</a></p>'
+            || case when p_which = '2h' then '<p><a href="' || lms_html(v_late_url) || '" style="display:inline-block;background:#fff;color:#4b2fd6;border:1.5px solid #5b3df0;border-radius:10px;padding:10px 17px;font-weight:700;text-decoration:none">' || lms_html(v_late_btn) || '</a></p>' else '' end
+            || '<p style="font-size:12.5px;color:#55526a;border-top:1px solid #e6e3ef;padding-top:10px">' || lms_html(v_off) || '<br>' || lms_html(v_foot) || '</p></div>';
+  insert into notifications (recipient_kind, recipient_id, email, locale, template, payload, dedupe_key)
+  values ('student', st.id, v_to, 'ko', 'lesson_reminder_' || p_which,
+          jsonb_build_object('intended_email', v_intended, 'subject', v_subject, 'html', v_html, 'text', v_body,
+                             'lesson_id', l.id, 'starts_at', l.starts_at, 'which', p_which),
+          v_key)
+  on conflict (dedupe_key) do nothing
+  returning id into v_id;
+  if v_id is not null then perform lms_mail_dispatch(v_id); end if;
+  return v_id;
+end $$;
+
+-- >>> 20261201100000_lms_regular_change_no_fault_extension_while_moving.sql
+-- =====================================================================
+-- 정규 일정 수정(admin_regular_change) 중 '200년 뒤로 비켜 두기' 순간에 강사 귀책 자동 연장이 돌아
+-- 수강 종료일이 200년 뒤로 늘어나는 오류 막기 (대표 12/1 긴급)
+--  계기: 운영 STU-0007 11/23 정규 일정 수정 2번 → 연장 기록 10건(73,013일 등), 종료일 2227-01-01.
+--        lessons 트리거(lessons_zz_fault_extension)가 비켜 둔 수업(2226년)을 '마지막 수업'으로 읽고, 줄이지 않는 규칙 때문에 그대로 남음
+--  고침: 수업을 옮기는 동안(lms.lessons_moving = on) 자동 연장 트리거 두 개는 건너뛰고,
+--        옮기기가 끝난 뒤 그 수강권만 한 번 다시 맞춤(lms_leave_sync_extension → lms_fault_sync_extension)
+-- 지우는 문장 없음 (함수 본문 일부 바꾸기 — 바꿀 글이 없으면 멈춤)
+-- =====================================================================
+create or replace function public.lessons_fault_extension()
+ returns trigger language plpgsql security definer set search_path to 'public'
+as $function$
+begin
+  if coalesce(current_setting('lms.lessons_moving', true), 'off') = 'on' then return null; end if;   -- 수업 옮기는 중: 끝나고 한 번 맞춤
+  perform lms_fault_sync_extension(new.enrollment_id);
+  if tg_op = 'UPDATE' and old.enrollment_id is distinct from new.enrollment_id then
+    perform lms_fault_sync_extension(old.enrollment_id);
+  end if;
+  return null;
+end $function$;
+
+create or replace function public.lessons_leave_extension()
+ returns trigger language plpgsql security definer set search_path to 'public'
+as $function$
+begin
+  if coalesce(current_setting('lms.lessons_moving', true), 'off') = 'on' then return null; end if;   -- 수업 옮기는 중: 끝나고 한 번 맞춤
+  if new.kind in ('makeup', 'migrated_makeup') then
+    perform lms_leave_sync_extension(new.enrollment_id);
+  end if;
+  return null;
+end $function$;
+
+do $$
+declare
+  d text := pg_get_functiondef('public.admin_regular_change(uuid,jsonb,date,text,boolean)'::regprocedure);
+  a1 text := $q$  perform set_config('app.actor_via', 'admin_regular_change', true);
+$q$;
+  b1 text := a1 || $q$  perform set_config('lms.lessons_moving', 'on', true);
+$q$;
+  a2 text := $q$    update lessons set starts_at = (s ->> 'to')::timestamptz, ends_at = (s ->> 'to_end')::timestamptz where id = (s ->> 'lesson_id')::uuid;
+  end loop;
+$q$;
+  b2 text := a2 || $q$  perform set_config('lms.lessons_moving', 'off', true);
+  -- 옮기기가 끝난 뒤 자동 연장(휴무 보강·강사 귀책)을 한 번만 맞춤
+  perform lms_leave_sync_extension(x.eid)
+  from (select distinct ml.enrollment_id as eid from lessons ml
+        where ml.id in (select (m ->> 'lesson_id')::uuid from jsonb_array_elements(v_moved) m) and ml.enrollment_id is not null) x;
+$q$;
+begin
+  if (length(d) - length(replace(d, a1, ''))) / length(a1) <> 1
+     or (length(d) - length(replace(d, a2, ''))) / length(a2) <> 1 then
+    raise exception 'admin_regular_change 본문이 예상과 달라 바꾸지 않았습니다.';
+  end if;
+  execute replace(replace(d, a1, b1), a2, b2);
+end $$;
+
+-- >>> 20261202100000_lms_winter_makeup_until_screen.sql
+-- =====================================================================
+-- 겨울 특별 변경권 보강 기한을 학생 화면에도 그대로 (대표 12/2: 날짜 고르기 창 '기한: 12/3'인데 달력은 12/10까지 열림)
+--  - student_screen.makeup_rights 에 season_until (겨울 무료 변경으로 취소한 수업만, = 보강 날짜 찾기와 같은 lms_makeup_until(e, 수업))
+--  - student_season_credits 에 makeup_until (지금 수강권 기준 겨울 보강 기한 — 취소 확인 창 '보강 ~까지 가능'용)
+--  메일 없음. 다시 실행해도 같은 결과
+-- =====================================================================
+do $$
+declare
+  d text;
+  d2 text;
+begin
+  d := pg_get_functiondef('student_screen(uuid)'::regprocedure);
+  if position('season_until' in d) > 0 then return; end if;
+  d2 := replace(d, '''carry_in'', (e.id is not null and l.enrollment_id <> e.id)) as r',
+    '''carry_in'', (e.id is not null and l.enrollment_id <> e.id),
+                 ''season_until'', case when lms_season_of_lesson(l.id) is not null then lms_makeup_until(l.enrollment_id, l.id) end) as r');
+  if d2 = d then raise exception 'student_screen 패치 실패'; end if;
+  execute d2;
+end $$;
+
+create or replace function student_season_credits(p_student uuid default null) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  v_student uuid := lms_screen_student(p_student);
+  v_today date := (now() at time zone 'Asia/Seoul')::date;
+  v_enr uuid;
+  b season_benefits;
+  v_used integer;
+begin
+  select s.* into b from season_benefits s
+  where s.ends_on >= v_today
+    and exists (select 1 from enrollments e where e.student_id = v_student and e.status not in ('canceled', 'completed')
+                and e.start_date <= s.ends_on and e.final_end_date >= s.starts_on)
+  order by s.starts_on limit 1;
+  if b.key is null then return null; end if;
+  v_used := lms_season_used(v_student, b.key);
+  v_enr := lms_student_enrollment(v_student);
+  return jsonb_build_object('key', b.key, 'name', b.name, 'starts_on', b.starts_on, 'ends_on', b.ends_on,
+                            'granted', b.free_changes, 'used', v_used, 'left', greatest(b.free_changes - v_used, 0),
+                            'makeup_until', case when v_enr is not null then greatest(lms_makeup_until(v_enr), lms_season_cap(lms_season_target(v_enr), b.key)) end);
+end $$;
+revoke all on function student_season_credits(uuid) from public, anon;
+grant execute on function student_season_credits(uuid) to authenticated;
+
 insert into lms_backup.project (name) values ('edgeenglish-lms-test');   -- 이 DB의 프로젝트 이름 (복구 안전장치)
 commit;

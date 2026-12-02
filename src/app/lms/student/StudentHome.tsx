@@ -262,7 +262,7 @@ const rightReason = (m: MakeupRight) =>
  * 보이는 시간대로 바꾼 시각까지 '기한: 11/21(토) 오전 1:59까지' (종료 기준은 한국 23:59)
  */
 const rightUntil = (m: MakeupRight, endDate: KstDate | null) => {
-  const d = m.compId ? m.useUntil : m.tutorLeave && m.itemId && !m.carryIn ? null : endDate; // 이월된 수업은 지금 수강권 종료일까지 (11/12 대표)
+  const d = m.compId ? m.useUntil : m.tutorLeave && m.itemId && !m.carryIn ? null : m.seasonUntil ?? endDate; // 겨울 특별 변경권은 겨울 보강 기한 (12/2 대표) // 이월된 수업은 지금 수강권 종료일까지 (11/12 대표)
   if (!d) return null;
   return `기한: ${endText(d)}까지`;
 };
@@ -2620,6 +2620,9 @@ function Row({ k, v }: { k: string; v: string }) {
   );
 }
 
+/** 겨울 특별 변경권 보강 기한과 수강 종료일 중 늦은 날 */
+const seasonMax = (season: KstDate | null | undefined, end: KstDate): KstDate => (season && season > end ? season : end);
+
 /** 날짜 '2026-12-01' → '12/1' */
 const monthDay = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 
@@ -2760,7 +2763,7 @@ function CancelSheet(props: {
     ...(d.usesSeason && props.season ? [['겨울 특별 변경권', `1개 사용 (${props.season.left}개 → ${props.season.left - 1}개)`] as [string, string]] : []),
     // 한국 공휴일 수업 (H26(138)): 변경권 줄이 아예 안 보이던 것 → 차감 안 된다는 한 줄
     ...(d.status === 'Student canceled in advance (public holiday)' ? [['변경권', '차감 안 됨 (공휴일 취소)'] as [string, string]] : []),
-    ['보강', d.makeupAllowed ? `~${endDay(lesson.finalEndDate ?? props.makeupUntil)}까지 가능` : '불가'],
+    ['보강', d.makeupAllowed ? `~${endDay(seasonMax(d.usesSeason ? props.season?.makeupUntil : null, lesson.finalEndDate ?? props.makeupUntil))}까지 가능` : '불가'],
     ...(d.consumesLesson ? [['변경권', late ? '그대로 (차감 안 됨)' : '없음'] as [string, string]] : []),
   ];
 
