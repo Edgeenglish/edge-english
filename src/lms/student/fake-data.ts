@@ -59,6 +59,9 @@ export function fakeStudent(now: Date): FakeStudent {
       lesson('l6', at(-5, '20:00'), 'done'),
       lesson('l7', soon, 'scheduled'),
       lesson('l8', at(3, '20:00'), 'scheduled'),
+      // 일회성 홍보용 수업 (H26(233)) — 남은 수업 숫자에 안 들어감
+      { ...lesson('p1', at(4, '21:00'), 'scheduled'), type: 'promo', minutes: 20, special: 'promo', specialCreditLeft: 1 },
+      { ...lesson('p2', at(11, '21:00'), 'scheduled'), type: 'promo', minutes: 20, special: 'promo', specialCreditLeft: 1 },
     ],
     requests: [
       {
@@ -251,6 +254,15 @@ export function fakeStore(now: Date): { view: StudentView; extras: PreviewExtras
     noTimeRequest: async () => {
       noTimeAt = new Date().toISOString();
       set({ ...view });   // 화면이 다시 읽도록 새 값
+    },
+    specialCancel: async (lessonId, dryRun) => {
+      const l = view.lessons.find((x) => x.id === lessonId)!;
+      const used = l.startsAt.getTime() - Date.now() >= 6 * H && (l.specialCreditLeft ?? 0) > 0;
+      if (!dryRun) {
+        set({ ...view, lessons: view.lessons.map((x) => (x.id === lessonId ? { ...x, state: 'canceled' as const }
+          : x.special && used ? { ...x, specialCreditLeft: Math.max(0, (x.specialCreditLeft ?? 0) - 1) } : x)) });
+      }
+      return { credit_used: used };
     },
     cancel: async (lessonId) => {
       const l = view.lessons.find((x) => x.id === lessonId)!;

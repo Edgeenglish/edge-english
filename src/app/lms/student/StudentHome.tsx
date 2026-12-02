@@ -5,7 +5,7 @@
 // ③ 수강생 LMS (2026-10-28 대표): 휴무 안내에 한 번에 답(A안) · 보강 날짜는 달력에서 고르기 · 직접 취소
 // 미리보기(?demo=1)는 같은 화면에 브라우저 안에서만 흉내 내는 동작(fakeStore)을 넣음 — 저장·발송 없음
 
-import { asClassType, typeKo, typeKoLong } from '@/lms/class-type';
+import { asClassType, isSpecialType, typeKo, typeKoLong } from '@/lms/class-type';
 import { googleCalendarUrl, icsUrl, type CalendarEvent } from '@/lms/calendar/add';
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { TtlPickSheet, TtlReviewSheet, type TtlView } from '@/app/lms/TtlSheet';
@@ -75,6 +75,8 @@ type Overlay =
   /** 첫 수업 자기소개 쓰기·고치기 (20261129120000) */
   | { kind: 'intro' }
   | { kind: 'cancel'; lessonId: string | null }
+  /** 일회성 홍보용 수업 취소 (H26(233)) */
+  | { kind: 'special_cancel'; lessonId: string }
   | { kind: 'leave' }
   /** 강사 임시 근무 지역 변경 대체 수업 확인 (H26(218) 보충3) */
   | { kind: 'ttl_cover' }
@@ -683,6 +685,10 @@ export default function StudentHome(props: {
     return () => { alive = false; };
   }, [actions, s]);
 
+  async function confirmSpecialCancel(lesson: StudentLesson) {
+    const v = await run(async () => { await actions.specialCancel(lesson.id, false); }, '수업을 취소했어요.');
+    if (v) setOverlay(null);
+  }
   async function confirmCancel(lesson: StudentLesson) {
     let allowed = false;
     const v = await run(async () => {
@@ -1142,14 +1148,16 @@ export default function StudentHome(props: {
                   {/* 정규 시간이 아닌, 따로 잡은 수업(보강·무료 보상수업·이월)은 모두 캘린더 추가 (대표 11/13) */}
                   {(() => {
                     const t = asClassType(l.type, l.kind);
-                    if (t !== 'makeup' && t !== 'compensation' && t !== 'carry_in' && t !== 'carry_out') return null;
-                    const name = t === 'makeup' ? '보강 수업' : t === 'compensation' ? '보상수업' : '이월 수업';
+                    if (t !== 'makeup' && t !== 'compensation' && t !== 'carry_in' && t !== 'carry_out' && !isSpecialType(t)) return null;
+                    const name = t === 'makeup' ? '보강 수업' : t === 'compensation' ? '보상수업' : isSpecialType(t) ? typeKo(t) : '이월 수업';
                     return <AddToCalendar ev={{ title: `엣지영어 ${name}`, start: l.startsAt, end: new Date(l.startsAt.getTime() + l.minutes * 60000), details: meetOf(l.id) }} google="구글 캘린더에 추가" file="애플·삼성 캘린더에 추가" />;
                   })()}
                 </div>
-                <button type="button" onClick={() => setOverlay({ kind: 'cancel', lessonId: l.id })} className="min-h-[44px] rounded-[12px] border border-[#d9d5e8] px-3 text-[14px] font-semibold">
-                  변경·취소
-                </button>
+                {l.special === 'demo' ? null : (
+                  <button type="button" onClick={() => setOverlay(l.special ? { kind: 'special_cancel', lessonId: l.id } : { kind: 'cancel', lessonId: l.id })} className="min-h-[44px] rounded-[12px] border border-[#d9d5e8] px-3 text-[14px] font-semibold">
+                    변경·취소
+                  </button>
+                )}
               </div>
             ))}
             {/* 앞으로의 취소 수업은 '지난 수업'과 따로 (대표 10/30) */}
@@ -1465,10 +1473,26 @@ export default function StudentHome(props: {
               </button>
             </div>
           )}
+          {overlay.kind === 'special_cancel' && (() => {
+            const l = s.lessons.find((x) => x.id === overlay.lessonId);
+            if (!l || l.state !== 'scheduled') return null;
+            const early = l.startsAt.getTime() - now.getTime() >= 6 * 3_600_000;
+            const useCredit = early && (l.specialCreditLeft ?? 0) > 0;
+            return (
+              <div className="flex flex-col gap-3">
+                <h2 className="text-[18px] font-bold">이 수업을 취소할까요?</h2>
+                <p className="text-[15px] font-semibold">{whenText(l.startsAt)} · {typeKo(l.type, l.kind)}</p>
+                <p className="text-[14px]">{useCredit ? '변경권 1개를 써요.' : '변경권 없이 취소돼 1회 차감돼요.'}</p>
+                <button type="button" disabled={busy} onClick={() => void confirmSpecialCancel(l)}
+                  className="min-h-[50px] rounded-[14px] bg-[#5b3df0] text-[16px] font-bold text-white disabled:opacity-50">취소하기</button>
+                <button type="button" onClick={() => setOverlay(null)} className="min-h-[46px] rounded-[14px] border border-[#d9d5e8] text-[15px] font-semibold">돌아가기</button>
+              </div>
+            );
+          })()}
           {overlay.kind === 'cancel' && (
             <CancelSheet
               key={overlay.lessonId ?? 'pick'}
-              lessons={upcoming}
+              lessons={upcoming.filter((l) => !l.special)}
               lessonId={overlay.lessonId}
               onPick={(id) => setOverlay({ kind: 'cancel', lessonId: id })}
               now={now}

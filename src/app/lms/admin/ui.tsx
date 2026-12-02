@@ -31,12 +31,14 @@ export function Icon({ name, className = 'h-5 w-5' }: { name: IconName; classNam
   );
 }
 
-export type AdminTab = 'home' | 'schedule' | 'students' | 'stats';
+export type AdminTab = 'home' | 'schedule' | 'students' | 'special' | 'stats';
 
 // 대시보드 5차 (대표 11/9): 홈 · 수강생 · 통계
 const TABS: { key: AdminTab; label: string; href: string; icon: IconName; demoOnly?: boolean }[] = [
   { key: 'home', label: '홈', href: '/lms/admin', icon: 'home' },
   { key: 'students', label: '수강생 관리', href: '/lms/admin/students', icon: 'users' },
+  // 일회성 수업(홍보용·데모, H26(233))
+  { key: 'special', label: '일회성 수업', href: '/lms/admin/special', icon: 'calendar' },
   { key: 'stats', label: '통계', href: '/lms/admin/stats', icon: 'chart' },
 ];
 
@@ -68,7 +70,7 @@ export function TopNav({ active, demo }: { active: AdminTab; demo: boolean }) {
 /** 휴대폰 아래 탭 */
 export function BottomNav({ active, demo }: { active: AdminTab; demo: boolean }) {
   return (
-    <nav aria-label="메뉴" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 border-t border-[#e6e3ef] bg-white lg:hidden">
+    <nav aria-label="메뉴" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-[#e6e3ef] bg-white lg:hidden">
       {TABS.filter((t) => demo || !t.demoOnly).map((t) => (
         <Link
           key={t.key}

@@ -99,7 +99,8 @@ export async function loadStudentLessons(sb: SupabaseClient, studentId: string):
   const e = enrolls[0];
   const lessonRows = check(await sb.from('lessons')
     .select('id, kind, class_type, seq, starts_at, state, class_status, makeup_of, voided_at, tutor_id, tutor:tutors!lessons_tutor_id_fkey(name, timezone)')
-    .eq('student_id', studentId).order('starts_at')) as unknown as LessonRow[];
+    // 일회성 수업(홍보용·데모)은 '일회성 수업' 메뉴에서만 다룸 (H26(233))
+    .eq('student_id', studentId).neq('kind', 'special').order('starts_at')) as unknown as LessonRow[];
   const lessons: ChLesson[] = lessonRows.map((l) => ({
     id: l.id, kind: l.kind, type: l.class_type ?? null, seq: l.seq, startsAt: new Date(l.starts_at), state: l.state, classStatus: l.class_status, makeupOf: l.makeup_of,
     voided: !!l.voided_at, tutorId: l.tutor_id, tutorName: l.tutor?.name ?? '', tutorTz: l.tutor?.timezone ?? 'Asia/Seoul',

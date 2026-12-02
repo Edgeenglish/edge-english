@@ -16,7 +16,7 @@ export type Late = { student: boolean; studentMin: number | null; tutor: boolean
 export const NO_LATE: Late = { student: false, studentMin: null, tutor: false, tutorMin: null };
 /** 지각 시간 고르기 칸 — 대표가 정한 값 (2026-11-04). Custom 은 분 직접 입력 */
 export const LATE_PRESETS = [5, 10, 15] as const;
-export type LessonKind = 'regular' | 'makeup' | 'compensation' | 'carryover' | 'migrated_makeup' | 'migrated_extra';
+export type LessonKind = 'regular' | 'makeup' | 'compensation' | 'carryover' | 'migrated_makeup' | 'migrated_extra' | 'special';
 
 export type TutorLesson = {
   id: string;
@@ -330,7 +330,7 @@ export function kindTag(l: Pick<TutorLesson, 'kind' | 'covering' | 'type'>): str
 
 /** Class Record 'Student canceled' (H26(138)): 학생 취소로 기록할 수 있는 수업 — 기록 전·보상 수업 아님 (DB tutor_student_cancel 이 다시 확인) */
 export function canStudentCancel(l: TutorLesson): boolean {
-  return l.state === 'scheduled' && l.kind !== 'compensation' && !l.coveredByOther && !l.leaveOpen && !l.locked;
+  return l.state === 'scheduled' && l.kind !== 'compensation' && l.type !== 'promo' && l.type !== 'demo' && !l.coveredByOther && !l.leaveOpen && !l.locked;
 }
 /** 학생 취소 미리 판정 결과 (lms_change_core) */
 export type StudentCancelDecision = { status: ClassStatus; timing: 'advance' | 'late' };
