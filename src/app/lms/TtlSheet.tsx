@@ -198,9 +198,9 @@ export function TtlPickSheet({ item, actions, v, onClose, onDone }: { item: TtlI
           <button type="button" className={btnMain} disabled={weekly.length === 0} onClick={goStep2}>{T('Next ›', '다음 ›')}</button></>}>
         {/* 학생: 왜 바꾸는지·정규 시간은 그대로인지 (대표 11/25) */}
         {!v.en && <div className="mb-3 grid gap-1 text-[14px] leading-relaxed text-[#1d1b2b]">
-          <p>{item.tutor} 강사님의 임시 근무 지역 변경으로 수업 시간 조정이 필요해요. 불편을 드려 죄송해요.</p>
+          <p>{item.tutor} 강사님의 임시 근무 지역 변경으로 수업 시간 조정이 필요해요. 불편을 드려 죄송합니다.</p>
           <p>아래에서 가능한 시간을 골라 주세요. 맞는 시간이 없다면 [맞는 시간이 없어요]를 눌러 주세요.</p>
-          <p>임시 근무가 끝나면 기존 수업 시간으로 돌아가요.</p>
+          <p className="mt-2">※ 임시 근무가 끝나면 기존 수업 시간으로 돌아갑니다.</p>
         </div>}
         {v.en && <p className="mb-3 text-[13.5px] text-[#55526a]">The student can select and request new class times directly through their LMS.<br />If the student asks for your help during class, you can discuss the options together and submit the agreed schedule.<br />Any schedule you submit must be confirmed by the student before it can be finalized.</p>}
         <Badge text={v.badge} />

@@ -2287,10 +2287,10 @@ function LearnedBand({ minutes, onRecord }: { minutes: number; onRecord: () => v
         <h2 className="flex items-center gap-1 text-[13px] font-medium text-[#55526a]">
           나의 누적 학습 시간
           <HelpTip label="누적 학습 시간 안내" icon="i" text={<>
-            영어를 처음 배우는 사람이 영어로 일상적인 대화를 나누기까지 약 350시간의 학습이 필요하다고 해요.
-            <span className="mt-1.5 block text-white">그 350시간은 어떻게든 영어를 알아듣고 내 생각을 영어로 전달하려 애쓰는 불편한 시간이지만, 바로 그 시간을 거쳐야만 영어가 늘어요.</span>
-            <span className="mt-1.5 block text-white">그 과정이 조금은 더 즐겁고 꾸준히 이어질 수 있도록, 저희도 더 좋은 학습 환경을 만들어 드릴게요.</span>
-            <span className="mt-1.5 block text-white">– 엣지영어 공동대표 시에나, 탠저린 드림 –</span>
+            영어를 처음 배우는 사람이 영어로 일상적인 대화를 나누기까지<br />약 350시간의 학습이 필요하다고 해요.
+            <span className="mt-3 block text-white">그 350시간은 어떻게든 영어를 알아듣고 내 생각을 영어로 전달하려 애쓰는 불편한 시간이지만,<br />바로 그 시간을 거쳐야만 영어가 늘어요.</span>
+            <span className="mt-3 block text-white">그 과정이 조금은 더 즐겁고 꾸준히 이어질 수 있도록,<br />저희도 더 좋은 학습 환경을 만들어 드릴게요.</span>
+            <span className="mt-3 block text-white">– 엣지영어 공동대표 시에나, 탠저린 드림 –</span>
           </>} />
         </h2>
         <button type="button" onClick={onRecord} disabled={v.achieved.length === 0}
