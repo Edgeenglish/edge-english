@@ -1,0 +1,221 @@
+<title>일회성 수업 시안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work · IDEA 실제 LMS 화면을 PC·휴대폰 틀에 그대로 · PICTURE 운영자 만들기 화면 · COLOUR LMS 와 같은 흰 바탕+보라 · TYPE 시스템 고딕 · LAYOUT 위 종류 버튼 → PC 틀 + 휴대폰 틀 나란히, 좁으면 위아래 */
+:root{
+  --bg:#f4f3f8;--card:#fff;--fg:#1d1b2b;--muted:#6b6880;--line:#e6e3ef;--soft:#f7f6fb;
+  --purple:#5b3fe0;--purple-soft:#efebff;--red:#b3261e;--ok:#1f7a4d;--frame:#1d1b2b;--grey:#9a97ab;
+  --sans:"Pretendard","Noto Sans KR",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141320;--card:#1d1b2b;--fg:#ecebf5;--muted:#a9a6bd;--line:#34314a;--soft:#232136;
+  --purple:#a996ff;--purple-soft:#2a2442;--red:#ff8a80;--ok:#5fcf91;--frame:#4a4766;--grey:#6d6a82;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141320;--card:#1d1b2b;--fg:#ecebf5;--muted:#a9a6bd;--line:#34314a;--soft:#232136;
+  --purple:#a996ff;--purple-soft:#2a2442;--red:#ff8a80;--ok:#5fcf91;--frame:#4a4766;--grey:#6d6a82;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--sans);overflow-x:clip;
+  padding-left:max(16px,5vw,env(safe-area-inset-left,0px));padding-right:max(16px,5vw,env(safe-area-inset-right,0px));padding-block:24px 56px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:30px}
+h1{font-size:clamp(26px,3.4vw,36px);line-height:1.1;letter-spacing:-.02em;margin:0}
+h2{font-size:20px;margin:0 0 10px}
+.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px;margin-top:14px}
+.rules div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.rules b{display:block}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding-block:8px;z-index:5}
+.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn[aria-pressed="true"],.btn.main{background:var(--purple);border-color:var(--purple);color:#fff}
+.btn.done{background:var(--soft);color:var(--grey);border-color:var(--line);cursor:default}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.pc{flex:1 1 720px;border:6px solid var(--frame);border-radius:14px;background:var(--card);overflow:hidden}
+.phone{flex:0 1 360px;max-width:360px;border:6px solid var(--frame);border-radius:28px;background:var(--card);overflow:hidden}
+.cap{font-size:13px;color:var(--muted);margin:0 0 6px}
+.bar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar b{margin-right:auto;font-size:16px}
+.tab{padding:4px 10px;border-radius:10px;font-size:14px;font-weight:600;color:var(--muted)}
+.tab.on{background:var(--purple-soft);color:var(--purple)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+.split>section{padding:14px;border-right:1px solid var(--line)}
+.split>section:last-child{border-right:0}
+.pane{padding:14px}
+.lbl{font-size:13px;color:var(--muted);margin:12px 0 4px;font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--purple);border-color:var(--purple);color:#fff}
+.chip:disabled{opacity:.4;cursor:not-allowed}
+.field{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:15px;background:var(--card);display:flex;justify-content:space-between;gap:8px}
+.field i{font-style:normal;color:var(--muted)}
+.when{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;margin-bottom:6px}
+.when .n{font-size:13px;color:var(--muted);width:2.2em}
+.warn{color:var(--red);font-size:13px;margin:-2px 0 6px 2.6em}
+.ok{color:var(--ok);font-weight:600}
+.item{border-bottom:1px solid var(--line);padding:10px 0;display:grid;gap:2px}
+.item:last-child{border-bottom:0}
+.item .t{font-weight:700;white-space:nowrap}
+.item .s{font-size:14px;color:var(--muted)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--purple-soft);color:var(--purple);margin-right:4px}
+.acts{display:flex;gap:6px;margin-top:4px}
+.acts .btn{min-height:32px;font-size:13px;padding:0 10px}
+.box{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}
+.go{width:100%;margin-top:14px}
+.tline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.tline:last-child{border-bottom:0}
+.tline small{color:var(--muted);display:block}
+.muted{color:var(--muted)}
+.big{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.mail{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;white-space:pre}
+.q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.q ol{margin:0;padding-left:1.3em}
+.q li{margin:6px 0}
+@media(max-width:640px){.split{grid-template-columns:minmax(0,1fr)}.split>section{border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>일회성 수업 시안</h1>
+  <p class="lead">운영자가 강사·받는 사람·횟수(1~5)를 고르면 그 횟수만큼만 수업이 생깁니다. 반복 수강권이 아니라서 마지막 수업 뒤에는 더 생길 수업도, 갈 알림도 없습니다. 위 버튼으로 종류를 바꿔 보세요. 이름·시간은 예시입니다.</p>
+  <div class="rules">
+    <div><b>수강권 없음</b>수강기간·변경권·보강권·적립금이 아예 붙지 않습니다.</div>
+    <div><b>학생 통계에서 빠짐</b>받는 사람 기록에 '일회성' 표시 → 학생 수·출석·재등록 통계 제외.</div>
+    <div><b>학생 메일 없음</b>받는 사람은 이메일이 없어 학생 알림이 갈 곳이 없습니다.</div>
+    <div><b>강사 쪽은 평소처럼</b>일정·Class Record·페이 메일에 수업 종류 이름으로 보입니다.</div>
+  </div>
+</header>
+
+<div class="ctl" role="group" aria-label="종류">
+  <button class="btn" data-k="promo" aria-pressed="true">① 프로모 수업</button>
+  <button class="btn" data-k="demo" aria-pressed="false">② 데모 레슨</button>
+  <button class="btn" data-k="trial" aria-pressed="false">③ 외부 체험</button>
+</div>
+
+<section>
+  <h2>운영자 화면 · 새 메뉴 '일회성 수업'</h2>
+  <div class="row">
+    <div class="pc"><p class="cap" style="padding:8px 14px 0">PC</p>
+      <div class="bar"><b>엣지영어 LMS</b><span class="tab">홈</span><span class="tab">수강생 관리</span><span class="tab on">일회성 수업</span><span class="tab">통계</span></div>
+      <div class="split"><section id="pcList"></section><section id="pcForm"></section></div>
+    </div>
+    <div class="phone"><p class="cap" style="padding:8px 14px 0">휴대폰</p>
+      <div class="bar"><b>일회성 수업</b></div>
+      <div class="pane" id="phForm"></div>
+      <div class="bar" style="border-top:1px solid var(--line);border-bottom:0;justify-content:space-around"><span class="tab">홈</span><span class="tab">수강생</span><span class="tab on">일회성</span><span class="tab">통계</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>강사 화면 (예시 강사 Emma · Toronto)</h2>
+  <div class="row">
+    <div class="pc"><p class="cap" style="padding:8px 14px 0">PC · Class Record</p>
+      <div class="bar"><b>Edge English</b><span class="tab">Home</span><span class="tab">Schedule</span><span class="tab on">Class Record</span><span class="tab">Students</span><span class="tab">Availability</span></div>
+      <div class="pane" id="tutPc"></div>
+    </div>
+    <div class="phone"><p class="cap" style="padding:8px 14px 0">휴대폰 · Home 오늘 수업</p>
+      <div class="pane" id="tutPh"></div>
+    </div>
+  </div>
+</section>
+
+<section id="guestSec">
+  <h2>외부 체험자 화면 (로그인 링크로 들어옴)</h2>
+  <div class="row">
+    <div class="phone"><p class="cap" style="padding:8px 14px 0">휴대폰 · 수업 전</p><div class="pane" id="gBefore"></div></div>
+    <div class="phone"><p class="cap" style="padding:8px 14px 0">휴대폰 · 수업 끝난 뒤 링크</p><div class="pane" id="gAfter"></div></div>
+  </div>
+  <p class="muted" style="margin-top:8px">PC도 같은 내용을 가운데 한 칸으로 보여 줍니다(메뉴 없음).</p>
+</section>
+
+<section>
+  <h2>강사 페이 메일 (H26(226) 매달 메일)</h2>
+  <div class="mail" id="pay"></div>
+</section>
+
+<section class="q">
+  <h2>정해 주실 것</h2>
+  <ol>
+    <li>받는 사람 기록: 프로모·데모는 시에나 실제 수강 기록(STU-0013)에 붙이지 않고 <b>운영진용 일회성 기록 2개(이O솔·이O민)</b>를 따로 둡니다. 데모는 H26(231)②대로 만들 때마다 새 데모 기록을 자동으로 만듭니다. (권장)</li>
+    <li>데모 레슨·외부 체험 수업 <b>길이(분)</b> — 프로모는 20분으로 정해져 있음.</li>
+    <li>강사 페이: 데모 레슨 ○ / 외부 체험 ○ (프로모 $3.66 고정은 정해짐). 프로모에 인센티브를 적용하는지.</li>
+    <li>외부 체험자 로그인 = <b>이름만 받고, 로그인 링크 1개</b>(이메일·비밀번호 없음). 운영자가 [링크 복사] → 인스타 DM·카톡으로 보냄. 링크는 수업 끝 시각에 자동으로 막힘. (권장)</li>
+    <li>외부 체험자 이름을 지우는 시점(수업 뒤 며칠).</li>
+    <li>수업을 만들면 강사에게 짧은 메일 1통 보내기(문구는 '넣어' 전까지 대화로만 정함). (권장)</li>
+  </ol>
+</section>
+</div>
+
+<script>
+{
+const K={
+  promo:{ko:'프로모',en:'Promo class',tutors:['Emma','Benny','Maria','Olivia'],tutorNote:'활동 중 강사',who:['이O솔','이O민'],len:'20분',lenFixed:true,max:5,count:2,first:'12/9(수)',times:['12/9(수)','12/16(수)','12/23(수)','12/30(수)','1/6(수)'],pay:'$3.66'},
+  demo:{ko:'데모',en:'Demo class',tutors:['Chloe · 체험용'],tutorNote:'체험용 강사만',who:['이O솔','이O민'],len:'○분 (대표 답 대기)',lenFixed:false,max:5,count:1,times:['12/9(수)','12/16(수)','12/23(수)','12/30(수)','1/6(수)'],pay:'○ (대표 답 대기)'},
+  trial:{ko:'외부 체험',en:'Trial class',tutors:['Emma','Benny','Maria','Olivia'],tutorNote:'활동 중 강사',who:null,len:'○분 (대표 답 대기)',lenFixed:false,max:1,count:1,times:['12/9(수)'],pay:'○ (대표 답 대기)'}
+};
+let k='promo',n=2,copied=false;
+const h=(s)=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const recipient=()=>K[k].who?K[k].who[0]:'김하준';
+
+function form(){
+  const c=K[k];
+  let s=`<div class="lbl">종류</div><div class="chips">${Object.keys(K).map(x=>`<button class="chip" data-k="${x}" aria-pressed="${x===k}">${K[x].ko}</button>`).join('')}</div>`;
+  s+=`<div class="lbl">강사 <span class="muted" style="font-weight:400">(${c.tutorNote})</span></div><div class="field"><span>${h(c.tutors[0])}</span><i>▾</i></div>`;
+  if(c.who) s+=`<div class="lbl">받는 사람</div><div class="chips">${c.who.map((w,i)=>`<button class="chip" aria-pressed="${i===0}">${w}</button>`).join('')}</div>`;
+  else s+=`<div class="lbl">받는 사람 이름</div><div class="field"><span>김하준</span></div><div class="lbl">사는 곳 시간대</div><div class="field"><span>서울 (한국 시간)</span><i>▾</i></div>`;
+  s+=`<div class="lbl">수업 길이</div><div class="field"><span>${c.len}</span></div>`;
+  s+=`<div class="lbl">횟수</div><div class="chips">${[1,2,3,4,5].map(x=>`<button class="chip" data-n="${x}" aria-pressed="${x===n}" ${x>c.max?'disabled':''}>${x}회</button>`).join('')}</div>`;
+  s+=`<div class="lbl">날짜·시간 (한국 시간)</div>`;
+  for(let i=0;i<n;i++){
+    s+=`<div class="when"><span class="n">${i+1}회</span><div class="field"><span>${c.times[i]}</span><i>📅</i></div><div class="field"><span>오후 8:00</span></div></div>`;
+    if(i===1&&k==='promo') s+=`<div class="warn">Emma 이 시간에 STU-0021 수업이 있어요</div>`;
+  }
+  const dates=c.times.slice(0,n).join('·');
+  const conflict=(k==='promo'&&n>=2);
+  s+=`<button class="btn main go" ${conflict?'disabled':''}>${conflict?'겹치는 시간을 바꿔 주세요':`만들기 · ${n}회 ${dates} 오후 8:00 한국 시간`}</button>`;
+  if(k==='trial') s+=`<div class="box"><b>만든 뒤</b><div class="s muted" style="font-size:14px;margin:4px 0 8px">김하준 로그인 링크 · 12/9(수) 오후 8:${'○○'} 한국 시간(수업 끝)에 막힘</div><button class="btn ${copied?'done':'main'}" id="copy">${copied?'복사함 ✓':'링크 복사'}</button></div>`;
+  return s;
+}
+function list(){
+  const rows=[
+    ['12/9(수) 오후 8:00 한국 시간','프로모','Emma → 이O솔','예정'],
+    ['12/10(목) 오전 10:00 한국 시간','데모','Chloe(체험용) → 데모 기록 이O솔','예정'],
+    ['12/11(금) 오후 9:00 한국 시간','외부 체험','Benny → 김하준','예정 · 링크 복사함 ✓'],
+    ['12/2(수) 오후 8:00 한국 시간','프로모','Maria → 이O민','끝남 · Held']];
+  return `<div class="lbl" style="margin-top:0">일회성 수업</div>`+rows.map(r=>`<div class="item"><span class="t">${r[0]}</span><span class="s"><span class="tag">${r[1]}</span>${h(r[2])}</span><span class="s">${r[3]}</span>${r[3].startsWith('끝남')?'':`<div class="acts"><button class="btn">시간 바꾸기</button><button class="btn">취소</button></div>`}</div>`).join('');
+}
+function tutor(pc){
+  const c=K[k],who=k==='trial'?'Hajun':(k==='demo'?'Sol (Demo)':'Sol (Edge English)');
+  const line=`<span class="tag">${c.en}</span>`;
+  if(pc) return `<div class="tline"><div><b>Wed, 9 Dec 6:00 AM <b>Toronto Time</b> / 8:00 PM <b>KST</b></b><small>${line}${h(who)} · ${k==='promo'?'20 min':'○ min'}</small></div><button class="btn main">Record</button></div>
+  <div class="tline"><div><b>Tue, 8 Dec 7:00 PM <b>Toronto Time</b> / 9:00 AM <b>KST</b> (Wed)</b><small><span class="tag" style="background:var(--soft);color:var(--muted)">Regular</span>Minji · 25 min</small></div><span class="ok">Held</span></div>
+  <p class="muted" style="font-size:13px;margin:10px 0 0">${k==='demo'?'데모 기록은 첫 수업처럼 Students·First lesson follow-up 에 나옵니다(H26(231)②).':'프로모·외부 체험 받는 사람은 Students 목록에 안 나옵니다.'} Record 칸은 Held / Canceled 만 (보강·적립금 판정 없음).</p>`;
+  return `<div class="lbl" style="margin-top:0">Today's classes</div><div class="tline"><div><b>6:00 AM <b>Toronto Time</b></b><small>8:00 PM <b>KST</b></small><small>${line}${h(who)}</small></div><button class="btn">Join</button></div>`;
+}
+function guest(after){
+  if(after) return `<p class="muted" style="font-size:13px;margin:0 0 10px">edgeenglish.kr/lms/trial/…</p><div class="big">이 링크는 끝났어요</div><p>체험 수업이 끝나 더 이상 열 수 없어요.</p>`;
+  return `<p class="muted" style="font-size:13px;margin:0 0 10px">모든 날짜·시간은 서울 기준</p><div class="big">김하준 님 체험 수업</div><div class="item"><span class="t">12/9(수) 오후 8:00</span><span class="s">강사 Benny · ○분</span></div><button class="btn main go" disabled>수업 입장</button>`;
+}
+function pay(){
+  const c=K[k];
+  return `Emma — November 2026\nRegular        12 × $17.00 = $204.00\n${c.en.padEnd(14)} ${String(n).padStart(2)} × ${c.pay}${k==='promo'?' = $'+(3.66*n).toFixed(2):''}`;
+}
+function draw(){
+  document.querySelectorAll('.ctl .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+  document.getElementById('pcList').innerHTML=list();
+  document.getElementById('pcForm').innerHTML=form();
+  document.getElementById('phForm').innerHTML=form();
+  document.getElementById('tutPc').innerHTML=tutor(true);
+  document.getElementById('tutPh').innerHTML=tutor(false);
+  document.getElementById('guestSec').hidden=k!=='trial';
+  document.getElementById('gBefore').innerHTML=guest(false);
+  document.getElementById('gAfter').innerHTML=guest(true);
+  document.getElementById('pay').textContent=pay();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.k){k=b.dataset.k;n=Math.min(K[k].count,K[k].max);copied=false;draw();return}
+  if(b.dataset.n){n=+b.dataset.n;draw();return}
+  if(b.id==='copy'&&!copied){copied=true;draw()}
+});
+draw();
+}
+</script>
