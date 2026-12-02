@@ -71,6 +71,8 @@ export type StudentView = {
   /** 재등록하면 다음 정규 수업을 시작할 수 있는 첫날. null = 휴무로 미뤄진 수업 날짜가 아직 안 잡힘 */
   nextRegularFrom: KstDate | null;
   totalLessons: number;
+  /** 시트에서 옮긴 수강권: 옮기기 전에 시트에서 이미 쓴 수업 수 (import_checks.sheet_used, migration 20261202130000). 옛 DB·LMS 새 수강권은 0 */
+  usedBefore?: number;
   creditsLeft: number;
   creditsPerPeriod: number;
   renewalPaid: boolean;
@@ -82,7 +84,7 @@ export type StudentView = {
   /** 강사가 정한 교재 이름 (QA C-04). 없거나 수업 방식에 교재가 없으면 null */
   textbook?: string | null;
   /** leavePostponed = 강사 장기휴무로 못 들은 수업의 보강 (DB 구분용, 수강생 화면 표시는 '보강'으로 같음) */
-  lessons: (StudentLesson & { meetUrl: string | null; leavePostponed: boolean; substitute: boolean; /** 휴무 처리 확정 전 (3300): 일정 조율 중 */ leaveOpen?: boolean; /** 강사 노쇼 (4000) */ tutorNoShow?: boolean; /** 수강생 노쇼 — 학생 화면 '결석' */ studentNoShow?: boolean })[];
+  lessons: (StudentLesson & { meetUrl: string | null; leavePostponed: boolean; substitute: boolean; /** 휴무 처리 확정 전 (3300): 일정 조율 중 */ leaveOpen?: boolean; /** 강사 노쇼 (4000) */ tutorNoShow?: boolean; /** 수강생 노쇼 — 학생 화면 '결석' */ studentNoShow?: boolean; /** 차감된 수업 (6시간 미만 취소·변경권 없이 취소·결석) — 수업 진행 현황 '사용한 수업' */ deducted?: boolean })[];
   makeupRights: MakeupRight[];
   requests: StudentRequest[];
   /** 지각을 알린 수업 (migration 20261113120000). 옛 DB 면 빈 배열 */
@@ -114,7 +116,7 @@ type Raw = {
   enrollment: null | {
     status?: string;
     weeks: number | null; legacy_label: string | null; weekly_count: number; duration_min: number; final_end_date: KstDate;
-    lessons_total: number; credits_left: number; credits_granted: number; confirmed_on: KstDate | null; renewal_paid: boolean;
+    lessons_total: number; lessons_used_before?: number; credits_left: number; credits_granted: number; confirmed_on: KstDate | null; renewal_paid: boolean;
     next_regular_from: KstDate | null;
   };
   lessons: { id: string; kind: string; starts_at: string; ends_at: string; state: string; tutor: string; meet_url: string | null; leave_postponed: boolean; substitute: boolean; leave_open?: boolean; class_status?: string | null; type?: string; lesson_final_end_date?: KstDate | null }[];
@@ -171,6 +173,9 @@ const POINT_REASON: Record<string, string> = {
   admin_adjust: '적립금 조정',
 };
 
+/** 수업 1회가 차감되는 기록 (보강 없음): 6시간 미만 학생 취소 · 변경권 없이 취소 · 학생 결석 — DB lms_grants_makeup 이 보강을 주지 않는 학생 쪽 사유 */
+const DEDUCTED_STATUSES = ['Student canceled late', 'No change credits left', 'Student no-show'];
+
 export function parseStudentView(r: Raw): StudentView {
   const e = r.enrollment;
   const lessonKind = (k: string): StudentLesson['kind'] => (k === 'regular' ? 'regular' : k === 'compensation' ? 'compensation' : 'makeup');
@@ -185,6 +190,7 @@ export function parseStudentView(r: Raw): StudentView {
     finalEndDate: e?.final_end_date ?? ('' as KstDate),
     nextRegularFrom: e?.next_regular_from ?? null,
     totalLessons: e?.lessons_total ?? 0,
+    usedBefore: e?.lessons_used_before ?? 0,
     creditsLeft: e?.credits_left ?? 0,
     creditsPerPeriod: e?.credits_granted ?? 0,
     renewalPaid: e?.renewal_paid ?? false,
@@ -206,6 +212,7 @@ export function parseStudentView(r: Raw): StudentView {
       leaveOpen: !!l.leave_open,
       tutorNoShow: l.class_status === 'Tutor no-show',
       studentNoShow: l.class_status === 'Student no-show',
+      deducted: DEDUCTED_STATUSES.includes(l.class_status ?? ''),
     })),
     makeupRights: r.makeup_rights.map((m) => ({
       lessonId: m.lesson_id,
