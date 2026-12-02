@@ -28,6 +28,17 @@ describe('Google Forms applications',()=> {
     expect(withinAvailability(start,new Date(start.getTime()+50*60000),windows)).toBe(true);
     expect(withinAvailability(new Date(start.getTime()+30*60000),new Date(start.getTime()+80*60000),windows)).toBe(false);
   });
+  it('reads the free-text wish time (grid hidden since 2026-12-03) as is, keeping line breaks',()=> {
+    const items=response.items.filter(i=>i.id!=='grid').concat({id:'wish',title:'희망 수업 요일·시간',type:'PARAGRAPH_TEXT',value:'  화·목 저녁 7시 30분 이후\n주말 오전 10시~12시 (시드니 시각)  '});
+    const form=applicationFromGoogle({...response,items});
+    expect(form.wishGrid).toBeNull();
+    expect(draftFromForm(form)).toMatchObject({desiredTime:'화·목 저녁 7시 30분 이후\n주말 오전 10시~12시 (시드니 시각)',wishes:[]});
+    expect(form.raw.find(([k])=>k==='희망 수업 요일·시간')?.[1]).toBe('화·목 저녁 7시 30분 이후\n주말 오전 10시~12시 (시드니 시각)');
+  });
+  it('still reads the old free-text question of pre-2026-10-21 applications',()=> {
+    const form=applicationFromGoogle({...response,items:[{id:'old',title:'희망 수업시간',type:'PARAGRAPH_TEXT',value:'평일 저녁'}]});
+    expect(form.desiredTime).toBe('평일 저녁');
+  });
   it('leaves unknown answers blank rather than inventing defaults',()=> {
     const form=applicationFromGoogle({...response,items:[]});
     expect(draftFromForm(form)).toMatchObject({nameKo:'',durationMin:null,weeklyCount:null,weeks:null,timezone:''});
