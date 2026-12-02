@@ -27,6 +27,6 @@ describe('일회성 수업 (H26(233))', () => {
   it('상태 글', () => {
     const base = { state: 'canceled', classStatus: 'Student canceled in advance', cancelReason: 'student', startsAt: new Date() } as SpecialRow;
     expect(statusText(base, new Date())).toBe('취소 (학생 · 변경권 사용)');
-    expect(statusText({ ...base, cancelReason: 'admin' }, new Date())).toBe('취소 (운영진)');
+    expect(statusText({ ...base, cancelReason: 'admin' }, new Date())).toBe('취소 (운영진 사정)');
   });
 });

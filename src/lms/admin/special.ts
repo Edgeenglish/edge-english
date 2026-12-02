@@ -51,7 +51,8 @@ export function createButtonText(slots: readonly Slot[]): string {
 /** 목록 상태 글 */
 export function statusText(r: SpecialRow, now: Date): string {
   if (r.state === 'canceled') {
-    if (r.cancelReason === 'admin') return '취소 (운영진)';
+    if (r.cancelReason === 'admin') return '취소 (운영진 사정)';
+    if (r.cancelReason === 'tutor') return '취소 (강사 사정)';
     return r.classStatus === 'Student canceled in advance' ? '취소 (학생 · 변경권 사용)' : '취소 (학생 · 1회 차감)';
   }
   if (r.state === 'done') {
@@ -107,7 +108,7 @@ export function specialLive(sb: SupabaseClient) {
       check(await sb.rpc('admin_special_pass_create', { p_request: request, p_student: student, p_tutor: tutor, p_purpose: purpose, p_starts: starts.map((d) => d.toISOString()), p_dry_run: dryRun })),
     add: async (pass: string, start: Date, dryRun: boolean): Promise<DryOne> => check(await sb.rpc('admin_special_lesson_add', { p_pass: pass, p_start: start.toISOString(), p_dry_run: dryRun })),
     move: async (lesson: string, start: Date, dryRun: boolean): Promise<DryOne> => check(await sb.rpc('admin_special_lesson_move', { p_lesson: lesson, p_start: start.toISOString(), p_dry_run: dryRun })),
-    cancel: async (lesson: string) => check(await sb.rpc('admin_special_lesson_cancel', { p_lesson: lesson })),
+    cancel: async (lesson: string, reason: 'admin' | 'tutor') => check(await sb.rpc('admin_special_lesson_cancel', { p_lesson: lesson, p_reason: reason })),
     restore: async (lesson: string): Promise<DryOne> => check(await sb.rpc('admin_special_lesson_restore', { p_lesson: lesson })),
   };
 }
