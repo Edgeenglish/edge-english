@@ -21,8 +21,9 @@ def main():
     im = Image.new("RGBA", (W, H), (0, 0, 0, 255)); d = ImageDraw.Draw(im)
     # 위: 질문 (흰·노랑)
     f = M.font("Black", 92)
-    d.text((540, 330), "이 말 틀린 거", font=f, fill=(255, 255, 255, 255), anchor="mm")
-    d.text((540, 450), "알았어요?", font=f, fill=(*YEL, 255), anchor="mm")
+    f = M.font("Black", 88)
+    d.text((540, 330), "3초 만에 영어로", font=f, fill=(255, 255, 255, 255), anchor="mm")
+    d.text((540, 450), "답할 수 있는 사람?", font=f, fill=(*YEL, 255), anchor="mm")
     # 가운데: Emma (3:2, 확대 없음)
     im.paste(emma, (0, 540))
     tag_f1, tag_f2 = M.font("Bold", 42), M.font("SemiBold", 26)
@@ -30,13 +31,10 @@ def main():
     d.rounded_rectangle([40, 560, 40 + tw, 626], radius=14, fill=(24, 25, 30, 190))
     d.text((64, 593), "Emma", font=tag_f1, fill=(255, 255, 255, 255), anchor="lm")
     d.text((64 + tag_f1.getlength("Emma") + 14, 596), "AI 엣지강사", font=tag_f2, fill=(*YEL, 255), anchor="lm")
-    # 아래: 틀린 문장만 (정답은 영상에서 — 12/2 대표: 썸네일에 답을 주지 않기)
-    fe = M.font("ExtraBold", 74); y = 1380; text = "I have many works"
-    tw = fe.getlength(text); x0 = 540 - (tw + 96) / 2; cx = x0 + 38
-    d.ellipse([x0, y - 38, x0 + 76, y + 38], fill=(*RED, 255))
-    d.line([cx - 17, y - 17, cx + 17, y + 17], fill=(255, 255, 255, 255), width=10); d.line([cx - 17, y + 17, cx + 17, y - 17], fill=(255, 255, 255, 255), width=10)
-    d.text((x0 + 96, y), text, font=fe, fill=(255, 255, 255, 255), anchor="lm")
-    d.text((540, 1530), "어떻게 고칠까요?", font=M.font("Black", 72), fill=(*YEL, 255), anchor="mm")
+    # 아래: 한국어 문제 (정답은 영상에서 — 12/2 대표: 썸네일에 답을 주지 않기)
+    fk = M.font("Black", 96); t = "“나 오늘 일이 많았어”"
+    d.rounded_rectangle([90, 1330, 990, 1530], radius=40, fill=(30, 30, 36, 255), outline=(*YEL, 255), width=6)
+    d.text((540, 1430), t, font=fk, fill=(255, 255, 255, 255), anchor="mm")
     out = os.path.join(HERE, "output", "RealtimeCorrection_썸네일_1080x1920.png")
     im.convert("RGB").save(out); print(out)
 
