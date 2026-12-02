@@ -86,7 +86,6 @@ h2{font-size:20px;margin:0 0 10px}
 <div class="ctl" role="group" aria-label="종류">
   <button class="btn" data-k="promo" aria-pressed="true">① 프로모 수업</button>
   <button class="btn" data-k="demo" aria-pressed="false">② 데모 레슨</button>
-  <button class="btn" data-k="trial" aria-pressed="false">③ 외부 체험</button>
 </div>
 
 <section>
@@ -117,14 +116,6 @@ h2{font-size:20px;margin:0 0 10px}
   </div>
 </section>
 
-<section id="guestSec">
-  <h2>외부 체험자 화면 (로그인 링크로 들어옴)</h2>
-  <div class="row">
-    <div class="phone"><p class="cap" style="padding:8px 14px 0">휴대폰 · 수업 전</p><div class="pane" id="gBefore"></div></div>
-    <div class="phone"><p class="cap" style="padding:8px 14px 0">휴대폰 · 수업 끝난 뒤 링크</p><div class="pane" id="gAfter"></div></div>
-  </div>
-  <p class="muted" style="margin-top:8px">PC도 같은 내용을 가운데 한 칸으로 보여 줍니다(메뉴 없음).</p>
-</section>
 
 <section>
   <h2>강사 페이 메일 (H26(226) 매달 메일)</h2>
@@ -132,8 +123,14 @@ h2{font-size:20px;margin:0 0 10px}
 </section>
 
 <section class="q">
-  <h2>정해 주실 것</h2>
+  <h2>12/2 대표 확정</h2>
   <ol>
+    <li>받는 사람은 이O솔·이O민·다른 사람(이름만)을 같은 방식으로 고름. 운영진 기록은 시에나 실제 수강 기록(STU-0013)과 따로. 로그인 링크 없음.</li>
+    <li>길이: 프로모·데모 모두 20분.</li>
+    <li>페이: 프로모 $3.66 / 데모 = 강사별 1·2번째 무급, 3번째부터 시급 $11 기준 20분($3.66).</li>
+    <li>만들면 강사에게 메일 1통 (문구는 초안 허락 뒤).</li>
+  </ol>
+  <ol hidden>
     <li>받는 사람 기록: 프로모·데모는 시에나 실제 수강 기록(STU-0013)에 붙이지 않고 <b>운영진용 일회성 기록 2개(이O솔·이O민)</b>를 따로 둡니다. 데모는 H26(231)②대로 만들 때마다 새 데모 기록을 자동으로 만듭니다. (권장)</li>
     <li>데모 레슨·외부 체험 수업 <b>길이(분)</b> — 프로모는 20분으로 정해져 있음.</li>
     <li>강사 페이: 데모 레슨 ○ / 외부 체험 ○ (프로모 $3.66 고정은 정해짐). 프로모에 인센티브를 적용하는지.</li>
@@ -147,9 +144,8 @@ h2{font-size:20px;margin:0 0 10px}
 <script>
 {
 const K={
-  promo:{ko:'프로모',en:'Promo class',tutors:['Emma','Benny','Maria','Olivia'],tutorNote:'활동 중 강사',who:['이O솔','이O민'],len:'20분',lenFixed:true,max:5,count:2,first:'12/9(수)',times:['12/9(수)','12/16(수)','12/23(수)','12/30(수)','1/6(수)'],pay:'$3.66'},
-  demo:{ko:'데모',en:'Demo class',tutors:['Chloe · 체험용'],tutorNote:'체험용 강사만',who:['이O솔','이O민'],len:'○분 (대표 답 대기)',lenFixed:false,max:5,count:1,times:['12/9(수)','12/16(수)','12/23(수)','12/30(수)','1/6(수)'],pay:'○ (대표 답 대기)'},
-  trial:{ko:'외부 체험',en:'Trial class',tutors:['Emma','Benny','Maria','Olivia'],tutorNote:'활동 중 강사',who:null,len:'○분 (대표 답 대기)',lenFixed:false,max:1,count:1,times:['12/9(수)'],pay:'○ (대표 답 대기)'}
+  promo:{ko:'프로모',en:'Promo class',tutors:['Emma','Benny','Maria','Olivia'],tutorNote:'활동 중 강사',who:['이O솔','이O민','+ 다른 사람'],len:'20분',max:5,count:2,times:['12/9(수)','12/16(수)','12/23(수)','12/30(수)','1/6(수)'],pay:'$3.66'},
+  demo:{ko:'데모',en:'Demo class',tutors:['Chloe · 체험용'],tutorNote:'체험용 강사만',who:['이O솔','이O민','+ 다른 사람'],len:'20분',max:5,count:1,times:['12/9(수)','12/16(수)','12/23(수)','12/30(수)','1/6(수)'],pay:'1·2번째 $0, 3번째부터 $3.66'}
 };
 let k='promo',n=2,copied=false;
 const h=(s)=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -159,8 +155,7 @@ function form(){
   const c=K[k];
   let s=`<div class="lbl">종류</div><div class="chips">${Object.keys(K).map(x=>`<button class="chip" data-k="${x}" aria-pressed="${x===k}">${K[x].ko}</button>`).join('')}</div>`;
   s+=`<div class="lbl">강사 <span class="muted" style="font-weight:400">(${c.tutorNote})</span></div><div class="field"><span>${h(c.tutors[0])}</span><i>▾</i></div>`;
-  if(c.who) s+=`<div class="lbl">받는 사람</div><div class="chips">${c.who.map((w,i)=>`<button class="chip" aria-pressed="${i===0}">${w}</button>`).join('')}</div>`;
-  else s+=`<div class="lbl">받는 사람 이름</div><div class="field"><span>김하준</span></div><div class="lbl">사는 곳 시간대</div><div class="field"><span>서울 (한국 시간)</span><i>▾</i></div>`;
+  s+=`<div class="lbl">받는 사람</div><div class="chips">${c.who.map((w,i)=>`<button class="chip" aria-pressed="${i===0}">${w}</button>`).join('')}</div>`;
   s+=`<div class="lbl">수업 길이</div><div class="field"><span>${c.len}</span></div>`;
   s+=`<div class="lbl">횟수</div><div class="chips">${[1,2,3,4,5].map(x=>`<button class="chip" data-n="${x}" aria-pressed="${x===n}" ${x>c.max?'disabled':''}>${x}회</button>`).join('')}</div>`;
   s+=`<div class="lbl">날짜·시간 (한국 시간)</div>`;
@@ -171,23 +166,22 @@ function form(){
   const dates=c.times.slice(0,n).join('·');
   const conflict=(k==='promo'&&n>=2);
   s+=`<button class="btn main go" ${conflict?'disabled':''}>${conflict?'겹치는 시간을 바꿔 주세요':`만들기 · ${n}회 ${dates} 오후 8:00 한국 시간`}</button>`;
-  if(k==='trial') s+=`<div class="box"><b>만든 뒤</b><div class="s muted" style="font-size:14px;margin:4px 0 8px">김하준 로그인 링크 · 12/9(수) 오후 8:${'○○'} 한국 시간(수업 끝)에 막힘</div><button class="btn ${copied?'done':'main'}" id="copy">${copied?'복사함 ✓':'링크 복사'}</button></div>`;
   return s;
 }
 function list(){
   const rows=[
     ['12/9(수) 오후 8:00 한국 시간','프로모','Emma → 이O솔','예정'],
     ['12/10(목) 오전 10:00 한국 시간','데모','Chloe(체험용) → 데모 기록 이O솔','예정'],
-    ['12/11(금) 오후 9:00 한국 시간','외부 체험','Benny → 김하준','예정 · 링크 복사함 ✓'],
+    ['12/11(금) 오후 9:00 한국 시간','프로모','Benny → 박서연','예정'],
     ['12/2(수) 오후 8:00 한국 시간','프로모','Maria → 이O민','끝남 · Held']];
   return `<div class="lbl" style="margin-top:0">일회성 수업</div>`+rows.map(r=>`<div class="item"><span class="t">${r[0]}</span><span class="s"><span class="tag">${r[1]}</span>${h(r[2])}</span><span class="s">${r[3]}</span>${r[3].startsWith('끝남')?'':`<div class="acts"><button class="btn">시간 바꾸기</button><button class="btn">취소</button></div>`}</div>`).join('');
 }
 function tutor(pc){
-  const c=K[k],who=k==='trial'?'Hajun':(k==='demo'?'Sol (Demo)':'Sol (Edge English)');
+  const c=K[k],who=k==='demo'?'Sol (Demo)':'Sol (Edge English)';
   const line=`<span class="tag">${c.en}</span>`;
-  if(pc) return `<div class="tline"><div><b>Wed, 9 Dec 6:00 AM <b>Toronto Time</b> / 8:00 PM <b>KST</b></b><small>${line}${h(who)} · ${k==='promo'?'20 min':'○ min'}</small></div><button class="btn main">Record</button></div>
+  if(pc) return `<div class="tline"><div><b>Wed, 9 Dec 6:00 AM <b>Toronto Time</b> / 8:00 PM <b>KST</b></b><small>${line}${h(who)} · 20 min</small></div><button class="btn main">Record</button></div>
   <div class="tline"><div><b>Tue, 8 Dec 7:00 PM <b>Toronto Time</b> / 9:00 AM <b>KST</b> (Wed)</b><small><span class="tag" style="background:var(--soft);color:var(--muted)">Regular</span>Minji · 25 min</small></div><span class="ok">Held</span></div>
-  <p class="muted" style="font-size:13px;margin:10px 0 0">${k==='demo'?'데모 기록은 첫 수업처럼 Students·First lesson follow-up 에 나옵니다(H26(231)②).':'프로모·외부 체험 받는 사람은 Students 목록에 안 나옵니다.'} Record 칸은 Held / Canceled 만 (보강·적립금 판정 없음).</p>`;
+  <p class="muted" style="font-size:13px;margin:10px 0 0">${k==='demo'?'데모 기록은 첫 수업처럼 Students·First lesson follow-up 에 나옵니다(H26(231)②).':'프로모 받는 사람은 Students 목록에 안 나옵니다.'} Record 칸은 Held / Canceled 만 (보강·적립금 판정 없음).</p>`;
   return `<div class="lbl" style="margin-top:0">Today's classes</div><div class="tline"><div><b>6:00 AM <b>Toronto Time</b></b><small>8:00 PM <b>KST</b></small><small>${line}${h(who)}</small></div><button class="btn">Join</button></div>`;
 }
 function guest(after){
@@ -205,9 +199,6 @@ function draw(){
   document.getElementById('phForm').innerHTML=form();
   document.getElementById('tutPc').innerHTML=tutor(true);
   document.getElementById('tutPh').innerHTML=tutor(false);
-  document.getElementById('guestSec').hidden=k!=='trial';
-  document.getElementById('gBefore').innerHTML=guest(false);
-  document.getElementById('gAfter').innerHTML=guest(true);
   document.getElementById('pay').textContent=pay();
 }
 document.addEventListener('click',e=>{
