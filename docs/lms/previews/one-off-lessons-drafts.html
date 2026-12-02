@@ -76,7 +76,7 @@ h2{font-size:20px;margin:0 0 10px}
   <h1>일회성 수업 시안</h1>
   <p class="lead">운영자가 강사·받는 사람·횟수(직접 입력)를 정하면 그 횟수만큼만 수업이 생깁니다. 반복 수강권이 아니라서 마지막 수업 뒤에는 더 생길 수업도, 갈 알림도 없습니다. 위 버튼으로 종류를 바꿔 보세요. 이름·시간은 예시입니다.</p>
   <div class="rules">
-    <div><b>재등록 없는 특수 수강권</b>수강기간·적립금 없음. 변경권은 프로모만 1개.</div>
+    <div><b>재등록 없는 특수 수강권</b>수강기간·적립금 없음. 변경권은 홍보용만 1개.</div>
     <div><b>학생 통계에서 빠짐</b>받는 사람 기록에 '일회성' 표시 → 학생 수·출석·재등록 통계 제외.</div>
     <div><b>수업 알림은 일반 학생과 같음</b>학생 설정대로. 마지막 수업 뒤엔 없음.</div>
     <div><b>강사 쪽은 평소처럼</b>일정·Class Record·페이 메일에 수업 종류 이름으로 보입니다.</div>
@@ -84,7 +84,7 @@ h2{font-size:20px;margin:0 0 10px}
 </header>
 
 <div class="ctl" role="group" aria-label="종류">
-  <button class="btn" data-k="promo" aria-pressed="true">① 프로모 수업</button>
+  <button class="btn" data-k="promo" aria-pressed="true">① 홍보용 수업</button>
   <button class="btn" data-k="demo" aria-pressed="false">② 데모 레슨</button>
 </div>
 
@@ -135,15 +135,15 @@ h2{font-size:20px;margin:0 0 10px}
   <h2>12/2 대표 확정</h2>
   <ol>
     <li>받는 사람 = 학생 계정 누구나(이O솔 STU-0015·이O민 STU-0013·새로 만든 계정 모두 같은 방식). 본인 학생 화면 '일회성 수업' 칸에 보임.</li>
-    <li>길이: 프로모·데모 모두 20분. 횟수는 제한 없이 입력(재등록 없는 특수 수강권).</li>
-    <li>변경권: 프로모 1건당 1개(보강 기한 없음, 안 잡아도 됨) / 데모 없음.</li>
-    <li>페이: 프로모 $3.66 / 데모 = 강사별 1·2번째 무급, 3번째부터 시급 $11 기준 20분($3.66).</li>
+    <li>길이: 홍보용·데모 모두 20분. 횟수는 제한 없이 입력(재등록 없는 특수 수강권).</li>
+    <li>변경권: 홍보용 1건당 1개(보강 기한 없음, 안 잡아도 됨) / 데모 없음.</li>
+    <li>페이: 홍보용 $3.66 / 데모 = 강사별 1·2번째 무급, 3번째부터 시급 $11 기준 20분($3.66).</li>
     <li>만들면 강사에게 메일 1통 (문구는 초안 허락 뒤).</li>
   </ol>
   <ol hidden>
-    <li>받는 사람 기록: 프로모·데모는 시에나 실제 수강 기록(STU-0013)에 붙이지 않고 <b>운영진용 일회성 기록 2개(이O솔·이O민)</b>를 따로 둡니다. 데모는 H26(231)②대로 만들 때마다 새 데모 기록을 자동으로 만듭니다. (권장)</li>
-    <li>데모 레슨·외부 체험 수업 <b>길이(분)</b> — 프로모는 20분으로 정해져 있음.</li>
-    <li>강사 페이: 데모 레슨 ○ / 외부 체험 ○ (프로모 $3.66 고정은 정해짐). 프로모에 인센티브를 적용하는지.</li>
+    <li>받는 사람 기록: 홍보용·데모는 시에나 실제 수강 기록(STU-0013)에 붙이지 않고 <b>운영진용 일회성 기록 2개(이O솔·이O민)</b>를 따로 둡니다. 데모는 H26(231)②대로 만들 때마다 새 데모 기록을 자동으로 만듭니다. (권장)</li>
+    <li>데모 레슨·외부 체험 수업 <b>길이(분)</b> — 홍보용는 20분으로 정해져 있음.</li>
+    <li>강사 페이: 데모 레슨 ○ / 외부 체험 ○ (홍보용 $3.66 고정은 정해짐). 홍보용에 인센티브를 적용하는지.</li>
     <li>외부 체험자 로그인 = <b>이름만 받고, 로그인 링크 1개</b>(이메일·비밀번호 없음). 운영자가 [링크 복사] → 인스타 DM·카톡으로 보냄. 링크는 수업 끝 시각에 자동으로 막힘. (권장)</li>
     <li>외부 체험자 이름을 지우는 시점(수업 뒤 며칠).</li>
     <li>수업을 만들면 강사에게 짧은 메일 1통 보내기(문구는 '넣어' 전까지 대화로만 정함). (권장)</li>
@@ -154,7 +154,7 @@ h2{font-size:20px;margin:0 0 10px}
 <script>
 {
 const K={
-  promo:{ko:'프로모',en:'Promo class',tutors:['Emma','Benny','Maria','Olivia'],tutorNote:'활동 중 강사',who:['이O솔','이O민','+ 다른 사람'],len:'20분',max:5,count:2,times:['12/9(수)','12/16(수)','12/23(수)','12/30(수)','1/6(수)'],pay:'$3.66'},
+  promo:{ko:'홍보용',en:'Promo class',tutors:['Emma','Benny','Maria','Olivia'],tutorNote:'활동 중 강사',who:['이O솔','이O민','+ 다른 사람'],len:'20분',max:5,count:2,times:['12/9(수)','12/16(수)','12/23(수)','12/30(수)','1/6(수)'],pay:'$3.66'},
   demo:{ko:'데모',en:'Demo class',tutors:['Chloe · 체험용'],tutorNote:'체험용 강사만',who:['이O솔','이O민','+ 다른 사람'],len:'20분',max:5,count:1,times:['12/9(수)','12/16(수)','12/23(수)','12/30(수)','1/6(수)'],pay:'1·2번째 $0, 3번째부터 $3.66'}
 };
 let k='promo',n=2,copied=false;
@@ -181,10 +181,10 @@ function form(){
 }
 function list(){
   const rows=[
-    ['12/9(수) 오후 8:00 한국 시간','프로모','Emma → 이O솔','예정'],
+    ['12/9(수) 오후 8:00 한국 시간','홍보용','Emma → 이O솔','예정'],
     ['12/10(목) 오전 10:00 한국 시간','데모','Chloe(체험용) → 데모 기록 이O솔','예정'],
-    ['12/11(금) 오후 9:00 한국 시간','프로모','Benny → 박서연','예정'],
-    ['12/2(수) 오후 8:00 한국 시간','프로모','Maria → 이O민','끝남 · Held']];
+    ['12/11(금) 오후 9:00 한국 시간','홍보용','Benny → 박서연','예정'],
+    ['12/2(수) 오후 8:00 한국 시간','홍보용','Maria → 이O민','끝남 · Held']];
   return `<div class="lbl" style="margin-top:0">일회성 수업</div>`+rows.map(r=>`<div class="item"><span class="t">${r[0]}</span><span class="s"><span class="tag">${r[1]}</span>${h(r[2])}</span><span class="s">${r[3]}</span>${r[3].startsWith('끝남')?'':`<div class="acts"><button class="btn">시간 바꾸기</button><button class="btn">취소</button></div>`}</div>`).join('');
 }
 function tutor(pc){
@@ -192,7 +192,7 @@ function tutor(pc){
   const line=`<span class="tag">${c.en}</span>`;
   if(pc) return `<div class="tline"><div><b>Wed, 9 Dec 6:00 AM <b>Toronto Time</b> / 8:00 PM <b>KST</b></b><small>${line}${h(who)} · 20 min</small></div><button class="btn main">Record</button></div>
   <div class="tline"><div><b>Tue, 8 Dec 7:00 PM <b>Toronto Time</b> / 9:00 AM <b>KST</b> (Wed)</b><small><span class="tag" style="background:var(--soft);color:var(--muted)">Regular</span>Minji · 25 min</small></div><span class="ok">Held</span></div>
-  <p class="muted" style="font-size:13px;margin:10px 0 0">${k==='demo'?'데모 기록은 첫 수업처럼 Students·First lesson follow-up 에 나옵니다(H26(231)②).':'프로모 받는 사람은 Students 목록에 안 나옵니다.'} Record 칸은 Held / Canceled 만 (보강·적립금 판정 없음).</p>`;
+  <p class="muted" style="font-size:13px;margin:10px 0 0">${k==='demo'?'데모 기록은 첫 수업처럼 Students·First lesson follow-up 에 나옵니다(H26(231)②).':'홍보용 받는 사람은 Students 목록에 안 나옵니다.'} Record 칸은 Held / Canceled 만 (보강·적립금 판정 없음).</p>`;
   return `<div class="lbl" style="margin-top:0">Today's classes</div><div class="tline"><div><b>6:00 AM <b>Toronto Time</b></b><small>8:00 PM <b>KST</b></small><small>${line}${h(who)}</small></div><button class="btn">Join</button></div>`;
 }
 function guest(after){
