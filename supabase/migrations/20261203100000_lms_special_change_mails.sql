@@ -190,3 +190,14 @@ begin
   if position('lms_mail_en_day(' in def) = 0 then return; end if;
   execute replace(def, 'lms_mail_en_day(', 'lms_mail_en_date(');
 end $p$;
+
+-- 학생 수업 알림(24시간·2시간 전): 일회성 수업은 제목·본문에 수업 종류 (대표 12/3). 정규 '수업'·보강 '보강 수업'은 그대로
+do $p$
+declare
+  def text := pg_get_functiondef('lms_lesson_reminder_mail(lessons,text)'::regprocedure);
+  s text := $s$case when l.kind in ('regular', 'special') then '수업' else '보강 수업' end$s$;
+begin
+  if position('데모 레슨' in def) > 0 then return; end if;
+  if position(s in def) = 0 then raise exception 'lms_lesson_reminder_mail 모양이 달라 바꾸지 못했어요'; end if;
+  execute replace(def, s, $s$case when l.kind = 'regular' then '수업' when l.kind = 'special' then (select case sp.purpose when 'promo' then '홍보용 수업' else '데모 레슨' end from special_passes sp where sp.id = l.special_pass_id) else '보강 수업' end$s$);
+end $p$;
