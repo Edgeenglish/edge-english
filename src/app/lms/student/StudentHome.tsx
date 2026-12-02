@@ -195,11 +195,12 @@ function ZoneBar({ change }: { change?: { value: string; options: string[]; disa
  * PC 왼쪽 메뉴의 시간대 줄 (12/2 대표: 수강생 이름 바로 아래 '🕒 한국 시간 기준 · 변경 ›'). 휴대폰은 위 ZoneBar 그대로.
  * 글자·바꾸기·운영자 '한국 시간으로 보기'는 ZoneBar 와 같음
  */
-function SideZone({ change }: { change: { value: string; options: string[]; disabled: boolean; onChange: (tz: string) => void } }) {
+function SideZone({ change, top }: { change: { value: string; options: string[]; disabled: boolean; onChange: (tz: string) => void }; top?: boolean }) {
   const c = useContext(KstCtx);
   return (
-    <div className="grid gap-1 px-3 pt-1.5">
-      <label className="relative flex items-center justify-between gap-2 text-[13px] text-[#55526a]">
+    // top = 휴대폰 화면 맨 위 (12/2 대표: 보라 띠 대신 작은 글자, '변경 ›'은 문구 바로 뒤)
+    <div className={`grid gap-1 ${top ? '' : 'px-3 pt-1.5'}`}>
+      <label className={`relative flex items-center gap-2 text-[13px] text-[#55526a] ${top ? 'w-fit' : 'justify-between'}`}>
         <span className="inline-flex items-center gap-1.5 text-[#55526a]">
           <Icon d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2" className="h-3.5 w-3.5 shrink-0 text-[#55526a]" />
           {zoneText()} 기준
@@ -1012,7 +1013,7 @@ export default function StudentHome(props: {
           {/* 시간대 띠는 모든 학생·운영자 보기에서 같은 자리·같은 모양 (11/11 대표: 학생마다 화면이 달라 보이지 않게) */}
           {/* '변경'은 시간대 기억값을 못 읽어도 항상 (배지 모양이 나중에 바뀌지 않게) — 바꾸기는 그대로 저장 함수가 처리 */}
           {/* PC 는 왼쪽 메뉴 이름 아래(SideZone), 휴대폰만 여기 (12/2 대표) */}
-          <div className="grid lg:hidden"><ZoneBar change={zoneChange} /></div>
+          <div className="grid lg:hidden"><SideZone change={zoneChange} top /></div>
           {tab === 'home' && info && <LearnedBand minutes={info.learnedMin} onRecord={() => setOverlay({ kind: 'learned' })} />}
           {confetti && <Confetti onDone={() => setConfetti(false)} />}
           {linkNote && (
