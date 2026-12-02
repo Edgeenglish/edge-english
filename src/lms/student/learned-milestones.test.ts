@@ -26,10 +26,11 @@ describe('누적 학습 시간 달성 구간', () => {
     expect(v.achieved.map((x) => x.hours)).toEqual([10, 5, 3, 1]);
     expect(v.message).toBe(MILESTONES[3].message);
   });
-  it('30시간 이후: 30시간 메시지 유지, 다음 목표 350시간, 계속 집계', () => {
+  it('30시간 이후: 다음 목표 35시간', () => expect(learnedView(32 * 60 + 30).next).toEqual({ hours: 35, leftMin: 150 }));
+  it('35시간 이후: 35시간 메시지 유지, 다음 목표 350시간, 계속 집계', () => {
     const v = learnedView(45 * 60 + 30);
-    expect(v.achieved).toHaveLength(8);
-    expect(v.message).toBe(MILESTONES[7].message);
+    expect(v.achieved).toHaveLength(9);
+    expect(v.message).toBe(MILESTONES[8].message);
     expect(v.next).toEqual({ hours: 350, leftMin: 350 * 60 - (45 * 60 + 30) });
     expect(hm(v.next!.leftMin)).toBe('304시간 30분');
   });
@@ -46,6 +47,7 @@ describe('누적 학습 시간 달성 구간', () => {
     expect(shouldCelebrate(185, 160)).toBe(true); // 3시간 넘음
     expect(shouldCelebrate(185, 185)).toBe(false); // 이미 보여 줌 (새로고침·재로그인)
     expect(shouldCelebrate(11 * 60, 2 * 60)).toBe(true); // 한 수업으로 여러 구간 → 1회
-    expect(shouldCelebrate(400 * 60, 30 * 60)).toBe(false); // 30시간 뒤 메시지 없는 구간
+    expect(shouldCelebrate(36 * 60, 30 * 60)).toBe(true); // 35시간 구간
+    expect(shouldCelebrate(400 * 60, 35 * 60)).toBe(false); // 35시간 뒤 메시지 없는 구간
   });
 });
