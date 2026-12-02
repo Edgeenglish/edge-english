@@ -3,6 +3,8 @@
 - 데모(Bryan 12/3 11:30 KST): 다른 세션이 12/3 02:17 KST 에 STU-0015 정규 수강권 수업(kind regular, lesson 14b5e14a…)으로 이미 만듦 → 대표 12/3 '1번': 수업 끝난 뒤 메일 없이 일회성 데모로 옮김 — 12/3 12:10 KST 이 세션 예약 알림(trig_01PFqhyzPqYiVvzVJgrDdMp2)
 - 12/3 migration **20261203100000_lms_special_change_mails** (시험 DB·**운영 DB 적용**, 백업 snapshots 107, lms-prod ecbd650e, 시험 사이트 실제 메일 6통 support@ 도착 확인, 운영 반영 때 메일 0통): 학생 메일 제목·첫 줄에 수업 종류, 일회성 수업 알림(24시간·2시간 전)도 '홍보용 수업'·'데모 레슨'(정규·보강 그대로), 취소·일정 변경 메일(강사 A 'Class canceled'·B 'Class rescheduled' / 학생 사유별), admin_special_lesson_cancel(p_lesson, p_reason admin|tutor), 변경권은 cancel_reason 'student' 만 셈, 메일 제목 날짜 'Tue, 8 Dec'. 시험 DB 롤백 시험으로 문구 6통 확인(실제 발송 0). 화면: 운영자 취소 버튼 2개(운영진 사정/강사 사정), 학생 취소 시트 문구 3가지
 - 급여 기준: H26(226 보충) ①~⑤ (취소 페이 12/3 대표 확정)
+- 12/3 migration **20261203110000_lms_special_note** (시험·운영 적용, 운영 백업 snapshots 108): special_passes.note_url + admin_special_pass_note(빈 칸만 채움), tutor_screen 일회성 수업 줄 노트 = 묶음 노트, tutor_students_list 일회성만 있는 학생 = 묶음 노트. 운영: 이O솔·Benny 홍보용 묶음에 회사 소유 노트(Benny 개인 문서 복사본 'Jinsol · Benny – Promo Class Notes', 원본 그대로) 연결. 메일 0. 남은 것: 노트를 Benny 에게 편집 공유(구글 공유 알림 메일 1통 — 대표 승인 대기), 새 묶음 노트 자동 생성은 없음
+- 12/3 migration **20261203120000_lms_special_learned_time** (시험·운영 적용): 대표 '일회성은 학생이 아니라 수강권의 유형' → 일회성 수업도 누적 학습 시간에 넣음(이O솔 0→20분). 남은 수업·변경권·재등록·통계·급여는 수강권별 그대로
 - 되돌리기: DB = snapshots 106 `_functions_before` 7개 실행 + 새 함수 권한 회수(특수 수업 줄은 [수업 취소]) / 코드 = lms-prod 를 aa541666 으로
 - 강사 가능 시간 검사 생략은 lms_special_conflict(운영자 일회성 수업 등록·일정 변경·회차 추가·되돌리기)에만. 학생 변경·보강 신청은 기존 lms_makeup_conflict 그대로
 - 인센티브: pay_policies 표에 규칙 칸만 있고 계산 함수는 없음(12/2 보고 중 '계산이 있다'는 말은 틀림)
