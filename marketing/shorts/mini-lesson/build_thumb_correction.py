@@ -30,20 +30,13 @@ def main():
     d.rounded_rectangle([40, 560, 40 + tw, 626], radius=14, fill=(24, 25, 30, 190))
     d.text((64, 593), "Emma", font=tag_f1, fill=(255, 255, 255, 255), anchor="lm")
     d.text((64 + tag_f1.getlength("Emma") + 14, 596), "AI 엣지강사", font=tag_f2, fill=(*YEL, 255), anchor="lm")
-    # 아래: 틀린 문장 → 고친 문장
-    fe = M.font("ExtraBold", 68); y1, y2 = 1360, 1520
-    for y, mark, col, text, strike in [(y1, "✕", RED, "I have many works", True), (y2, "○", GRN, "I had a lot of work", False)]:
-        tw = fe.getlength(text); x0 = 540 - (tw + 90) / 2
-        d.ellipse([x0, y - 36, x0 + 72, y + 36], fill=(*col, 255))
-        cx = x0 + 36
-        if strike:  # X 표시 (선으로)
-            d.line([cx - 16, y - 16, cx + 16, y + 16], fill=(255, 255, 255, 255), width=9); d.line([cx - 16, y + 16, cx + 16, y - 16], fill=(255, 255, 255, 255), width=9)
-        else:  # O 표시
-            d.ellipse([cx - 18, y - 18, cx + 18, y + 18], outline=(255, 255, 255, 255), width=8)
-        d.text((x0 + 90, y), text, font=fe, fill=(255, 255, 255, 255) if not strike else (200, 200, 205, 255), anchor="lm")
-        if strike:
-            d.line([x0 + 90, y + 4, x0 + 90 + tw, y + 4], fill=(*RED, 255), width=8)
-    d.text((540, 1440), "↓", font=M.font("Black", 60), fill=(*YEL, 255), anchor="mm")
+    # 아래: 틀린 문장만 (정답은 영상에서 — 12/2 대표: 썸네일에 답을 주지 않기)
+    fe = M.font("ExtraBold", 74); y = 1380; text = "I have many works"
+    tw = fe.getlength(text); x0 = 540 - (tw + 96) / 2; cx = x0 + 38
+    d.ellipse([x0, y - 38, x0 + 76, y + 38], fill=(*RED, 255))
+    d.line([cx - 17, y - 17, cx + 17, y + 17], fill=(255, 255, 255, 255), width=10); d.line([cx - 17, y + 17, cx + 17, y - 17], fill=(255, 255, 255, 255), width=10)
+    d.text((x0 + 96, y), text, font=fe, fill=(255, 255, 255, 255), anchor="lm")
+    d.text((540, 1530), "어떻게 고칠까요?", font=M.font("Black", 72), fill=(*YEL, 255), anchor="mm")
     out = os.path.join(HERE, "output", "RealtimeCorrection_썸네일_1080x1920.png")
     im.convert("RGB").save(out); print(out)
 
