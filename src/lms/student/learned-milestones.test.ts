@@ -47,6 +47,7 @@ describe('누적 학습 시간 달성 구간', () => {
     expect(shouldCelebrate(185, 160)).toBe(true); // 3시간 넘음
     expect(shouldCelebrate(185, 185)).toBe(false); // 이미 보여 줌 (새로고침·재로그인)
     expect(shouldCelebrate(11 * 60, 2 * 60)).toBe(true); // 한 수업으로 여러 구간 → 1회
-    expect(shouldCelebrate(400 * 60, 30 * 60)).toBe(false); // 30시간 뒤 메시지 없는 구간
+    expect(shouldCelebrate(36 * 60, 30 * 60)).toBe(true); // 35시간 구간
+    expect(shouldCelebrate(400 * 60, 35 * 60)).toBe(false); // 35시간 뒤 메시지 없는 구간
   });
 });
