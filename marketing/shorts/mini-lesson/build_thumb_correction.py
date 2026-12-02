@@ -35,6 +35,7 @@ def main():
     fk = M.font("Black", 96); t = "“나 오늘 일이 많았어”"
     d.rounded_rectangle([90, 1330, 990, 1530], radius=40, fill=(30, 30, 36, 255), outline=(*YEL, 255), width=6)
     d.text((540, 1430), t, font=fk, fill=(255, 255, 255, 255), anchor="mm")
+    d.text((540, 1600), "( many work 아님! )", font=M.font("Bold", 52), fill=(200, 200, 208, 255), anchor="mm")
     out = os.path.join(HERE, "output", "RealtimeCorrection_썸네일_1080x1920.png")
     im.convert("RGB").save(out); print(out)
 
