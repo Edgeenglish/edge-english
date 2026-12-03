@@ -1679,12 +1679,6 @@ function LeaveSheet(props: {
       {props.endDate && props.rows.some((x) => x.choice === 'wait') && (
         <p className="text-[13.5px] font-semibold leading-relaxed text-[#1d1b2b]">강사님 휴무로 못 하는 수업만큼 수강기간이 {endDay(props.endDate)}까지 늘어났어요.</p>
       )}
-      {/* 확정·기존 강사 보강을 따로 (대표 11/2: 확정 2회·미정 1회인데 '3회 대체수업'으로 보임). 답변 필요 줄은 뺌 (대표 11/23) */}
-      {(fixed.length > 0 || waits.length > 0) && (
-        <p className="rounded-[14px] bg-[#efeaff] px-4 py-3 text-[15px] font-semibold leading-relaxed text-[#2b1c7a]">
-          {[fixed.length && `대체강사 확정 ${fixed.length}회`, waits.length && `기존 강사님과 보강 ${waits.length}회`].filter(Boolean).join(' · ')}
-        </p>
-      )}
       {fixed.length > 0 && (() => {
         // R-23: 회의실 링크가 있는 수업만 '아래 링크', 없으면 카톡으로 보냄
         const withLink = fixed.filter((x) => meetRoomUrl(x.subMeetUrl)).length;
