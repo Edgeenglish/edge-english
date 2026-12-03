@@ -57,11 +57,11 @@ export function fakeApplications(now: Date): FormResponse[] {
     ),
     raw(
       {
-        ref: '응답 #121 (예전 형식)', submittedAt: `${addDays(today, -6)} 22:41`, nameKo: '가상신청삼', nameEn: 'Apply Three', email: 'apply3@example.com', phone: '010-0000-0103',
+        ref: '응답 #121 (글로 쓴 시간)', submittedAt: `${addDays(today, -6)} 22:41`, nameKo: '가상신청삼', nameEn: 'Apply Three', email: 'apply3@example.com', phone: '010-0000-0103',
         countryCity: '미국', ageGroup: '40대', gender: '여', concern: '발음 교정', duration: '50분', weekly: '주 1회', term: '3개월',
-        desiredTime: '평일 저녁 아무 때나, 가능하면 늦게', wishGrid: null, startWish: '다음 달 초', payerName: '가상신청삼',
+        desiredTime: '월·수 저녁 8시 이후 (퇴근이 늦어서 8시 반이면 더 좋아요)\n토요일 오전 10시~12시도 가능해요. 일요일은 어려워요.', wishGrid: null, startWish: '다음 달 초', payerName: '가상신청삼',
       },
-      '평일 저녁 아무 때나, 가능하면 늦게',
+      '월·수 저녁 8시 이후 (퇴근이 늦어서 8시 반이면 더 좋아요)\n토요일 오전 10시~12시도 가능해요. 일요일은 어려워요.',
     ),
   ];
 }

@@ -1,3 +1,8 @@
+## ✅ 12/3 수강등록 신청서 희망 시간 → 다시 글로 쓰기 — **신청서 적용 끝 (실제 신청서, 대표 12/3 '그렇게 처리해')** (H26(234)) · LMS 화면 lms-test 반영
+- 신청서: 시간표 '희망 수업 시작 시각'은 삭제 없이 '보관: 예전 질문' 섹션으로, 보관해 둔 옛 '희망 수업시간'(단답형, 원래 안내 문구) 을 시간표 자리로 꺼내 필수. 질문 id 그대로라 예전 응답·응답 시트 그대로. 실행 = support@ 새 Apps Script 프로젝트('제목 없는 프로젝트')에서 `apps-script/form-d41e` 미리보기 → 적용(되돌리기 함수 있음). 백업 사본 폼 1XmC6bz33m5vDPor6l4DlY6008U2UfhdiQcjCnssSPjs
+- LMS: `form-applications.ts` 는 원래 /^희망 수업시간/ 을 읽음 → 운영 LMS 도 바로 표시(배지만 '예전 형식'). 시험: `NewStudent.tsx` 자유 서술 줄바꿈·긴 글 줄바꿈, 배지 '학생이 직접 쓴 글' + 시간대, `fake-registration.ts` 세 번째 가상 신청서 두 줄 글, 시험 2개 추가(vitest 589)
+- 남은 것: lms-prod 반영(대표 승인 대기, 화면 코드만·DB·메일 없음) · 옛 질문이 단답형(한 줄) — 장문형 전환은 대표 답 없음(안 바꿈)
+
 ## ✅ 12/2 일회성 수업(홍보용 수업·데모 레슨 = 재등록 없는 특수 수강권) — **운영 반영 끝 (12/3 대표 '응', 운영 백업 snapshots 106 → migration 20261202200000, lms-prod a2c0f598 = lms-prod 위에 이 기능만)** (H26(233), 브랜치 claude/beautiful-hawking-bjhxcl)
 - 운영 등록(12/3): 홍보용 이O솔 STU-0015 · Benny · 12/2(수) 11:30 KST 진행 완료(Class Record 'Promo class') + 12/8·12/15·12/22(화) 11:00 KST 예정, 변경권 1(묶음 special_passes 8396781c…). 메일 = Benny 'New classes scheduled' 1통(발송·support@ 숨은참조 도착 확인). 이O솔 수업 알림(24시간·2시간 전)은 학생 '보강 알림' 설정대로 6통 예정(대표 승인, 설정 그대로). 누적 학습 시간 0 그대로·정규 변경권 그대로·노쇼 보상 0·안내(lesson_notices) 0
 - 데모(Bryan 12/3 11:30 KST): 다른 세션이 12/3 02:17 KST 에 STU-0015 정규 수강권 수업(kind regular, lesson 14b5e14a…)으로 이미 만듦 → ✅ 12/3 12:10 KST 같은 수업 줄을 일회성 데모로 전환(대표 승인, 백업 snapshots 109, 데모 묶음 56cc34d3…, 노트 = Bryan 데모 노트). 메일 0통, STU-0015 정규 잔여 3·변경권 1·종료일 그대로, Bryan 수업 1개(중복 없음). Class Record 는 아직 Bryan 미기록 — 기록하면 누적 학습 시간 +20분

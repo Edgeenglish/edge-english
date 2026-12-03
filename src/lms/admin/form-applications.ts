@@ -32,6 +32,7 @@ export function applicationFromGoogle(response: GoogleApplication): FormResponse
     countryCity: country ? [country, city].filter(Boolean).join(' / ') : get(/^현재 거주 중인 국가와 도시/),
     ageGroup: get(/^연령대/), gender: get(/^성별/), concern: get(/^현재 영어 고민/),
     duration: get(/^수업 길이를/), weekly: get(/^수업 횟수를/), term: get(/^수강 기간/),
+    // 2026-12-03 보관해 둔 '희망 수업시간' 글 칸을 다시 꺼내고 시간표 질문은 보관 섹션에 숨김 (apps-script/form-d41e)
     desiredTime: get(/^희망 수업시간/), wishGrid: grid ? wishes : null,
     startWish: get(/^수업 시작 희망일/) || get(/^첫 수업 희망 날짜/) || get(/^첫 수업 희망일/), payerName: get(/^입금자명/),
     paymentMethod: get(/^결제 방법$/) === '계좌이체' ? 'bank_transfer' : get(/^결제 방법$/) === '카드결제' ? 'card_link' : null,

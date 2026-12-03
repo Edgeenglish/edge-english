@@ -487,7 +487,7 @@ export default function NewStudent({ nowIso, demo, applications, applicationsNot
   const row = (label: string, v: React.ReactNode) => (
     <div className="grid grid-cols-[96px_1fr] items-center gap-2 border-b border-[#f0eef6] py-2 last:border-0">
       <span className="text-[13.5px] text-[#6b6880]">{label}</span>
-      <span className="text-[14px] text-[#1d1b2b]">{v}</span>
+      <span className="min-w-0 text-[14px] text-[#1d1b2b]">{v}</span>
     </div>
   );
   const wishCard = (
@@ -500,9 +500,13 @@ export default function NewStudent({ nowIso, demo, applications, applicationsNot
             {wishText(draft.wishes)} <span className="text-[12px] text-[#6b6880]">({draft.timezone || '시간대 미정'} 기준)</span>
           </>
         ) : draft.desiredTime ? (
-          <>
-            {draft.desiredTime} <Badge tone="amber">예전 형식 · 자유 서술</Badge>
-          </>
+          <span className="block">
+            <span className="block whitespace-pre-line [overflow-wrap:anywhere]">{draft.desiredTime}</span>
+            <span className="mt-1 flex flex-wrap items-center gap-1.5">
+              <Badge tone="amber">학생이 직접 쓴 글</Badge>
+              <span className="text-[12px] text-[#6b6880]">({draft.timezone || '시간대 미정'} 기준)</span>
+            </span>
+          </span>
         ) : (
           <span className="text-[#6b6880]">없음 — 캘린더에서 바로 고르세요</span>
         ),

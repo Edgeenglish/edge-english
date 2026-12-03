@@ -28,7 +28,7 @@ export type FormResponse = {
   duration: string; // '50분'
   weekly: string; // '주 2회'
   term: string; // '12주'
-  desiredTime: string; // 예전 신청서: 자유 서술 (그대로 보여 주기만)
+  desiredTime: string; // 학생이 글로 쓴 희망 요일·시간 (예전 신청서 + 2026-12-03 이후 신청서). 그대로 보여 주기만
   /** 새 신청서(제안): 요일 × 시간대 체크 → 수강생 현지 시각 기준 칸. 예전 응답이면 null */
   wishGrid: WishWindow[] | null;
   startWish: string; // '2026-11-03' 또는 자유 서술
