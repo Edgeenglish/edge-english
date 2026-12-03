@@ -33886,11 +33886,12 @@ end $p$;
 
 -- >>> 20261203130000_lms_no_comp_trial_mails.sql
 -- 대표 12/3 지시 2가지
--- ① 일회성 수업(홍보용·데모)과 데모 레슨(체험용 강사 또는 체험용 학생이 들어간 수업)은 누가 취소하든 노쇼하든
+-- ① 일회성 수업(홍보용·데모)과 데모 레슨(데모 강사(채용 전 지원자, tutors.is_trial_account) 또는 데모용 학생 계정(students.is_trial_account)이 들어간 수업)은 누가 취소하든 노쇼하든
 --    무료 보상수업(compensations)·보강권(보강 신청·보강 수업)이 절대 생기지 않게 — 모든 경로를 표에서 막음
 --    (계기: 11/30 Sabrina 데모에서 강사 'Tutor no-show' 기록으로 보상수업이 생겨 12/3 수동 무효)
--- ② 체험용 강사에게는 자동 메일 중 '첫 수업 팔로우업 쓰기' 안내(first_lesson_followup_nudge)만 감.
---    그 밖의 강사 자동 메일(수업 알림·기록·취소·변경·노쇼·보강·새 수업 안내 등)은 만들어져도 보내지 않음(status canceled)
+-- ② 데모 강사(채용 전 지원자)에게는 자동 메일 중 '첫 수업 팔로우업 쓰기' 안내(first_lesson_followup_nudge)와
+--    '새 수업 안내'(special_pass_created, 대표 12/3 '새 수업 안내는 메일 가도록')만 감.
+--    그 밖의 강사 자동 메일(수업 알림·기록·취소·변경·노쇼·보강 등)은 만들어져도 보내지 않음(status canceled)
 --    로그인 코드 메일(Supabase Auth)은 이 표를 거치지 않아 그대로 감
 -- 다시 실행해도 같은 결과
 
@@ -33950,14 +33951,14 @@ begin
   execute replace(def, s, s || ' and not lms_no_comp_lesson(l.id)');
 end $p$;
 
--- ② 체험용 강사 메일: 팔로우업 안내만
+-- ② 데모 강사 메일: 팔로우업 안내·새 수업 안내만
 create or replace function lms_notifications_trial_tutor_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if new.recipient_kind = 'tutor' and new.template is distinct from 'first_lesson_followup_nudge'
+  if new.recipient_kind = 'tutor' and coalesce(new.template, '') not in ('first_lesson_followup_nudge', 'special_pass_created')
      and exists (select 1 from tutors t where t.id = new.recipient_id and t.is_trial_account) then
     new.status := 'canceled';
-    new.last_error := '체험용 강사: 팔로우업 안내 말고는 자동 메일 보내지 않음 (대표 12/3)';
+    new.last_error := '데모 강사(채용 전 지원자): 팔로우업·새 수업 안내 말고는 자동 메일 보내지 않음 (대표 12/3)';
   end if;
   return new;
 end $$;
