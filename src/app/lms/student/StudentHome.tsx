@@ -1666,64 +1666,81 @@ function LeaveSheet(props: {
   const ask = subs.filter((x) => x.stage === 'tutor_ok');
   const fixed = subs.filter((x) => x.stage === 'confirmed');
   const off = props.rows[0];
-  const offText = off && `${fmtDate(formatInZone(off.offFrom, VIEW_TZ).date)} ~ ${fmtDate(formatInZone(new Date(off.offTo.getTime() - 1), VIEW_TZ).date)}`;
+  const wd = (d: KstDate) => `${fmtDate(d)}(${'일월화수목금토'[new Date(`${d}T12:00:00Z`).getUTCDay()]})`;
+  const offText = off && `${wd(formatInZone(off.offFrom, VIEW_TZ).date)} ~ ${wd(formatInZone(new Date(off.offTo.getTime() - 1), VIEW_TZ).date)}`;
+  const rightOf = (x: LeaveRow) => props.rights.find((m) => (x.lessonId && m.lessonId === x.lessonId) || (x.itemId && m.itemId === x.itemId));
+  // 일정 조정 3묶음 (대표 12/3): 대체강사 선택 가능 · 기존 강사님과 보강(아직 확정 전) · 일정 조정 완료(대체 확정 + 보강 확정). 총 횟수는 그대로, 묶음별 횟수만 바뀜
+  const waitOpen = waits.filter((x) => rightOf(x));
+  const waitDone = waits.filter((x) => !rightOf(x));
+  const doneCount = fixed.length + waitDone.length;
+  const total = ask.length + waitOpen.length + doneCount;
+  const groups = [
+    { key: 'ask', label: '대체강사 선택 가능', n: ask.length },
+    { key: 'wait', label: '기존 강사님과 보강', n: waitOpen.length },
+    { key: 'done', label: '일정 조정 완료', n: doneCount },
+  ];
+  const shown = groups.filter((g) => g.n > 0);
+  const num = (key: string) => '①②③'[shown.findIndex((g) => g.key === key)];
+  const secHead = (key: string, label: string, n: number) => (
+    <div className="flex items-center justify-between">
+      <h3 className="text-[15px] font-bold">{num(key)} {label}</h3>
+      <span className="text-[13px] text-[#55526a]">{n}회</span>
+    </div>
+  );
+  const rowBox = 'flex items-center justify-between gap-2 border-b border-[#eeecf4] py-2.5 last:border-0';
   return (
     <div className="grid gap-3.5">
-      <div>
+      <div className="grid gap-2">
         <h2 className="text-[18px] font-bold">담당 강사님 휴무 안내</h2>
-        {offText && <p className="mt-0.5 text-[13px] text-[#55526a]">휴무 {offText}</p>}
+        {offText && <p className="rounded-[10px] bg-[#f4f2f9] px-3 py-2 text-[14px] font-semibold">📅 휴무 기간: {offText}</p>}
       </div>
-      {/* 사과 문구 (대표 11/23): 휴무가 11~1월과 겹치면 연말연초 문구, 아니면 일반 — 날짜로 자동 */}
-      {off && <p className="text-[13.5px] leading-relaxed text-[#55526a]">{leaveSorryText(off.offFrom, off.offTo, VIEW_TZ)}</p>}
-      {/* 수강기간 연장 알림 (대표 12/3 문구): 기존 강사님과 보강하는 수업이 있을 때만 */}
-      {props.endDate && props.rows.some((x) => x.choice === 'wait') && (
-        <p className="text-[13.5px] font-semibold leading-relaxed text-[#1d1b2b]">강사님 휴무로 못 하는 수업만큼 수강기간이 {endDay(props.endDate)}까지 늘어났어요.</p>
+      {/* 사과 문구 (대표 11/23·12/3): 휴무가 11~1월과 겹치면 연말연초 문구, 아니면 일반 — 날짜로 자동 */}
+      {off && <p className="text-[14px] leading-relaxed text-[#1d1b2b]">{leaveSorryText(off.offFrom, off.offTo, VIEW_TZ)}</p>}
+      {/* 수강기간 연장 알림 (대표 12/3): 기존 강사님과 보강하는 수업이 있을 때만, 학생마다 자기 종료일 */}
+      {props.endDate && waits.length > 0 && (
+        <p className="text-[14px] leading-relaxed text-[#1d1b2b]">강사님 휴무로 못 하는 수업만큼 수강기간이 <b className="text-[#4b2fd6]">{endDay(props.endDate)}까지 연장</b>됩니다.</p>
       )}
-      {fixed.length > 0 && (() => {
-        // R-23: 회의실 링크가 있는 수업만 '아래 링크', 없으면 카톡으로 보냄
-        const withLink = fixed.filter((x) => meetRoomUrl(x.subMeetUrl)).length;
-        const text = withLink === fixed.length ? '⚠️ 대체강사 수업은 아래 링크에서 진행됩니다.'
-          : withLink === 0 ? `⚠️ 대체강사 수업 링크는 수업 전에 카카오톡으로 보내 드려요.`
-          : '⚠️ 대체강사 수업은 아래 링크에서 진행됩니다. 링크가 없는 수업은 수업 전에 카카오톡으로 보내 드려요.';
-        return <p className="rounded-[14px] bg-[#ffd66b] px-4 py-3 text-[15px] font-bold leading-snug text-[#1b1442]">{text}</p>;
-      })()}
-      {[{ title: '대체강사 수업 · 확정', list: fixed }, { title: '대체강사 수업 · 답변 필요', list: ask }].filter((x) => x.list.length > 0).map(({ title, list }) => (
-        <section key={title} className={`${card} grid gap-1 p-4`}>
-          {list === ask ? (() => {
-            // 답변이 필요한 카드: 제목 없이 추천 상자부터 (대표 11/23)
-            const rec = leaveRecommendLines(ask.map((x) => x.subTutor ?? ''));
-            return (
-              <div className="mb-1 grid gap-1.5 rounded-[12px] bg-[#f4f1ff] px-3 py-3 text-[14px] leading-relaxed">
-                <p className="text-[15px] font-bold">{rec.title}</p>
-                {rec.lines.map((t) => <p key={t}>{t}</p>)}
+      {total > 0 && (
+        <section className={`${card} grid gap-3 p-4`}>
+          <div className="flex items-center justify-between">
+            <h3 className="text-[15px] font-bold">수업 일정 조정 안내</h3>
+            <span className="text-[13px] font-semibold">총 {total}회</span>
+          </div>
+          <div className={`grid gap-2 ${shown.length === 3 ? 'grid-cols-3' : shown.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            {shown.map((g) => (
+              <div key={g.key} className="rounded-[12px] bg-[#f4f2f9] px-2 py-2.5 text-center">
+                <p className={`text-[20px] font-extrabold ${g.key === 'ask' ? 'text-[#4b2fd6]' : 'text-[#1d1b2b]'}`}>{g.n}회</p>
+                <p className="text-[12.5px] text-[#55526a]">{g.label}</p>
               </div>
-            );
-          })() : <h3 className="text-[15px] font-bold">{title}</h3>}
-          {list.map((x) => (
-            <div key={x.id} className="flex items-center justify-between gap-2 border-b border-[#eeecf4] py-2.5 last:border-0">
-              <span>
-                <span className="block text-[15px] font-semibold">{whenText(x.startsAt)}</span>
-                <span className="block text-[13px] text-[#55526a]">{x.subTutor} 강사님</span>
-              </span>
-              {x.stage === 'confirmed' ? (
-                <span className="grid justify-items-end gap-1">
-                  <span className="rounded-full bg-[#e3f5ea] px-2.5 py-1 text-[12px] font-semibold text-[#13623a]">확정 ✓</span>
-                  {meetRoomUrl(x.subMeetUrl) ? (
-                    <a href={meetRoomUrl(x.subMeetUrl)!} target="_blank" rel="noreferrer" className="text-[13px] font-bold text-[#4b2fd6] underline">
-                      {x.subTutor} 강사님 수업 링크
-                    </a>
-                  ) : (
-                    <span className="text-right text-[12px] text-[#55526a]">{MEET_MISSING_KO}</span>
-                  )}
+            ))}
+          </div>
+        </section>
+      )}
+      {ask.length > 0 && (
+        <section className="grid gap-2">
+          {secHead('ask', '대체강사 선택 가능', ask.length)}
+          <div className={`${card} grid gap-1 border-[#c9bdf7] p-4`}>
+            {(() => {
+              // 추천 상자 (대표 12/3 문구)
+              const rec = leaveRecommendLines(ask.map((x) => x.subTutor ?? ''));
+              return (
+                <div className="mb-1 grid gap-1.5 rounded-[12px] bg-[#f4f1ff] px-3 py-3 text-[14px] leading-relaxed">
+                  <p className="text-[15px] font-bold">{rec.title}</p>
+                  {rec.lines.map((t) => <p key={t}>{t}</p>)}
+                </div>
+              );
+            })()}
+            {ask.map((x) => (
+              <div key={x.id} className={rowBox}>
+                <span>
+                  <span className="block text-[15px] font-semibold">{whenText(x.startsAt)}</span>
+                  <span className="block text-[13px] text-[#55526a]">{x.subTutor} 강사님</span>
                 </span>
-              ) : (
                 <button type="button" onClick={() => props.onProfile(x.subTutor ?? '')} className="min-h-[40px] rounded-[10px] border border-[#d9d5e8] px-3 text-[13px] font-semibold">
                   프로필 보기
                 </button>
-              )}
-            </div>
-          ))}
-          {list === ask && (
+              </div>
+            ))}
             <div className="mt-2 grid gap-2">
               <button type="button" disabled={props.busy} onClick={() => props.onAnswer('ok')} className="min-h-[52px] rounded-[14px] bg-[#5b3df0] text-[16px] font-bold text-white disabled:opacity-50">
                 {leaveButtonOk(ask.length)}
@@ -1732,32 +1749,68 @@ function LeaveSheet(props: {
                 {leaveButtonWait(ask.length)}
               </button>
             </div>
-          )}
+          </div>
         </section>
-      ))}
-      {waits.length > 0 && (
-        <section className={`${card} grid gap-1 p-4`}>
-          <h3 className="text-[15px] font-bold">기존 강사님과 보강</h3>
-          {waits.map((x) => {
-            const r = props.rights.find((m) => (x.lessonId && m.lessonId === x.lessonId) || (x.itemId && m.itemId === x.itemId));
-            return (
-              <div key={x.id} className="flex items-center justify-between gap-2 border-b border-[#eeecf4] py-2.5 last:border-0">
-                <span className="text-[15px] font-semibold">{whenText(x.startsAt)}</span>
-                {!r ? (
-                  <span className="rounded-full bg-[#e3f5ea] px-2.5 py-1 text-[12px] font-semibold text-[#13623a]">보강 확정 ✓</span>
-                ) : r.requested ? (() => {
-                  // 신청 내역의 같은 신청과 같은 상태로 (R-17: 전부 불가 → '다른 일정 조율 중', 강사 답 뒤 → '최종 확정 대기')
-                  const q = (props.requests ?? []).find((x) => x.kind === 'makeup' && !x.compId && ((r.lessonId && x.lessonId === r.lessonId) || (r.itemId && x.itemId === r.itemId)) && (x.status === 'tutor_reviewing' || x.status === 'admin_reviewing' || x.status === 'choosing' || x.status === 'rescheduling'));
-                  const st: RequestStatus = q?.status ?? 'tutor_reviewing';
-                  return <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${STATUS_STYLE[st]}`}>신청함 · {REQUEST_STATUS_LABEL[st]}</span>;
-                })() : (
-                  <button type="button" onClick={() => props.onMakeup(r)} className="min-h-[40px] rounded-[10px] bg-[#5b3df0] px-3 text-[13px] font-bold text-white">
-                    날짜 고르기
-                  </button>
-                )}
+      )}
+      {waitOpen.length > 0 && (
+        <section className="grid gap-2">
+          {secHead('wait', '기존 강사님과 보강', waitOpen.length)}
+          <div className={`${card} grid gap-1 p-4`}>
+            {waitOpen.map((x) => {
+              const r = rightOf(x)!;
+              return (
+                <div key={x.id} className={rowBox}>
+                  <span>
+                    <span className="block text-[15px] font-semibold">{whenText(x.startsAt)}</span>
+                    {!r.requested && <span className="block text-[13px] text-[#55526a]">보강 일정 미정</span>}
+                  </span>
+                  {r.requested ? (() => {
+                    // 신청 내역의 같은 신청과 같은 상태로 (R-17)
+                    const q = (props.requests ?? []).find((y) => y.kind === 'makeup' && !y.compId && ((r.lessonId && y.lessonId === r.lessonId) || (r.itemId && y.itemId === r.itemId)) && (y.status === 'tutor_reviewing' || y.status === 'admin_reviewing' || y.status === 'choosing' || y.status === 'rescheduling'));
+                    const st: RequestStatus = q?.status ?? 'tutor_reviewing';
+                    return <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${STATUS_STYLE[st]}`}>신청함 · {REQUEST_STATUS_LABEL[st]}</span>;
+                  })() : (
+                    <button type="button" onClick={() => props.onMakeup(r)} className="min-h-[40px] rounded-[10px] bg-[#5b3df0] px-3 text-[13px] font-bold text-white">
+                      날짜 고르기
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+      {doneCount > 0 && (
+        <section className="grid gap-2">
+          {secHead('done', '일정 조정 완료', doneCount)}
+          {fixed.length > 0 && (() => {
+            // R-23: 회의실 링크가 있는 수업만 '아래 링크', 없으면 카톡으로 보냄
+            const withLink = fixed.filter((x) => meetRoomUrl(x.subMeetUrl)).length;
+            const text = withLink === fixed.length ? '⚠️ 대체강사 수업은 아래 링크에서 진행됩니다.'
+              : withLink === 0 ? `⚠️ 대체강사 수업 링크는 수업 전에 카카오톡으로 보내 드려요.`
+              : '⚠️ 대체강사 수업은 아래 링크에서 진행됩니다. 링크가 없는 수업은 수업 전에 카카오톡으로 보내 드려요.';
+            return <p className="rounded-[14px] bg-[#ffd66b] px-4 py-3 text-[15px] font-bold leading-snug text-[#1b1442]">{text}</p>;
+          })()}
+          <div className={`${card} grid gap-1 p-4`}>
+            {[...fixed, ...waitDone].sort((a, b) => +a.startsAt - +b.startsAt).map((x) => (
+              <div key={x.id} className={rowBox}>
+                <span>
+                  <span className="block text-[15px] font-semibold">{whenText(x.startsAt)}</span>
+                  <span className="block text-[13px] text-[#55526a]">{x.choice === 'substitute' ? `${x.subTutor} 강사님 대체 수업` : '기존 강사님과 보강'}</span>
+                </span>
+                <span className="grid justify-items-end gap-1">
+                  <span className="rounded-full bg-[#e3f5ea] px-2.5 py-1 text-[12px] font-semibold text-[#13623a]">{x.choice === 'substitute' ? '확정 ✓' : '보강 확정 ✓'}</span>
+                  {x.choice === 'substitute' && (meetRoomUrl(x.subMeetUrl) ? (
+                    <a href={meetRoomUrl(x.subMeetUrl)!} target="_blank" rel="noreferrer" className="text-[13px] font-bold text-[#4b2fd6] underline">
+                      {x.subTutor} 강사님 수업 링크
+                    </a>
+                  ) : (
+                    <span className="text-right text-[12px] text-[#55526a]">{MEET_MISSING_KO}</span>
+                  ))}
+                </span>
               </div>
-            );
-          })}
+            ))}
+          </div>
         </section>
       )}
     </div>
