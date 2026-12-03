@@ -1,103 +1,109 @@
 <title>휴무 안내 창 시안</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* VOICE work — LMS 학생 화면 시안 비교
-   IDEA 실제 LMS 창(시트) 그대로, 휴무로 영향받는 수업이 한눈에 보이는 두 가지 배치
-   PICTURE 휴대폰 창과 PC 창을 나란히 그린 실제 화면
+/* VOICE work — LMS 학생 화면 시안 (합친 안)
+   IDEA 실제 LMS 창 그대로: 위 날짜 칸으로 전체가 먼저 보이고, 아래로 할 일 순서
+   PICTURE 휴대폰 창·PC 창 (위→아래 같은 순서) + 수업이 많을 때 날짜 칸
    COLOUR 흰 바탕, 잉크 #1d1b2b, LMS 보라 #5b3fe0, 연보라 #f4f1ff
-   TYPE Pretendard 계열 시스템 글꼴
-   LAYOUT 안마다 한 줄: 휴대폰(390) + PC(640) 창 */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14131b);--ink:light-dark(#1d1b2b,#eceaf6);--sub:light-dark(#55526a,#b2afc4);--line:light-dark(#e6e3ef,#2c2a3a);--card:light-dark(#ffffff,#1d1c27);--sheet:light-dark(#f6f5fa,#191823);--p:#5b3fe0;--pl:light-dark(#f4f1ff,#2a2450);--ok:light-dark(#e7f6ee,#173326);--okt:light-dark(#1f7a4d,#7fd6a6)}
+   TYPE 시스템 글꼴
+   LAYOUT 휴대폰(390)과 PC(640) 나란히, 아래에 많은 수업 예시 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14131b);--ink:light-dark(#1d1b2b,#eceaf6);--sub:light-dark(#55526a,#b2afc4);--line:light-dark(#e6e3ef,#2c2a3a);--card:light-dark(#ffffff,#1d1c27);--sheet:light-dark(#f6f5fa,#191823);--p:#5b3fe0;--pt:light-dark(#4b2fd6,#a996ff);--pl:light-dark(#f4f1ff,#2a2450);--box:light-dark(#f4f2f9,#24222f);--ok:light-dark(#e7f6ee,#173326);--okt:light-dark(#1f7a4d,#7fd6a6)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Pretendard",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
 .band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
 h1{font-size:clamp(26px,4vw,36px);line-height:1.1;letter-spacing:-.02em;margin:0 0 8px}
-h2{font-size:22px;margin:0 0 6px;letter-spacing:-.01em}
-.lead{color:var(--sub);margin:0 0 8px;max-width:70ch}
-.opt{border-top:1px solid var(--line);padding-top:24px;margin-top:28px}
+h2{font-size:20px;margin:28px 0 6px}
+.lead{color:var(--sub);margin:0 0 8px;max-width:72ch}
 .row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;margin-top:14px}
-.frame{border-radius:22px;background:var(--sheet);border:1px solid var(--line);padding:16px;display:grid;gap:12px}
+.frame{border-radius:22px;background:var(--sheet);border:1px solid var(--line);padding:16px;display:grid;gap:14px}
 .phone{width:min(390px,100%)}.pc{width:min(640px,100%)}
 .cap{font-size:13px;color:var(--sub);margin:0 0 6px}
-.badge{display:inline-block;background:var(--pl);color:var(--p);font-weight:700;font-size:13px;border-radius:999px;padding:4px 10px;justify-self:start}
-.t{font-size:18px;font-weight:800;margin:0}.s{font-size:13px;color:var(--sub);margin:0}
-.p{font-size:13.5px;color:var(--sub);margin:0}.ext{font-size:13.5px;font-weight:700;margin:0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:8px}
-.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.tile{border-radius:12px;padding:8px 6px;text-align:center;border:1.5px solid var(--line);background:var(--card)}
-.tile b{display:block;font-size:15px}.tile span{display:block;font-size:12px;margin-top:2px}
-.tile.sub{border-color:var(--p);background:var(--pl)}.tile.ok{background:var(--ok);border-color:transparent;color:var(--okt)}
+.badge{display:inline-block;background:var(--pl);color:var(--pt);font-weight:700;font-size:13px;border-radius:999px;padding:4px 10px;justify-self:start}
+.t{font-size:18px;font-weight:800;margin:0}
+.off{background:var(--box);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:700;margin:6px 0 0}
+.p{font-size:14px;margin:0}.p b{color:var(--pt)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+.card.ask{border-color:#c9bdf7}
+.hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0}
+.hd b{font-size:15px}.hd span{font-size:13px;color:var(--sub);white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
+.tile{border-radius:12px;padding:8px 4px;text-align:center;border:1.5px solid var(--line);background:var(--card);line-height:1.3}
+.tile b{display:block;font-size:15px}.tile span{display:block;font-size:11.5px;margin-top:3px}
+.tile.ask{border-color:var(--p);background:var(--pl);color:var(--pt)}
 .tile.wait{border-style:dashed}
-.sec{font-size:14px;font-weight:800;margin:0;display:flex;justify-content:space-between}
-.r{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:8px}
-.r:first-of-type{border-top:0;padding-top:0}
-.r .d{font-weight:700;white-space:nowrap}.r .n{font-size:12.5px;color:var(--sub)}
-.btn{background:var(--p);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-weight:700;font-size:13px;white-space:nowrap}
-.btn2{background:var(--card);color:var(--p);border:1.5px solid var(--p);border-radius:10px;padding:8px 12px;font-weight:700;font-size:13px;white-space:nowrap}
-.btns{display:grid;gap:6px}.btns .btn,.btns .btn2{padding:11px;font-size:14px}
-.rec{background:var(--pl);border-radius:12px;padding:10px 12px;font-size:13px;display:grid;gap:4px}
-.rec b{font-size:14px}
-.done{background:var(--ok);color:var(--okt);border-radius:999px;font-size:12.5px;font-weight:700;padding:3px 9px;white-space:nowrap}
-.tag{font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap;border:1px solid var(--line)}
-.tag.sub{background:var(--pl);color:var(--p);border-color:transparent}
-.pick{font-size:12.5px;color:var(--p);font-weight:700}
-.note{font-size:13px;color:var(--sub);margin:10px 0 0}
-.pc .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
-@media(max-width:600px){.pc .two{grid-template-columns:minmax(0,1fr)}}
+.tile.done{background:var(--ok);border-color:transparent;color:var(--okt)}
+.prog{font-size:13px;color:var(--sub);margin:0}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 -4px}
+.sec b{font-size:15px}.sec span{font-size:13px;color:var(--sub)}
+.r{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:10px}
+.r.first{border-top:0;padding-top:0}
+.d{font-weight:700;white-space:nowrap;font-size:15px}.n{font-size:12.5px;color:var(--sub)}
+.btn{background:var(--p);color:#fff;border:0;border-radius:10px;padding:9px 12px;font-weight:700;font-size:13px;white-space:nowrap}
+.btn2{background:var(--card);color:var(--pt);border:1.5px solid var(--p);border-radius:10px;padding:9px 12px;font-weight:700;font-size:13px;white-space:nowrap}
+.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:600;font-size:13px;white-space:nowrap}
+.btns{display:grid;gap:8px}.btns .btn,.btns .btn2{padding:13px;font-size:15px;border-radius:14px}
+.rec{background:var(--pl);border-radius:12px;padding:12px;font-size:13.5px;display:grid;gap:5px}
+.rec b{font-size:14.5px}
+details.card{padding:12px 14px}
+details summary{cursor:pointer;font-weight:700;font-size:15px;display:flex;justify-content:space-between;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"▸ ";color:var(--sub)}
+details[open] summary::before{content:"▾ "}
+.chip{background:var(--ok);color:var(--okt);border-radius:999px;font-size:12px;font-weight:700;padding:3px 9px;white-space:nowrap}
+.note{font-size:13px;color:var(--sub);margin:14px 0 0}
+ul{margin:6px 0 0;padding-left:20px;color:var(--sub);font-size:14px}
 </style>
 
 <div class="band">
-  <h1>휴무 안내 창, 한눈에 보이게</h1>
-  <p class="lead">예시 학생: 휴무 12/22~1/4 · 영향받는 수업 4회 (12/22 대체강사 확정 · 12/24·12/29 기존 강사님과 보강 · 12/31 대체강사 가능 → 학생이 고름). 사과 문구·연장 문구·추천 문구는 지금 확정된 글 그대로입니다.</p>
-
-  <section class="opt">
-    <h2>A안 (권장) · 맨 위 날짜 줄로 전체가 먼저 보임</h2>
-    <p class="lead">휴무 기간 수업 전체를 날짜 칸으로 한 줄에 보여 주고, 칸 안 짧은 글자로 무엇으로 정해졌는지 표시. 아래는 같은 순서로 '학생이 고를 수업 → 보강 잡을 수업 → 확정된 수업'.</p>
-    <div class="row" id="optA"></div>
-  </section>
-
-  <section class="opt">
-    <h2>B안 · 날짜순 한 목록, 줄마다 상태</h2>
-    <p class="lead">위쪽 날짜 줄 없이, 휴무 기간 수업을 날짜순 한 목록으로. 줄 오른쪽에 그 수업에서 할 일(고르기·날짜 고르기·확정)을 바로 붙임.</p>
-    <div class="row" id="optB"></div>
-  </section>
-  <p class="note">색은 보조일 뿐, 상태는 모두 글자로 적혀 있습니다(색으로만 구분하지 않음). 예시 데이터입니다.</p>
+  <h1>휴무 안내 창 · 합친 시안</h1>
+  <p class="lead">Claude A안의 날짜 칸 + 대표·ChatGPT 시안의 아래 묶음·이름을 합쳤습니다. 휴대폰과 PC 모두 위에서 아래로 같은 순서입니다.</p>
+  <ul>
+    <li>맨 위: 휴무 기간 · 사과 문구 · 수강기간 연장 (지금 확정 문구)</li>
+    <li>휴무 기간 내 정규 수업 · 총 n회 → 날짜 칸 (수업이 많으면 다음 줄로) → 'n회 중 n회 일정 조정 완료'</li>
+    <li>① 대체강사 선택 가능 → 날짜·강사 먼저, 그다음 ⭐추천, 버튼</li>
+    <li>② 기존 강사님과 보강 → [날짜 고르기]</li>
+    <li>③ 일정 조정 완료 → 맨 아래, 접어 둠 (눌러서 펼침)</li>
+  </ul>
+  <div class="row" id="main"></div>
+  <h2>수업이 많을 때 (예: 9회) 날짜 칸</h2>
+  <div class="row" id="many"></div>
+  <p class="note">상태는 색과 함께 항상 글자로도 적혀 있습니다. 예시 데이터입니다.</p>
 </div>
 
 <script>
 {
+const N = { ask: '대체강사\n선택 가능', wait: '기존 강사님과\n보강', done: '일정 조정\n완료 ✓' };
+const tile = (d, k) => `<div class="tile ${k}"><b>${d}</b><span>${N[k].replace('\n', '<br>')}</span></div>`;
+const summary = (list) => {
+  const done = list.filter((x) => x[1] === 'done').length;
+  return `<div class="card"><p class="hd"><b>휴무 기간 내 정규 수업</b><span>총 ${list.length}회</span></p>
+  <div class="tiles">${list.map(([d, k]) => tile(d, k)).join('')}</div>
+  <p class="prog">${list.length}회 중 ${done}회 일정 조정 완료</p></div>`;
+};
 const head = `<span class="badge">모든 날짜·시간은 한국 시간 기준</span>
-  <div><p class="t">담당 강사님 휴무 안내</p><p class="s">휴무 12/22 ~ 1/4</p></div>
-  <p class="p">연말연초를 맞아 담당 강사님이 잠시 쉬어가실 예정이에요. 이 기간에는 기존 일정대로 수업을 진행하기 어렵습니다. 불편을 드려 죄송합니다. 🙇</p>
-  <p class="ext">강사님 휴무로 못 하는 수업만큼 수강기간이 2/18(목)까지 늘어났어요.</p>`;
-const rec = `<div class="rec"><b>⭐ 추천 · 원래 시간에 대체강사님과 수업해 보세요!</b><span>평소 일정은 그대로 유지하면서 새로운 강사님의 영어와 수업 스타일도 경험해 보실 수 있어요.</span><span>인기 강사님 중 한 분인 Mia 선생님을 추천 드립니다!</span><span>실제로 대체강사님과 수업한 뒤 만족하셔서 담당 강사를 변경하신 학생분도 계세요☺️</span></div>`;
-const strip = `<div class="strip">
-  <div class="tile ok"><b>12/22</b><span>대체 확정 ✓</span></div>
-  <div class="tile wait"><b>12/24</b><span>보강</span></div>
-  <div class="tile wait"><b>12/29</b><span>보강</span></div>
-  <div class="tile sub"><b>12/31</b><span>⭐ 골라 주세요</span></div></div>`;
-const askCard = `<div class="card"><p class="sec"><span>⭐ 골라 주세요 · 1회</span></p>${rec}
-  <div class="r"><div><div class="d">12/31(목) 오후 7:00</div><div class="n">Mia 강사님</div></div><button class="btn2">프로필 보기</button></div>
-  <div class="btns"><button class="btn">대체강사님과 1회 수업할게요</button><button class="btn2">기존 강사님과 1회 보강할게요</button></div></div>`;
-const waitCard = `<div class="card"><p class="sec"><span>기존 강사님과 보강 · 2회</span></p>
-  <div class="r"><span class="d">12/24(목) 오후 7:00</span><button class="btn">날짜 고르기</button></div>
-  <div class="r"><span class="d">12/29(화) 오후 7:00</span><button class="btn">날짜 고르기</button></div></div>`;
-const okCard = `<div class="card"><p class="sec"><span>대체강사 수업 확정 · 1회</span></p>
-  <div class="r"><div><div class="d">12/22(화) 오후 7:00</div><div class="n">Emma 강사님 · 수업 링크는 수업 전에 보내 드려요</div></div><span class="done">확정 ✓</span></div></div>`;
-const listB = `<div class="card"><p class="sec"><span>휴무 기간 수업 · 4회</span></p>
-  <div class="r"><div><div class="d">12/22(화) 오후 7:00</div><div class="n">Emma 강사님 대체 수업</div></div><span class="done">확정 ✓</span></div>
-  <div class="r"><div><div class="d">12/24(목) 오후 7:00</div><div class="n">기존 강사님과 보강</div></div><button class="btn">날짜 고르기</button></div>
-  <div class="r"><div><div class="d">12/29(화) 오후 7:00</div><div class="n">기존 강사님과 보강</div></div><button class="btn">날짜 고르기</button></div>
-  <div class="r"><div><div class="d">12/31(목) 오후 7:00</div><div class="n"><span class="tag sub">⭐ 대체강사 Mia 가능 · 골라 주세요</span></div></div><span class="pick">↓ 아래에서</span></div></div>`;
-const askB = `<div class="card">${rec}<div class="r"><div><div class="d">12/31(목) 오후 7:00</div><div class="n">Mia 강사님</div></div><button class="btn2">프로필 보기</button></div>
-  <div class="btns"><button class="btn">대체강사님과 1회 수업할게요</button><button class="btn2">기존 강사님과 1회 보강할게요</button></div></div>`;
-const frame = (cls, cap, body) => `<div class="${cls}"><p class="cap">${cap}</p><div class="frame">${body}</div></div>`;
-document.getElementById('optA').innerHTML =
-  frame('phone', '휴대폰', head + strip + askCard + waitCard + okCard) +
-  frame('pc', 'PC (창 너비 640)', head + strip + `<div class="two"><div style="display:grid;gap:12px">${askCard}</div><div style="display:grid;gap:12px">${waitCard}${okCard}</div></div>`);
-document.getElementById('optB').innerHTML =
-  frame('phone', '휴대폰', head + listB + askB) +
-  frame('pc', 'PC (창 너비 640)', head + `<div class="two"><div>${listB}</div><div>${askB}</div></div>`);
+  <div><p class="t">담당 강사님 휴무 안내</p><p class="off">📅 휴무 기간: 12/22(화) ~ 1/4(월)</p></div>
+  <p class="p">연말연초를 맞아 담당 강사님이 잠시 쉬어가실 예정이에요. 수업에 불편을 드려 죄송합니다. 🙇</p>
+  <p class="p">강사님 휴무로 못 하는 수업만큼 수강기간이 <b>2/18(목)까지 연장</b>됩니다.</p>`;
+const ask = `<div class="sec"><b>① 대체강사 선택 가능</b><span>1회</span></div>
+  <div class="card ask">
+    <div class="r first"><div><div class="d">12/31(목) 오후 7:00</div><div class="n">Mia 강사님</div></div><button class="ghost">프로필 보기</button></div>
+    <div class="rec"><b>⭐ 추천 · 원래 시간에 대체강사님과 수업해 보세요!</b><span>평소 일정은 그대로 유지하면서 새로운 강사님의 영어와 수업 스타일도 경험해 보실 수 있어요.</span><span>인기 강사님 중 한 분인 Mia 선생님을 추천 드립니다!</span><span>실제로 대체강사님과 수업한 뒤 만족하셔서 담당 강사를 변경하신 학생분도 계세요☺️</span></div>
+    <div class="btns"><button class="btn">대체강사님과 1회 수업할게요</button><button class="btn2">기존 강사님과 1회 보강할게요</button></div>
+  </div>`;
+const wait = `<div class="sec"><b>② 기존 강사님과 보강</b><span>2회</span></div>
+  <div class="card">
+    <div class="r first"><div><div class="d">12/24(목) 오후 7:00</div><div class="n">보강 일정 미정</div></div><button class="btn">날짜 고르기</button></div>
+    <div class="r"><div><div class="d">12/29(화) 오후 7:00</div><div class="n">보강 일정 미정</div></div><button class="btn">날짜 고르기</button></div>
+  </div>`;
+const done = `<details class="card"><summary><span>③ 일정 조정 완료</span><span style="font-weight:400;color:var(--sub);font-size:13px">1회</span></summary>
+    <div class="r first" style="margin-top:10px"><div><div class="d">12/22(화) 오후 7:00</div><div class="n">Emma 강사님 대체 수업 · 수업 링크는 수업 전에 보내 드려요</div></div><span class="chip">확정 ✓</span></div>
+  </details>`;
+const list = [['12/22', 'done'], ['12/24', 'wait'], ['12/29', 'wait'], ['12/31', 'ask']];
+const body = head + summary(list) + ask + wait + done;
+const frame = (cls, cap, b) => `<div class="${cls}"><p class="cap">${cap}</p><div class="frame">${b}</div></div>`;
+document.getElementById('main').innerHTML = frame('phone', '휴대폰', body) + frame('pc', 'PC (창 너비 640, 같은 순서)', body);
+const many = [['12/22', 'done'], ['12/24', 'wait'], ['12/26', 'ask'], ['12/29', 'wait'], ['12/31', 'ask'], ['1/2', 'wait'], ['1/5', 'wait'], ['1/7', 'done'], ['1/9', 'wait']];
+document.getElementById('many').innerHTML = frame('phone', '휴대폰', summary(many)) + frame('pc', 'PC', summary(many));
 }
 </script>
