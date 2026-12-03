@@ -1702,13 +1702,15 @@ function LeaveSheet(props: {
       )}
       {total > 0 && (() => {
         // 휴무 기간 내 수업 한눈에 (대표 12/3 합친 시안): 날짜 칸마다 아래 묶음 이름 그대로, 많으면 다음 줄로
-        const st = (x: LeaveRow) => (ask.includes(x) ? 'ask' : waitOpen.includes(x) ? 'wait' : 'done');
+        // 보강을 신청해 강사 확인을 기다리는 수업은 '강사 확인 중'으로 따로 (대표 12/3) — 강사 확정 전이라 일정 조정 완료에는 안 셈
+        const st = (x: LeaveRow) => (ask.includes(x) ? 'ask' : waitOpen.includes(x) ? (rightOf(x)?.requested ? 'req' : 'wait') : 'done');
         const tileStyle: Record<string, string> = {
           ask: 'border-[#5b3df0] bg-[#f4f1ff] text-[#4b2fd6]',
           wait: 'border-dashed border-[#c9c5d8] bg-white text-[#1d1b2b]',
+          req: 'border-[#c9c5d8] bg-[#f4f2f9] text-[#1d1b2b]',
           done: 'border-transparent bg-[#e3f5ea] text-[#13623a]',
         };
-        const tileText: Record<string, string[]> = { ask: ['대체강사', '선택 가능'], wait: ['기존 강사님과', '보강'], done: ['일정 조정', '완료 ✓'] };
+        const tileText: Record<string, string[]> = { ask: ['대체강사', '선택 가능'], wait: ['기존 강사님과', '보강'], req: ['보강 신청함', '강사 확인 중'], done: ['일정 조정', '완료 ✓'] };
         const all = [...ask, ...waitOpen, ...fixed, ...waitDone].sort((x, y) => +x.startsAt - +y.startsAt);
         return (
           <section className={`${card} grid gap-2.5 p-4`}>
