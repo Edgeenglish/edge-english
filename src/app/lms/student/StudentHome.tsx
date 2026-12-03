@@ -1702,7 +1702,6 @@ function LeaveSheet(props: {
               <div className="mb-1 grid gap-1.5 rounded-[12px] bg-[#f4f1ff] px-3 py-3 text-[14px] leading-relaxed">
                 <p className="text-[15px] font-bold">{rec.title}</p>
                 {rec.lines.map((t) => <p key={t}>{t}</p>)}
-                <p className="text-[12.5px] text-[#55526a]">{rec.small}</p>
               </div>
             );
           })() : <h3 className="text-[15px] font-bold">{title}</h3>}

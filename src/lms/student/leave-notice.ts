@@ -29,7 +29,7 @@ export function leaveSorryText(from: Date, to: Date, tz: string): string {
 }
 
 /** 대체강사 추천 상자 글 (답변이 필요한 수업이 있을 때만) */
-export function leaveRecommendLines(subTutors: string[]): { title: string; lines: string[]; small: string } {
+export function leaveRecommendLines(subTutors: string[]): { title: string; lines: string[] } {
   const names = [...new Set(subTutors.filter(Boolean))];
   return {
     title: '⭐ 추천 · 원래 시간에 대체강사님과 수업해 보세요!',
@@ -39,7 +39,6 @@ export function leaveRecommendLines(subTutors: string[]): { title: string; lines
       names.length > 1 ? `인기 강사님 중 ${names.join(', ')} 선생님을 추천 드립니다!` : `인기 강사님 중 한 분인 ${names[0] ?? ''} 선생님을 추천 드립니다!`,
       '실제로 대체강사님과 수업한 뒤 만족하셔서 담당 강사를 변경하신 학생분도 계세요☺️',
     ],
-    small: '(학생마다 잘 맞는 수업 스타일이 다르니, 강사 변경은 언제든 환영입니다👍)',
   };
 }
 
