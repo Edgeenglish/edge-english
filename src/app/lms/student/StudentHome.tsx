@@ -301,12 +301,13 @@ const rightUntil = (m: MakeupRight, endDate: KstDate | null) => {
 const needsTime = (m: MakeupRight, all: MakeupRight[]) =>
   !m.compId && all.some((o) => o !== m && !o.compId && kst(o.originalAt).date === kst(m.originalAt).date);
 /**
- * 수업까지 남은 때 (홈 '다음 수업'·수업 변경 창 같은 글, 11/2 점검 ④): 24시간 안이면 'n시간 후', 아니면 한국 날짜 차이로 '내일'·'n일 후'.
+ * 수업까지 남은 때 (홈 '다음 수업', 11/2 점검 ④): 1시간 안이면 'n분 후'(12/3 대표), 24시간 안이면 'n시간 후', 아니면 한국 날짜 차이로 '내일'·'n일 후'.
  * 판정(6시간 규칙 등) 계산은 그대로 — 화면 글만 하나로
  */
 function untilText(now: Date, at: Date): string {
   const hours = hoursBetween(now, at);
-  if (hours < 24) return `${Math.max(1, Math.floor(hours))}시간 후`;
+  if (hours < 1) return `${Math.max(1, Math.floor(hours * 60))}분 후`;
+  if (hours < 24) return `${Math.floor(hours)}시간 후`;
   const days = diffDays(formatInZone(now, VIEW_TZ).date, kst(at).date);
   return days === 1 ? '내일' : `${days}일 후`;
 }
@@ -1949,8 +1950,10 @@ function NextLesson({ lesson, now, meetUrl, noteUrl, substitute, leaveOpen, late
   }, []);
   const lateOpen = !leaveOpen && (lateSent || lateNoticeOpen(lesson, new Date(Math.max(now.getTime(), clock))));
   const k = kst(lesson.startsAt);
-  const started = now.getTime() >= lesson.startsAt.getTime();
-  const badge = started ? '진행 중' : untilText(now, lesson.startsAt);
+  // 남은 시간도 열어 둔 채로 30초마다 다시 셈 (12/3: 'n분 후')
+  const tick = new Date(Math.max(now.getTime(), clock));
+  const started = tick.getTime() >= lesson.startsAt.getTime();
+  const badge = started ? '진행 중' : untilText(tick, lesson.startsAt);
   // 11/11 대표 시안: 교재 링크 없음 · '40분 · Maria 강사님 · 정규 수업' 같은 글씨 크기·두께 · '수업 입장' 버튼만
   const kindText = typeKoLong(lesson.type, lesson.kind, substitute);
   return (
