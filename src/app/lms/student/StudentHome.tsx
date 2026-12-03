@@ -1521,6 +1521,7 @@ export default function StudentHome(props: {
           {overlay.kind === 'leave' && (
             <LeaveSheet
               rows={leaveRows}
+              endDate={endDate}
               rights={s.makeupRights}
               requests={s.requests}
               busy={busy}
@@ -1650,6 +1651,8 @@ function TtlCoverSheet({ rows, tutor, busy, onProfile, onAnswer }: { rows: Leave
 // 강사 휴무 안내 (A안 한 번에 답, 2026-10-28 대표). 수강생은 강사를 고르지 않음 — 운영진이 정한 대체강사만 보여 줌
 function LeaveSheet(props: {
   rows: LeaveRow[];
+  /** 지금 수강권 종료일 (강사 휴무 보강만큼 자동 연장된 날) */
+  endDate: KstDate | null;
   rights: MakeupRight[];
   /** 보강 신청 내역 — 신청한 보강의 상태를 신청 내역과 같게 (R-17) */
   requests?: StudentRequest[];
@@ -1672,6 +1675,10 @@ function LeaveSheet(props: {
       </div>
       {/* 사과 문구 (대표 11/23): 휴무가 11~1월과 겹치면 연말연초 문구, 아니면 일반 — 날짜로 자동 */}
       {off && <p className="text-[13.5px] leading-relaxed text-[#55526a]">{leaveSorryText(off.offFrom, off.offTo, VIEW_TZ)}</p>}
+      {/* 수강기간 연장 알림 (대표 12/3 문구): 기존 강사님과 보강하는 수업이 있을 때만 */}
+      {props.endDate && props.rows.some((x) => x.choice === 'wait') && (
+        <p className="text-[13.5px] font-semibold leading-relaxed text-[#1d1b2b]">강사님 휴무로 못 하는 수업만큼 수강기간이 {endDay(props.endDate)}까지 늘어났어요.</p>
+      )}
       {/* 확정·기존 강사 보강을 따로 (대표 11/2: 확정 2회·미정 1회인데 '3회 대체수업'으로 보임). 답변 필요 줄은 뺌 (대표 11/23) */}
       {(fixed.length > 0 || waits.length > 0) && (
         <p className="rounded-[14px] bg-[#efeaff] px-4 py-3 text-[15px] font-semibold leading-relaxed text-[#2b1c7a]">
