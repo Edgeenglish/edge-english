@@ -1700,36 +1700,41 @@ function LeaveSheet(props: {
       {props.endDate && waits.length > 0 && (
         <p className="text-[14px] leading-relaxed text-[#1d1b2b]">강사님 휴무로 못 하는 수업만큼 수강기간이 <b className="text-[#4b2fd6]">{endDay(props.endDate)}까지 연장</b>됩니다.</p>
       )}
-      {total > 0 && (
-        <section className={`${card} grid gap-3 p-4`}>
-          <div className="flex items-center justify-between">
-            <h3 className="text-[15px] font-bold">수업 일정 조정 안내</h3>
-            <span className="text-[13px] font-semibold">총 {total}회</span>
-          </div>
-          <div className={`grid gap-2 ${shown.length === 3 ? 'grid-cols-3' : shown.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
-            {shown.map((g) => (
-              <div key={g.key} className="rounded-[12px] bg-[#f4f2f9] px-2 py-2.5 text-center">
-                <p className={`text-[20px] font-extrabold ${g.key === 'ask' ? 'text-[#4b2fd6]' : 'text-[#1d1b2b]'}`}>{g.n}회</p>
-                <p className="text-[12.5px] text-[#55526a]">{g.label}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      {total > 0 && (() => {
+        // 휴무 기간 내 수업 한눈에 (대표 12/3 합친 시안): 날짜 칸마다 아래 묶음 이름 그대로, 많으면 다음 줄로
+        const st = (x: LeaveRow) => (ask.includes(x) ? 'ask' : waitOpen.includes(x) ? 'wait' : 'done');
+        const tileStyle: Record<string, string> = {
+          ask: 'border-[#5b3df0] bg-[#f4f1ff] text-[#4b2fd6]',
+          wait: 'border-dashed border-[#c9c5d8] bg-white text-[#1d1b2b]',
+          done: 'border-transparent bg-[#e3f5ea] text-[#13623a]',
+        };
+        const tileText: Record<string, string[]> = { ask: ['대체강사', '선택 가능'], wait: ['기존 강사님과', '보강'], done: ['일정 조정', '완료 ✓'] };
+        const all = [...ask, ...waitOpen, ...fixed, ...waitDone].sort((x, y) => +x.startsAt - +y.startsAt);
+        return (
+          <section className={`${card} grid gap-2.5 p-4`}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-[15px] font-bold">휴무 기간 내 수업</h3>
+              <span className="text-[13px] font-semibold">총 {total}회</span>
+            </div>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(78px,1fr))] gap-1.5">
+              {all.map((x) => {
+                const k = st(x);
+                return (
+                  <div key={x.id} className={`rounded-[12px] border-[1.5px] px-1 py-2 text-center leading-tight ${tileStyle[k]}`}>
+                    <p className="text-[15px] font-bold">{fmtDate(formatInZone(x.startsAt, VIEW_TZ).date)}</p>
+                    <p className="mt-1 text-[11.5px]">{tileText[k][0]}<br />{tileText[k][1]}</p>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="text-[13px] text-[#55526a]">{total}회 중 {doneCount}회 일정 조정 완료</p>
+          </section>
+        );
+      })()}
       {ask.length > 0 && (
         <section className="grid gap-2">
           {secHead('ask', '대체강사 선택 가능', ask.length)}
           <div className={`${card} grid gap-1 border-[#c9bdf7] p-4`}>
-            {(() => {
-              // 추천 상자 (대표 12/3 문구)
-              const rec = leaveRecommendLines(ask.map((x) => x.subTutor ?? ''));
-              return (
-                <div className="mb-1 grid gap-1.5 rounded-[12px] bg-[#f4f1ff] px-3 py-3 text-[14px] leading-relaxed">
-                  <p className="text-[15px] font-bold">{rec.title}</p>
-                  {rec.lines.map((t) => <p key={t}>{t}</p>)}
-                </div>
-              );
-            })()}
             {ask.map((x) => (
               <div key={x.id} className={rowBox}>
                 <span>
@@ -1741,6 +1746,16 @@ function LeaveSheet(props: {
                 </button>
               </div>
             ))}
+            {(() => {
+              // 추천 상자 (대표 12/3 문구)
+              const rec = leaveRecommendLines(ask.map((x) => x.subTutor ?? ''));
+              return (
+                <div className="mt-1 grid gap-1.5 rounded-[12px] bg-[#f4f1ff] px-3 py-3 text-[14px] leading-relaxed">
+                  <p className="text-[15px] font-bold">{rec.title}</p>
+                  {rec.lines.map((t) => <p key={t}>{t}</p>)}
+                </div>
+              );
+            })()}
             <div className="mt-2 grid gap-2">
               <button type="button" disabled={props.busy} onClick={() => props.onAnswer('ok')} className="min-h-[52px] rounded-[14px] bg-[#5b3df0] text-[16px] font-bold text-white disabled:opacity-50">
                 {leaveButtonOk(ask.length)}
@@ -1781,8 +1796,13 @@ function LeaveSheet(props: {
         </section>
       )}
       {doneCount > 0 && (
-        <section className="grid gap-2">
-          {secHead('done', '일정 조정 완료', doneCount)}
+        // 일정 조정 완료: 맨 아래, 접어 둠 (대표 12/3 합친 시안)
+        <details className={`${card} group p-4`}>
+          <summary className="flex cursor-pointer list-none items-center justify-between">
+            <span className="text-[15px] font-bold"><span className="text-[#8b88a0] group-open:hidden">▸ </span><span className="hidden text-[#8b88a0] group-open:inline">▾ </span>{num('done')} 일정 조정 완료</span>
+            <span className="text-[13px] text-[#55526a]">{doneCount}회</span>
+          </summary>
+          <div className="mt-3 grid gap-2">
           {fixed.length > 0 && (() => {
             // R-23: 회의실 링크가 있는 수업만 '아래 링크', 없으면 카톡으로 보냄
             const withLink = fixed.filter((x) => meetRoomUrl(x.subMeetUrl)).length;
@@ -1791,7 +1811,7 @@ function LeaveSheet(props: {
               : '⚠️ 대체강사 수업은 아래 링크에서 진행됩니다. 링크가 없는 수업은 수업 전에 카카오톡으로 보내 드려요.';
             return <p className="rounded-[14px] bg-[#ffd66b] px-4 py-3 text-[15px] font-bold leading-snug text-[#1b1442]">{text}</p>;
           })()}
-          <div className={`${card} grid gap-1 p-4`}>
+          <div className="grid gap-1">
             {[...fixed, ...waitDone].sort((a, b) => +a.startsAt - +b.startsAt).map((x) => (
               <div key={x.id} className={rowBox}>
                 <span>
@@ -1811,7 +1831,8 @@ function LeaveSheet(props: {
               </div>
             ))}
           </div>
-        </section>
+          </div>
+        </details>
       )}
     </div>
   );
