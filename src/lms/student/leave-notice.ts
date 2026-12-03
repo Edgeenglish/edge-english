@@ -2,7 +2,7 @@
 // 휴무 기간이 11월~1월과 겹치면 연말연초 문구, 아니면 일반 문구 — 운영진 설정 없이 날짜로 자동 선택
 
 export const LEAVE_SORRY_GENERAL = '담당 강사님의 휴무로 해당 기간에는 기존 일정대로 수업을 진행하기 어렵습니다. 불편을 드려 죄송합니다. 🙇';
-export const LEAVE_SORRY_YEAR_END = '연말연초를 맞아 담당 강사님이 잠시 쉬어가실 예정이에요. 이 기간에는 기존 일정대로 수업을 진행하기 어렵습니다. 불편을 드려 죄송합니다. 🙇';
+export const LEAVE_SORRY_YEAR_END = '연말연초를 맞아 담당 강사님이 잠시 쉬어가실 예정이에요. 수업에 불편을 드려 죄송합니다. 🙇'; // 대표 12/3 줄임
 
 /** 연말연초로 보는 달 (11월·12월·1월) */
 export const YEAR_END_MONTHS = [11, 12, 1];
@@ -29,7 +29,7 @@ export function leaveSorryText(from: Date, to: Date, tz: string): string {
 }
 
 /** 대체강사 추천 상자 글 (답변이 필요한 수업이 있을 때만) */
-export function leaveRecommendLines(subTutors: string[]): { title: string; lines: string[]; small: string } {
+export function leaveRecommendLines(subTutors: string[]): { title: string; lines: string[] } {
   const names = [...new Set(subTutors.filter(Boolean))];
   return {
     title: '⭐ 추천 · 원래 시간에 대체강사님과 수업해 보세요!',
@@ -39,7 +39,6 @@ export function leaveRecommendLines(subTutors: string[]): { title: string; lines
       names.length > 1 ? `인기 강사님 중 ${names.join(', ')} 선생님을 추천 드립니다!` : `인기 강사님 중 한 분인 ${names[0] ?? ''} 선생님을 추천 드립니다!`,
       '실제로 대체강사님과 수업한 뒤 만족하셔서 담당 강사를 변경하신 학생분도 계세요☺️',
     ],
-    small: '(학생마다 잘 맞는 수업 스타일이 다르니, 강사 변경은 언제든 환영입니다👍)',
   };
 }
 
