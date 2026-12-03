@@ -409,6 +409,11 @@ export default function StudentHome(props: {
   // 임시 근무 지역 대체 수업은 휴무 안내와 따로 (H26(218) 보충3: 휴무·사과 문구 없이 [좋아요]만)
   const leaveRows = s.leave.filter((x) => !x.ttl);
   const leaveAsk = leaveRows.filter((x) => x.choice === 'substitute' && x.stage === 'tutor_ok');
+  // 강사 휴무로 '보강'이 된 수업의 아직 안 잡은 보강권: 할 일에서는 휴무 안내 창(사과 문구 포함) 안에서 고르게 함 (대표 12/3)
+  const isLeaveRight = (m: (typeof openRights)[number]) => leaveRows.some((x) => x.choice === 'wait' && ((x.lessonId && x.lessonId === m.lessonId) || (x.itemId && x.itemId === m.itemId)));
+  const leaveRights = openRights.filter(isLeaveRight);
+  const otherRights = openRights.filter((m) => !isLeaveRight(m));
+  const leaveTodo = leaveAsk.length + leaveRights.length;
   const ttlCoverAsk = s.leave.filter((x) => x.ttl && x.choice === 'substitute' && x.stage === 'tutor_ok');
   // 원래 강사 이름 (확정 전이라 수업 줄의 강사 = 원래 강사)
   const ttlCoverTutor = s.lessons.find((l) => l.id === ttlCoverAsk[0]?.lessonId)?.tutorName ?? '';
@@ -937,9 +942,9 @@ export default function StudentHome(props: {
     <>
       {intro?.needed && <TodoBar n={0} text="첫 수업 전 자기소개 쓰기" onClick={() => setOverlay({ kind: 'intro' })} />}
       {schedulePending && <TodoBar n={0} text="수업 요일·시간을 카카오톡으로 알려주세요" onClick={() => window.open('https://pf.kakao.com/_blxgib/friend', '_blank', 'noopener,noreferrer')} />}
-      {leaveAsk.length > 0 && <TodoBar n={leaveAsk.length} text="담당 강사님 휴무 안내" onClick={() => setOverlay({ kind: 'leave' })} />}
+      {leaveTodo > 0 && <TodoBar n={leaveTodo} text="담당 강사님 휴무 안내" onClick={() => setOverlay({ kind: 'leave' })} />}
       {ttlCoverAsk.length > 0 && <TodoBar n={ttlCoverAsk.length} text="대체강사 수업을 확정해 주세요" sub={`${ttlCoverTutor} 강사님의 임시 근무 지역 변경`} onClick={() => setOverlay({ kind: 'ttl_cover' })} />}
-      {openRights.length > 0 && <TodoBar n={openRights.length} text={openRights.some((m) => m.carryIn) ? '수업 날짜 고르기' : '보강 날짜 고르기'} onClick={() => setOverlay({ kind: 'makeup', right: openRights.length === 1 ? openRights[0] : null })} />}
+      {otherRights.length > 0 && <TodoBar n={otherRights.length} text={otherRights.some((m) => m.carryIn) ? '수업 날짜 고르기' : '보강 날짜 고르기'} onClick={() => setOverlay({ kind: 'makeup', right: otherRights.length === 1 ? otherRights[0] : null })} />}
       {choosing.length > 0 && <TodoBar n={choosing.length} text="보강 시간 고르기" onClick={() => (choosing.length === 1 ? setOverlay({ kind: 'request', id: choosing[0].id }) : setTab('requests'))} />}
       {todos.length > 0 && <TodoBar n={todos.length} text={todos.length === 1 ? todos[0].label : `${todos.length}가지 확인이 필요해요`} onClick={() => setOverlay({ kind: 'consent' })} />}
       {ttlTodo.map((it) => {
@@ -950,7 +955,7 @@ export default function StudentHome(props: {
       })}
     </>
   );
-  const todoCount = (intro?.needed ? 1 : 0) + (schedulePending ? 1 : 0) + (leaveAsk.length > 0 ? 1 : 0) + (ttlCoverAsk.length > 0 ? 1 : 0) + (openRights.length > 0 ? 1 : 0) + (choosing.length > 0 ? 1 : 0) + (todos.length > 0 ? 1 : 0) + ttlTodo.length;
+  const todoCount = (intro?.needed ? 1 : 0) + (schedulePending ? 1 : 0) + (leaveTodo > 0 ? 1 : 0) + (ttlCoverAsk.length > 0 ? 1 : 0) + (otherRights.length > 0 ? 1 : 0) + (choosing.length > 0 ? 1 : 0) + (todos.length > 0 ? 1 : 0) + ttlTodo.length;
   // 할 일: 처리할 일이 있을 때만 (11/11 대표 최신 지시), 제목 옆 전체 숫자 없음
   const todoBars = todoCount > 0 && (
     <section aria-label="할 일" className="overflow-hidden rounded-[18px] border-2 border-[#f0a33a] bg-white">
@@ -1074,7 +1079,7 @@ export default function StudentHome(props: {
                 </button>
               </section>
             )}
-            {leaveVisible && leaveAsk.length === 0 && (
+            {leaveVisible && leaveTodo === 0 && (
               <button type="button" onClick={() => setOverlay({ kind: 'leave' })} className={`${card} flex min-h-[52px] items-center justify-between px-4 text-left text-[14px]`}>
                 <span className="font-semibold">담당 강사님 휴무 안내</span>
                 <span className="text-[#8b88a0]">›</span>
