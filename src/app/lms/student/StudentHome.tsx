@@ -1670,6 +1670,10 @@ function LeaveSheet(props: {
   const offText = off && `${wd(formatInZone(off.offFrom, VIEW_TZ).date)} ~ ${wd(formatInZone(new Date(off.offTo.getTime() - 1), VIEW_TZ).date)}`;
   const rightOf = (x: LeaveRow) => props.rights.find((m) => (x.lessonId && m.lessonId === x.lessonId) || (x.itemId && m.itemId === x.itemId));
   // 일정 조정 3묶음 (대표 12/3): 대체강사 선택 가능 · 기존 강사님과 보강(아직 확정 전) · 일정 조정 완료(대체 확정 + 보강 확정). 총 횟수는 그대로, 묶음별 횟수만 바뀜
+  // 같은 수업의 보강 신청 (신청 내역과 같은 것, R-17) — 신청한 날짜·확정된 보강 날짜를 창 안에서도 보이게 (대표 12/3)
+  const reqOf = (x: LeaveRow, done: boolean) => (props.requests ?? []).filter((y) => y.kind === 'makeup' && !y.compId && ((x.lessonId && y.lessonId === x.lessonId) || (x.itemId && y.itemId === x.itemId))
+    && (done ? y.status === 'confirmed' : ['tutor_reviewing', 'admin_reviewing', 'choosing', 'rescheduling'].includes(y.status)))
+    .sort((a, b) => +b.createdAt - +a.createdAt)[0];
   const waitOpen = waits.filter((x) => rightOf(x));
   const waitDone = waits.filter((x) => !rightOf(x));
   const doneCount = fixed.length + waitDone.length;
@@ -1707,7 +1711,7 @@ function LeaveSheet(props: {
         const tileStyle: Record<string, string> = {
           ask: 'border-[#5b3df0] bg-[#f4f1ff] text-[#4b2fd6]',
           wait: 'border-dashed border-[#c9c5d8] bg-white text-[#1d1b2b]',
-          req: 'border-[#c9c5d8] bg-[#f4f2f9] text-[#1d1b2b]',
+          req: 'border-transparent bg-[#fff1d6] text-[#8a5300]',
           done: 'border-transparent bg-[#e3f5ea] text-[#13623a]',
         };
         const tileText: Record<string, string[]> = { ask: ['대체강사', '선택 가능'], wait: ['기존 강사님과', '보강'], req: ['보강 신청함', '강사 확인 중'], done: ['일정 조정', '완료 ✓'] };
@@ -1780,11 +1784,16 @@ function LeaveSheet(props: {
                   <span>
                     <span className="block text-[15px] font-semibold">{whenText(x.startsAt)}</span>
                     {!r.requested && <span className="block text-[13px] text-[#55526a]">보강 일정 미정</span>}
+                    {r.requested && (reqOf(x, false)?.candidates.length ?? 0) > 0 && (
+                      <span className="mt-1 block text-[13px] text-[#55526a]">
+                        신청한 날짜
+                        {reqOf(x, false)!.candidates.map((c) => <span key={+c} className="block font-semibold text-[#1d1b2b]">{whenText(c)}</span>)}
+                      </span>
+                    )}
                   </span>
                   {r.requested ? (() => {
                     // 신청 내역의 같은 신청과 같은 상태로 (R-17)
-                    const q = (props.requests ?? []).find((y) => y.kind === 'makeup' && !y.compId && ((r.lessonId && y.lessonId === r.lessonId) || (r.itemId && y.itemId === r.itemId)) && (y.status === 'tutor_reviewing' || y.status === 'admin_reviewing' || y.status === 'choosing' || y.status === 'rescheduling'));
-                    const st: RequestStatus = q?.status ?? 'tutor_reviewing';
+                    const st: RequestStatus = reqOf(x, false)?.status ?? 'tutor_reviewing';
                     return <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${STATUS_STYLE[st]}`}>신청함 · {REQUEST_STATUS_LABEL[st]}</span>;
                   })() : (
                     <button type="button" onClick={() => props.onMakeup(r)} className="min-h-[40px] rounded-[10px] bg-[#5b3df0] px-3 text-[13px] font-bold text-white">
@@ -1817,7 +1826,16 @@ function LeaveSheet(props: {
             {[...fixed, ...waitDone].sort((a, b) => +a.startsAt - +b.startsAt).map((x) => (
               <div key={x.id} className={rowBox}>
                 <span>
-                  <span className="block text-[15px] font-semibold">{whenText(x.startsAt)}</span>
+                  {(() => {
+                    // 보강 확정: 원래 날짜에 줄 긋고 아래에 확정된 보강 날짜 (대표 12/3)
+                    const mk = x.choice === 'wait' ? reqOf(x, true)?.confirmedAt ?? null : null;
+                    return mk ? (
+                      <>
+                        <span className="block text-[14px] text-[#55526a] line-through">{whenText(x.startsAt)}</span>
+                        <span className="block text-[15px] font-semibold">↳ {whenText(mk)}</span>
+                      </>
+                    ) : <span className="block text-[15px] font-semibold">{whenText(x.startsAt)}</span>;
+                  })()}
                   <span className="block text-[13px] text-[#55526a]">{x.choice === 'substitute' ? `${x.subTutor} 강사님 대체 수업` : '기존 강사님과 보강'}</span>
                 </span>
                 <span className="grid justify-items-end gap-1">
