@@ -141,6 +141,11 @@ function noteWrap(c,N,el,put,s,ds,x0){const chars=N.lines.map(sg=>sg.flatMap(([t
   const off=Math.max(0,Math.round(bot-(N.bottom-(N.pad_bottom??14))));
   c.save();c.beginPath();c.rect(0,N.top+44,1080,N.bottom-N.top-44);c.clip();
   if(N.date_top-off>N.top+44-ds)put(N.date,x0,N.date_top-off,'DocB',ds,'#000');
+  const HL=N.highlight;if(HL&&el.hl)vis.forEach(([li,a,b,y])=>{if(li!==HL.line)return;const ha=Math.max(a,HL.from),hb=Math.min(b,HL.to);if(ha>=hb)return;
+    const hx0=x0+rw(chars[li].slice(a,ha)),hx1=x0+rw(chars[li].slice(a,hb));c.fillStyle='#ffff00';c.fillRect(hx0,y-off-2,hx1-hx0,s*1.12+2)});
+  const KO=N.ko_note;if(KO&&HL&&el.hl){const rows=vis.filter(v=>v[0]===KO.line),side=(KO.pos||'side')==='side',r=side?rows[rows.length-1]:rows.find(v=>v[1]<=KO.from&&KO.from<v[2]);const ks=KO.size||28;
+    const kx=x0+(side?rw(chars[r[0]].slice(r[1],r[2]))+(KO.gap??14):rw(chars[r[0]].slice(r[1],KO.from)));const ky=side?r[3]-off+A*s-2:r[3]-off+(N.line_gap??80)+ks*.55+(KO.dy||0);
+    c.font=F('SemiBold',ks);c.fillStyle=`rgb(${(KO.color||[95,99,104]).join(',')})`;c.fillText(KO.text,kx,ky);grow(kx,ky-ks,kx+c.measureText(KO.text).width,ky+ks*.3)}
   vis.forEach(([li,a,b,y])=>{if(y-off+s*1.15<N.top+44)return;let x=x0,k=a;const e=Math.min(b,n[li]);while(k<e){let j=k;while(j<e&&chars[li][j][1]===chars[li][k][1])j++;const red=chars[li][k][1]==='red';
     x+=put(chars[li].slice(k,j).map(q=>q[0]).join(''),x,y-off,red?'DocB':'DocR',s,red?'#d91a1a':'#000');k=j}});
   c.restore();return{y:N.date_top-off}}
@@ -231,7 +236,7 @@ const K={
      for(const [t,col] of segs){if(left<=0)break;const part=String(t).slice(0,left);left-=part.length;x+=put(part,x,y,col==='red'?'DocB':'DocR',s,col==='red'?'#d91a1a':'#000')}});
    return{y:N.date_top}},
   move:()=>({y:P('note','date_top'),x:P('note','dx')}),
-  fields:e=>[{l:'날짜',p:P('note','date')},...e.note.lines.flatMap((sg,li)=>sg.map((x,si)=>({l:`${li+1}줄${sg.length>1?' · '+(x[1]==='red'?'빨강 굵게':(si?'뒤':'앞')):''}`,p:P('note','lines',li,si,0)})))]},
+  fields:e=>[{l:'날짜',p:P('note','date')},...(e.note.ko_note?[{l:'한국어 뜻 (형광펜 아래)',p:P('note','ko_note','text')}]:[]),...e.note.lines.flatMap((sg,li)=>sg.map((x,si)=>({l:`${li+1}줄${sg.length>1?' · '+(x[1]==='red'?'빨강 굵게':(si?'뒤':'앞')):''}`,p:P('note','lines',li,si,0)})))]},
  th_title:{name:()=>'썸네일 제목',draw(c,e){const T=e.thumb,s=T.title_size||88;let y=T.title_top??330;T.title.forEach(sg=>{segMid(c,sg,'Black',s,y);y+=T.title_lh||120});return{y:T.title_top??330}},
   move:()=>({y:P('thumb','title_top'),x:P('thumb','title_dx')}),fields:e=>e.thumb.title.map((sg,li)=>({l:`${li+1}줄`,p:P('thumb','title',li,0,0)}))},
  th_q:{name:()=>'썸네일 문제 칸',draw(c,e){const T=e.thumb,qy=T.q_top??1430,qh=T.q_box_h||200;rrect(c,90,qy-qh/2,990,qy+qh/2,40,'rgb(30,30,36)','#FED100',6);segMid(c,[[T.question,'white']],'Black',T.q_size||96,qy);return{y:qy}},

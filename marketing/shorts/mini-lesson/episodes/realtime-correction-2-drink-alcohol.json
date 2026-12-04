@@ -106,7 +106,7 @@
       "en_size": 56,
       "ko_size": 44,
       "wrap": true,
-      "top": 1134
+      "top": 1054
     },
     {
       "type": "answer",
@@ -119,7 +119,7 @@
       "wrap": true,
       "label_size": 34,
       "ko_gap": 70,
-      "top": 1049
+      "top": 969
     },
     {
       "type": "teacher",
@@ -130,7 +130,7 @@
       "en_size": 56,
       "ko_size": 44,
       "wrap": true,
-      "top": 1064
+      "top": 984
     },
     {
       "type": "answer",
@@ -143,7 +143,7 @@
       "wrap": true,
       "label_size": 34,
       "ko_gap": 70,
-      "top": 989
+      "top": 909
     },
     {
       "type": "teacher",
@@ -154,7 +154,7 @@
       "en_size": 56,
       "ko_size": 44,
       "wrap": true,
-      "top": 1134
+      "top": 1054
     },
     {
       "type": "teacher",
@@ -165,7 +165,7 @@
       "en_size": 56,
       "ko_size": 44,
       "wrap": true,
-      "top": 1139
+      "top": 1059
     },
     {
       "type": "teacher",
@@ -176,7 +176,7 @@
       "en_size": 56,
       "ko_size": 44,
       "wrap": true,
-      "top": 1069
+      "top": 989
     },
     {
       "type": "teacher",
@@ -187,7 +187,7 @@
       "en_size": 56,
       "ko_size": 44,
       "wrap": true,
-      "top": 1069
+      "top": 989
     },
     {
       "type": "teacher",
@@ -198,7 +198,7 @@
       "en_size": 56,
       "ko_size": 44,
       "wrap": true,
-      "top": 1140
+      "top": 1060
     },
     {
       "type": "teacher",
@@ -209,7 +209,7 @@
       "en_size": 56,
       "ko_size": 44,
       "wrap": true,
-      "top": 1069
+      "top": 989
     },
     {
       "type": "teacher",
@@ -220,7 +220,7 @@
       "en_size": 56,
       "ko_size": 44,
       "wrap": true,
-      "top": 1140
+      "top": 1060
     },
     {
       "type": "answer",
@@ -228,20 +228,20 @@
       "end": 36.2,
       "en": "I had a few drinks with my friend yesterday.",
       "ko": "어제 친구랑 술 몇 잔 마셨어요.",
-      "en_size": 50,
-      "ko_size": 38,
+      "en_size": 42,
+      "ko_size": 32,
       "wrap": true,
-      "label_size": 34,
+      "label_size": 30,
       "ko_gap": 70,
       "label": "이제 여러분 차례!",
       "mic": true,
       "guide": "소리 내어 말해 보세요!",
-      "guide_size": 36,
+      "guide_size": 30,
       "timer": [
         30.65,
         36.1
       ],
-      "top": 877
+      "top": 814
     },
     {
       "type": "teacher",
@@ -252,19 +252,19 @@
       "en_size": 56,
       "ko_size": 44,
       "wrap": true,
-      "top": 1069
+      "top": 989
     }
   ],
-  "sub_bottom": 1262,
+  "sub_bottom": 1182,
   "note": {
-    "top": 1280,
+    "top": 1200,
     "bottom": 1600,
     "header": "Class Notes – Google Docs",
     "date": "Fri, 12/4/2026",
     "date_size": 40,
-    "size": 48,
+    "size": 38,
     "x": 100,
-    "date_top": 1342,
+    "date_top": 1262,
     "lines": [
       [
         [
@@ -343,11 +343,31 @@
         "end": 28.6
       }
     ],
-    "date_gap": 66,
-    "line_gap": 62,
+    "date_gap": 54,
+    "line_gap": 46,
     "wrap": 900,
     "pad_bottom": 12,
-    "typing_sound": 0.05
+    "typing_sound": 0.05,
+    "highlight": {
+      "line": 3,
+      "from": 20,
+      "to": 39,
+      "start": 28.65,
+      "end": 28.95
+    },
+    "ko_note": {
+      "line": 3,
+      "from": 0,
+      "text": "↳ 일상 대화에선 '술 마셨어요'를 이렇게 말하기!",
+      "size": 32,
+      "pos": "below",
+      "color": [
+        40,
+        40,
+        40
+      ],
+      "dy": 12
+    }
   },
   "cta": {
     "voice": "audio/emma-03/cta-realtime-correction.mp3",

@@ -173,7 +173,8 @@ def correction(files, key):
         else:
             label = ln.get("label") or "내 대답"
         n = C.note_state(note, sched, t)[0]
-        els = [{"kind": "ml_title", "f": 0}, {"kind": "ml_" + ln["type"], "f": 0, "i": i}, {"kind": "ml_note", "f": 0, "n": n}]
+        hl = 1 if note.get("highlight") and t >= note["highlight"]["end"] else 0  # 형광펜·한국어 뜻(2편~)이 칠해진 뒤 장면
+        els = [{"kind": "ml_title", "f": 0}, {"kind": "ml_" + ln["type"], "f": 0, "i": i}, {"kind": "ml_note", "f": 0, "n": n, "hl": hl}]
         scenes.append({"label": label + (" · 노트 입력 중" if 0 < sum(n) < sum(len(x) for x in C.note_chars(note)) else ""), "t": round(t, 2),
                        "bg": save_bg(frame(t), f"{key}-{i}"), "els": els})
     for k, f in enumerate(files):
