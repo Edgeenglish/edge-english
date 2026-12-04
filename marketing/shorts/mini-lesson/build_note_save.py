@@ -152,8 +152,12 @@ def base_layer():
     return im
 
 
+TITLE_OPT = None  # 2편~: 편 설정의 제목 옵션(title_sub 등)을 그대로 씀
+
+
 def title_layer():
-    return M.ui_layer({"title": TITLE, "title_size": 104, "title_lh": 1.25, "title_top": 303, "teacher": "", "tag_suffix": ""}).crop((0, 0, W, M.BAND))
+    o = TITLE_OPT or {"title": TITLE, "title_size": 104, "title_lh": 1.25, "title_top": 303}
+    return M.ui_layer(dict(o, teacher="", tag_suffix="")).crop((0, 0, W, M.BAND))
 
 
 def draw_save(d, press):
@@ -237,9 +241,10 @@ def card_img():
 
 
 def main():
-    global TITLE
+    global TITLE, TITLE_OPT
     if len(sys.argv) > 1 and sys.argv[1].endswith(".json"):  # 2편~: 편 설정에서 제목·오늘 노트·출력 파일을 읽음
         ep = json.load(open(sys.argv[1], encoding="utf-8")); ns = ep["note_save"]; TITLE = ep["title"]
+        if ep.get("title_sub"): TITLE_OPT = {k: v for k, v in ep.items() if k.startswith("title")}
         d0, fx, wd = ns["today"]; NOTE[-1] = (d0, [(o, [tuple(x) for x in sg]) for o, sg in fx], [tuple(x) for x in wd])
         out = os.path.join(HERE, ns["video"]); dur = float(sys.argv[2]) if len(sys.argv) > 2 else 5.5
     else:
