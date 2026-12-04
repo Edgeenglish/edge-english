@@ -1943,3 +1943,5 @@ Date: ____________
 - 1단계(진행): 카카오 새 앱 '엣지영어'(회사명 탠저린 영어·교육·로고) · Web 도메인 https://edgeenglish.kr , https://www.edgeenglish.kr · 카카오 로그인 켬 · Redirect URI = https://mfamixejxydodclhglbc.supabase.co/auth/v1/callback 1개 · 동의항목 닉네임(필수)·이메일(필수)만(코드 3cba682 와 같음) · Client Secret 발급·사용. 네이버 새 앱 '엣지영어'(네이버 로그인, 제공 정보 = 시험용 앱과 같게, PC·모바일 웹, 서비스 URL https://edgeenglish.kr, Callback = 위 운영 callback, 로고)
 - 2단계(제출 버튼 누르지 말고 보고): 카카오 비즈 앱 전환(탠저린 영어·897-75-00421), 네이버 검수 요청. 키 값은 보고에 쓰지 않음
 - Claude 할 일: Work 1단계 보고를 위 값·코드와 대조 → 대표에게 '제출해' 여부. 네이버 검수가 실제 서비스 화면 로그인 버튼을 요구하면 공개 순서와 맞춰 제출 시점 다시 정함. 운영 Supabase 키 넣기·켜기는 공개 당일
+
+- ✅ 12/4 운영자 보기 수강생 검색 '수강 중 먼저 · 수강 종료 표시' (대표 12/2 요청, 12/4 '올려'): migration `20261202170000_lms_student_accounts_ended`(admin_student_accounts 에 ended 열 — 수강권이 있고 모두 completed/canceled) 시험·운영 DB 적용(운영 직전 백업 snapshots 105) → lms-prod 2cf59764(코드: live.ts 정렬, StudentLive.tsx ' · 수강 종료'). 운영 JS 반영·check-public-pages 통과. 운영 수강 종료 1명(STU-0006). 메일 없음.
