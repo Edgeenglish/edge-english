@@ -38,3 +38,9 @@
 - 화면: 제목 띠 560 · Emma 3:2(1080x720, y 560~1280) · 노트 1280~1600 · 그 아래 검정. 720p 는 확대 없음, 1080p 는 한 번만 줄임
 - 노트 모양은 강사 교육 자료 'How to Write Class Notes' 그대로: 날짜 굵게 → 학생 문장 → `--> ` 교정 문장(고친 부분 빨강 굵게 #d91a1a), Arial(=Liberation Sans)
 - 3편 원본 순서(소리로 확인): 1번 Woman_…eff60702(인사·How was your day?) → 2번 Tutor_…1080p(공감 'Oh, that sounds exhausting.'·교정) → 3번 emma-03-listening-720p(따라 말하기·Perfect!)
+- 2편 'drink alcohol' (12/4): `episodes/realtime-correction-2-drink-alcohol.json`, 원본 순서(소리로 확인): ① df62a46f(인사·What did you do yesterday?) → ② 55567f7c(Oh, nice!·You could say, I had... a few drinks... with my friend yesterday.) → ③ 8987808b(뉘앙스 설명) → ④ 926374ea_1080p(Can you try saying that?·5.3초 쉼·There you go!)
+  - 학생 인사는 1편 음성(`audio/emma-03/student-1…`) 그대로, 학생 대답은 `audio/emma-04/student-drink-alcohol.m4a`
+  - 노트 `wrap`(오른쪽 끝 x) 이 있으면 실제 Docs 처럼 낱말 단위 자동 줄바꿈 + 아래로 넘치면 위로 스크롤(0.3초). 900 = 인스타 오른쪽 버튼(913) 안쪽. `wrap` 없는 1편은 예전 그대로
+  - `note.typing_sound`: 원본에 타이핑 소리가 없어 아주 작은 키보드 소리를 글자마다 넣음(값 = 크기, 빼면 소리 없음)
+  - 끝 '수업 노트 저장' 모션: `python3 build_note_save.py 편설정.json` (편 설정 `note_save.today` 로 마지막 날짜 노트만 바꿈, 5.5초)
+  - 썸네일: `python3 build_thumb_correction.py 편설정.json` (바탕 장면 = `thumb.frame`)

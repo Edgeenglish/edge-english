@@ -1,0 +1,490 @@
+{
+  "name": "RealtimeCorrection2_DrinkAlcohol",
+  "builder": "build_correction.py",
+  "teacher": "Emma",
+  "title": [
+    [
+      [
+        "내가 말한 영어를",
+        "white"
+      ]
+    ],
+    [
+      [
+        "실시간으로 교정해 주는 수업",
+        "yellow"
+      ]
+    ]
+  ],
+  "band": 560,
+  "title_top": 303,
+  "title_size": 104,
+  "title_lh": 1.25,
+  "intro": 1.5,
+  "profile": "assets/emma-hiking.webp",
+  "profile_crop": [
+    0.5,
+    0.5,
+    0.97
+  ],
+  "sources": [
+    {
+      "file": "source/emma-04/English_tutor_teaching_online_le__df62a46f.mp4",
+      "volume": 1.0,
+      "memo": "① 인사 + What did you do yesterday? (720p)"
+    },
+    {
+      "file": "source/emma-04/Tutor_teaching_English_lesson_55567f7c.mp4",
+      "volume": 1.4,
+      "memo": "② 듣기 + Oh, nice! + 교정 (720p)"
+    },
+    {
+      "file": "source/emma-04/English_tutor_explaining_vocabulary_8987808b.mp4",
+      "volume": 1.45,
+      "memo": "③ 뉘앙스 설명 (720p)"
+    },
+    {
+      "file": "source/emma-04/English_tutor_teaching_lesson_926374ea_1080p.mp4",
+      "volume": 1.25,
+      "memo": "④ 따라 말하기 + 칭찬 (1080p)"
+    }
+  ],
+  "video": {
+    "top": 560,
+    "height": 720,
+    "aspect": 1.5
+  },
+  "pieces": [
+    {
+      "src": 0,
+      "start": 0.0,
+      "end": 10.0
+    },
+    {
+      "src": 1,
+      "start": 0.0,
+      "end": 1.6
+    },
+    {
+      "src": 1,
+      "start": 0.35,
+      "end": 10.0
+    },
+    {
+      "src": 2,
+      "start": 0.5,
+      "end": 9.3
+    },
+    {
+      "src": 3,
+      "start": 0.2,
+      "end": 10.0
+    }
+  ],
+  "xf": 0.3,
+  "students": [
+    {
+      "file": "audio/emma-03/student-1-hey-good-to-see-you-too.mp3",
+      "at": 2.45,
+      "volume": 1.35,
+      "memo": "1편 인사 음성 그대로"
+    },
+    {
+      "file": "audio/emma-04/student-drink-alcohol.m4a",
+      "at": 5.48,
+      "volume": 0.8,
+      "memo": "파일 2.07초부터 말함 → 장면 7.55초"
+    }
+  ],
+  "lines": [
+    {
+      "type": "teacher",
+      "start": 0.0,
+      "end": 2.45,
+      "en": "Hey, good to see you again!",
+      "ko": "안녕하세요, 또 만나서 반가워요!",
+      "en_size": 56,
+      "ko_size": 44,
+      "wrap": true,
+      "top": 1134
+    },
+    {
+      "type": "answer",
+      "start": 2.45,
+      "end": 5.3,
+      "en": "Hey! Good to see you too!",
+      "ko": "안녕하세요! 저도 반가워요!",
+      "en_size": 50,
+      "ko_size": 38,
+      "wrap": true,
+      "label_size": 34,
+      "ko_gap": 70,
+      "top": 1049
+    },
+    {
+      "type": "teacher",
+      "start": 5.3,
+      "end": 7.55,
+      "en": "So, what did you do yesterday?",
+      "ko": "그래서, 어제 뭐 했어요?",
+      "en_size": 56,
+      "ko_size": 44,
+      "wrap": true,
+      "top": 1064
+    },
+    {
+      "type": "answer",
+      "start": 7.55,
+      "end": 13.45,
+      "en": "Um... I drink alcohol with my friend yesterday.",
+      "ko": "음... 어제 친구랑 술 마셨어요.",
+      "en_size": 50,
+      "ko_size": 38,
+      "wrap": true,
+      "label_size": 34,
+      "ko_gap": 70,
+      "top": 989
+    },
+    {
+      "type": "teacher",
+      "start": 13.45,
+      "end": 15.15,
+      "en": "Oh, nice!",
+      "ko": "오, 좋네요!",
+      "en_size": 56,
+      "ko_size": 44,
+      "wrap": true,
+      "top": 1134
+    },
+    {
+      "type": "teacher",
+      "start": 15.15,
+      "end": 16.35,
+      "en": "You could say...",
+      "ko": "이렇게 말할 수 있어요.",
+      "en_size": 56,
+      "ko_size": 44,
+      "wrap": true,
+      "top": 1139
+    },
+    {
+      "type": "teacher",
+      "start": 16.35,
+      "end": 20.5,
+      "en": "\"I had a few drinks with my friend yesterday.\"",
+      "ko": "\"어제 친구랑 술 몇 잔 마셨어요.\"",
+      "en_size": 56,
+      "ko_size": 44,
+      "wrap": true,
+      "top": 1069
+    },
+    {
+      "type": "teacher",
+      "start": 20.5,
+      "end": 23.8,
+      "en": "\"Drink alcohol\" sounds a bit formal.",
+      "ko": "\"drink alcohol\"은 좀 딱딱하게 들려요.",
+      "en_size": 56,
+      "ko_size": 44,
+      "wrap": true,
+      "top": 1069
+    },
+    {
+      "type": "teacher",
+      "start": 23.8,
+      "end": 25.85,
+      "en": "In casual conversation,",
+      "ko": "편하게 대화할 때는",
+      "en_size": 56,
+      "ko_size": 44,
+      "wrap": true,
+      "top": 1140
+    },
+    {
+      "type": "teacher",
+      "start": 25.85,
+      "end": 29.05,
+      "en": "we usually say \"have a few drinks.\"",
+      "ko": "보통 \"have a few drinks\"라고 해요.",
+      "en_size": 56,
+      "ko_size": 44,
+      "wrap": true,
+      "top": 1069
+    },
+    {
+      "type": "teacher",
+      "start": 29.05,
+      "end": 30.55,
+      "en": "Can you try saying that?",
+      "ko": "한번 말해 볼까요?",
+      "en_size": 56,
+      "ko_size": 44,
+      "wrap": true,
+      "top": 1140
+    },
+    {
+      "type": "answer",
+      "start": 30.55,
+      "end": 36.2,
+      "en": "I had a few drinks with my friend yesterday.",
+      "ko": "어제 친구랑 술 몇 잔 마셨어요.",
+      "en_size": 50,
+      "ko_size": 38,
+      "wrap": true,
+      "label_size": 34,
+      "ko_gap": 70,
+      "label": "이제 여러분 차례!",
+      "mic": true,
+      "guide": "소리 내어 말해 보세요!",
+      "guide_size": 36,
+      "timer": [
+        30.65,
+        36.1
+      ],
+      "top": 877
+    },
+    {
+      "type": "teacher",
+      "start": 36.2,
+      "end": 38.65,
+      "en": "There you go! Much more natural!",
+      "ko": "바로 그거예요! 훨씬 자연스러워요!",
+      "en_size": 56,
+      "ko_size": 44,
+      "wrap": true,
+      "top": 1069
+    }
+  ],
+  "sub_bottom": 1262,
+  "note": {
+    "top": 1280,
+    "bottom": 1600,
+    "header": "Class Notes – Google Docs",
+    "date": "Fri, 12/4/2026",
+    "date_size": 40,
+    "size": 48,
+    "x": 100,
+    "date_top": 1342,
+    "lines": [
+      [
+        [
+          "I drink alcohol with my friend yesterday.",
+          "black"
+        ]
+      ],
+      [
+        [
+          "--> I ",
+          "black"
+        ],
+        [
+          "had a few drinks",
+          "red"
+        ],
+        [
+          " with my friend yesterday.",
+          "black"
+        ]
+      ],
+      [
+        [
+          "drink alcohol → more formal",
+          "black"
+        ]
+      ],
+      [
+        [
+          "have a few drinks → more conversational",
+          "black"
+        ]
+      ]
+    ],
+    "typing": [
+      {
+        "line": 0,
+        "from": 0,
+        "to": 41,
+        "start": 11.0,
+        "end": 14.9
+      },
+      {
+        "line": 1,
+        "from": 0,
+        "to": 9,
+        "start": 16.2,
+        "end": 17.5
+      },
+      {
+        "line": 1,
+        "from": 9,
+        "to": 22,
+        "start": 17.6,
+        "end": 18.45
+      },
+      {
+        "line": 1,
+        "from": 22,
+        "to": 48,
+        "start": 18.5,
+        "end": 20.1
+      },
+      {
+        "line": 2,
+        "from": 0,
+        "to": 27,
+        "start": 21.2,
+        "end": 23.6
+      },
+      {
+        "line": 3,
+        "from": 0,
+        "to": 39,
+        "start": 24.6,
+        "end": 28.6
+      }
+    ],
+    "date_gap": 66,
+    "line_gap": 62,
+    "wrap": 900,
+    "pad_bottom": 12,
+    "typing_sound": 0.05
+  },
+  "cta": {
+    "voice": "audio/emma-03/cta-realtime-correction.mp3",
+    "volume": 1.0,
+    "button": "무료 영어 레벨테스트",
+    "hold": 0.4,
+    "signature": false,
+    "arrow_text": "프로필에서 바로 보실 수 있어요",
+    "top": 400,
+    "profiles": {
+      "유튜브": {
+        "capture": "assets/youtube-profile-capture.png",
+        "hide": [
+          [
+            295,
+            312,
+            946,
+            406
+          ],
+          [
+            295,
+            224,
+            946,
+            256
+          ]
+        ],
+        "crop": [
+          10,
+          78,
+          700,
+          392
+        ],
+        "link": [
+          300,
+          277,
+          575,
+          300
+        ]
+      },
+      "인스타": {
+        "capture": "../situation-series/assets/instagram-profile-capture.jpg",
+        "hide": [],
+        "crop": [
+          20,
+          135,
+          1160,
+          771
+        ],
+        "link": [
+          45,
+          700,
+          525,
+          755
+        ]
+      }
+    },
+    "text_size": 58,
+    "screen": 2.5
+  },
+  "promo": [
+    "내가 말한 영어를 실시간으로 교정해주는 곳, 엣지영어"
+  ],
+  "promo_top": 251,
+  "promo_size": 36,
+  "note_save": {
+    "video": "output/RealtimeCorrection2_DrinkAlcohol_노트저장_모션_5.5초_1080x1920.mp4",
+    "voice_at": 1.0,
+    "today": [
+      "Fri, 12/4/2026",
+      [
+        [
+          "I drink alcohol with my friend yesterday.",
+          [
+            [
+              "I ",
+              0
+            ],
+            [
+              "had a few drinks",
+              1
+            ],
+            [
+              " with my friend yesterday.",
+              0
+            ]
+          ]
+        ]
+      ],
+      [
+        [
+          "have a few drinks",
+          "drink (casual)"
+        ]
+      ]
+    ]
+  },
+  "thumb": {
+    "title": [
+      [
+        [
+          "3초 만에 영어로",
+          "white"
+        ]
+      ],
+      [
+        [
+          "말할 수 있는 사람? 👇",
+          "yellow"
+        ]
+      ]
+    ],
+    "title_size": 108,
+    "title_top": 330,
+    "title_lh": 120,
+    "question": "“나 어제 친구랑 술 마셨어”",
+    "q_size": 80,
+    "q_top": 1420,
+    "q_box_h": 200,
+    "hint": [
+      [
+        "(",
+        "#C8C8D0"
+      ],
+      [
+        "drink alcohol",
+        "#EB3C3C"
+      ],
+      [
+        " 말고!)",
+        "#C8C8D0"
+      ]
+    ],
+    "hint_size": 78,
+    "hint_top": 1580,
+    "frame": {
+      "file": "source/emma-04/English_tutor_teaching_online_le__df62a46f.mp4",
+      "t": 3.5
+    }
+  }
+}

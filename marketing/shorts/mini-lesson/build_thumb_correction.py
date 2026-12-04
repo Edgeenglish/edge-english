@@ -54,8 +54,9 @@ def draw_segs(im, segs, f, cy):
 
 def base_img(ep):
     """글자 없는 바탕: 검정 + Emma(3:2, 확대 없음) + 이름표"""
-    tmp = tempfile.mktemp(suffix=".png")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "0.9", "-i", SRC, "-frames:v", "1", "-vf", "crop=1080:720:100:0", tmp], check=True)
+    tmp = tempfile.mktemp(suffix=".png"); fr = ep.get("thumb", {}).get("frame")  # 2편~: 편 설정 thumb.frame (720p 원본, 시각)
+    src, at = (os.path.join(HERE, fr["file"]), str(fr["t"])) if fr else (SRC, "0.9")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", at, "-i", src, "-frames:v", "1", "-vf", "crop=1080:720:100:0", tmp], check=True)
     emma = Image.open(tmp).convert("RGBA"); os.remove(tmp)
     im = Image.new("RGBA", (W, H), (0, 0, 0, 255)); d = ImageDraw.Draw(im); im.paste(emma, (0, 540))
     f1, f2 = M.font("Bold", 42), M.font("SemiBold", 26)
@@ -92,7 +93,7 @@ def main():
     ep_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "episodes", "realtime-correction.json")
     ep = json.load(open(ep_path, encoding="utf-8"))
     im = draw_texts(base_img(ep), ep["thumb"])
-    out = os.path.join(HERE, "output", "RealtimeCorrection_썸네일_1080x1920.png")
+    out = os.path.join(HERE, "output", f"{ep['name']}_썸네일_1080x1920.png")
     im.convert("RGB").save(out); print(out)
 
 

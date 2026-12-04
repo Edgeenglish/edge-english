@@ -131,6 +131,19 @@ function segLine(c,segs,w,s,cx,y,st,sf='#000'){
   const tot=segs.reduce((a,x)=>a+len(c,w,s,x[0]),0);let x=cx-tot/2;
   for(const [t,col] of segs){draw(c,String(t),x,y+ASC*s,w,s,COL[col]||col,st,sf);x+=len(c,w,s,t)}
   grow(cx-tot/2-st,y-st,cx+tot/2+st,y+(ASC+DSC)*s+st)}
+/* 줄바꿈·스크롤 노트 (2편~) — build_correction.py wrap_line·note_layout·note_scroll 과 같은 계산 */
+function noteWrap(c,N,el,put,s,ds,x0){const chars=N.lines.map(sg=>sg.flatMap(([t,col])=>[...String(t)].map(ch=>[ch,col])));
+  const rw=a=>{let w=0,k=0;while(k<a.length){let j=k;while(j<a.length&&a[j][1]===a[k][1])j++;c.font=F(a[k][1]==='red'?'DocB':'DocR',s);w+=c.measureText(a.slice(k,j).map(x=>x[0]).join('')).width;k=j}return w};
+  const maxw=N.wrap-N.x,vis=[];let vi=0;
+  chars.forEach((ch,li)=>{let st=0,k=0,sp=-1;const out=[];while(k<ch.length){if(ch[k][0]===' ')sp=k;if(rw(ch.slice(st,k+1))>maxw&&sp>st){out.push([st,sp+1]);st=sp+1;sp=-1;k=st;continue}k++}out.push([st,ch.length]);
+    out.forEach(([a,b])=>{vis.push([li,a,b,N.date_top+(N.date_gap??78)+vi*(N.line_gap??80)]);vi++})});
+  const n=chars.map((ch,li)=>(el.n||[])[li]??ch.length);let bot=0;vis.forEach(([li,a,b,y])=>{if(n[li]>a)bot=y+s*1.15});
+  const off=Math.max(0,Math.round(bot-(N.bottom-(N.pad_bottom??14))));
+  c.save();c.beginPath();c.rect(0,N.top+44,1080,N.bottom-N.top-44);c.clip();
+  if(N.date_top-off>N.top+44-ds)put(N.date,x0,N.date_top-off,'DocB',ds,'#000');
+  vis.forEach(([li,a,b,y])=>{if(y-off+s*1.15<N.top+44)return;let x=x0,k=a;const e=Math.min(b,n[li]);while(k<e){let j=k;while(j<e&&chars[li][j][1]===chars[li][k][1])j++;const red=chars[li][k][1]==='red';
+    x+=put(chars[li].slice(k,j).map(q=>q[0]).join(''),x,y-off,red?'DocB':'DocR',s,red?'#d91a1a':'#000');k=j}});
+  c.restore();return{y:N.date_top-off}}
 function rrect(c,x0,y0,x1,y1,r,fill,stroke,lw){c.beginPath();c.roundRect(x0,y0,x1-x0,y1-y0,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.lineWidth=lw;c.strokeStyle=stroke;c.stroke()}grow(x0,y0,x1,y1)}
 function dot(c,x,y,r,fill){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=fill;c.fill()}
 function darkBg(c){const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgb(22,23,30)');g.addColorStop(1,'rgb(36,37,48)');c.fillStyle=g;c.fillRect(-W,0,3*W,H)}
@@ -212,6 +225,7 @@ const K={
   move:()=>({y:P('cta','top'),x:P('cta','dx')}),fields:()=>[{l:'노란 버튼',p:P('cta','button')},{l:'아래 안내 한 줄',p:P('cta','arrow_text')}]},
  ml_note:{name:()=>'클래스노트 (Google Docs)',draw(c,e,el){const N=e.note,s=N.size||56,ds=N.date_size||40,A=.905,x0=N.x;
    const put=(t,x,y,w,sz,fill)=>{c.font=F(w,sz);c.fillStyle=fill;c.fillText(t,x,y+A*sz);const tw=c.measureText(t).width;grow(x,y,x+tw,y+sz*1.15);return tw};
+   if(N.wrap)return noteWrap(c,N,el,put,s,ds,x0+(N.dx||0));
    put(N.date,x0,N.date_top,'DocB',ds,'#000');
    N.lines.forEach((segs,li)=>{let x=x0,left=(el.n||[])[li]??1e9;const y=N.date_top+(N.date_gap??78)+li*(N.line_gap??80);
      for(const [t,col] of segs){if(left<=0)break;const part=String(t).slice(0,left);left-=part.length;x+=put(part,x,y,col==='red'?'DocB':'DocR',s,col==='red'?'#d91a1a':'#000')}});

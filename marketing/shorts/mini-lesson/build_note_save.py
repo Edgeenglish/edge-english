@@ -4,7 +4,7 @@
 사용: python3 build_note_save.py [출력.mp4]
 노트는 LMS 수업 노트 템플릿 모습(12/2 대표, 곧 만들 기능). 지난 날짜 문장은 강사 교육 자료 예시, 실제 수강생 노트 아님.
 """
-import importlib.util, math, os, subprocess, sys
+import importlib.util, json, math, os, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -51,6 +51,32 @@ def section_icon(d, x, y, kind):
         d.line([x + 20, y + 11, x + 20, y + 29], fill=(*PURPLE, 255), width=5); d.line([x + 11, y + 20, x + 29, y + 20], fill=(*PURPLE, 255), width=5)
 
 
+def wrap_runs(runs, maxw, fn, fb):
+    """[(글, 빨강 여부)] 를 낱말 단위로 줄바꿈 → 줄마다 [(글, 빨강 여부)]. 한 줄에 들어가면 그대로"""
+    words = []
+    for t, red in runs:
+        for w in t.split(" "):
+            if w:
+                words.append([w, red, True])
+    lines, cur, cw = [], [], 0
+    for w, red, sp in words:
+        piece = w + " "; f = fb if red else fn; ww = f.getlength(w)
+        if cur and cw + ww > maxw:
+            lines.append(cur); cur, cw = [], 0
+        cur.append((piece, red)); cw += f.getlength(piece)
+    lines.append(cur)
+    out = []
+    for ln in lines:  # 같은 색 조각끼리 합침
+        m = []
+        for t, red in ln:
+            if m and m[-1][1] == red:
+                m[-1] = (m[-1][0] + t, red)
+            else:
+                m.append((t, red))
+        m[-1] = (m[-1][0].rstrip(), m[-1][1]); out.append(m)
+    return out
+
+
 def build_content():
     """노트 전체를 긴 그림 한 장으로 (프레임마다 스크롤 위치만 잘라 씀)"""
     im = Image.new("RGBA", (W, 4000), (0, 0, 0, 0)); d = ImageDraw.Draw(im); y = 0
@@ -62,13 +88,31 @@ def build_content():
         d.text((TX0, y), date, font=fd, fill=(110, 110, 125, 255), anchor="lt"); y += 62
         section_icon(d, TX0, y, "fix"); d.text((TX0 + 58, y + 20), "교정된 문장", font=fl, fill=(25, 25, 40, 255), anchor="lm"); y += 66
         for orig, segs in fixes:
-            bh = 146; d.rounded_rectangle([TX0, y, TX1, y + bh], radius=20, fill=(*PINK, 255))
-            ox = TX0 + 30; t1 = "– " + orig; oy = y + 44
-            d.text((ox, oy), t1, font=fe, fill=(95, 95, 105, 255), anchor="lm")
-            d.line([ox + fe.getlength("– "), oy + 3, ox + fe.getlength(t1), oy + 3], fill=(95, 95, 105, 255), width=3)  # 취소선
-            x = ox; ny = y + 104; d.text((x, ny), "→ ", font=fe, fill=(25, 25, 40, 255), anchor="lm"); x += fe.getlength("→ ")
-            for t, red in segs:
-                f = fr if red else fe; d.text((x, ny), t, font=f, fill=(*RED, 255) if red else (25, 25, 40, 255), anchor="lm"); x += f.getlength(t)
+            ox = TX0 + 30; maxw = TX1 - 30 - ox
+            OL = wrap_runs([("– " + orig, 0)], maxw, fe, fe)  # 문장이 길면 낱말 단위로 다음 줄 (2편~)
+            NL = wrap_runs([("→ ", 0)] + [tuple(x) for x in segs], maxw, fe, fr)
+            if len(OL) == 1 and len(NL) == 1:  # 한 줄씩 들어가면 1편과 똑같이 그림
+                bh = 146; d.rounded_rectangle([TX0, y, TX1, y + bh], radius=20, fill=(*PINK, 255))
+                t1 = "– " + orig; oy = y + 44
+                d.text((ox, oy), t1, font=fe, fill=(95, 95, 105, 255), anchor="lm")
+                d.line([ox + fe.getlength("– "), oy + 3, ox + fe.getlength(t1), oy + 3], fill=(95, 95, 105, 255), width=3)  # 취소선
+                x = ox; ny = y + 104; d.text((x, ny), "→ ", font=fe, fill=(25, 25, 40, 255), anchor="lm"); x += fe.getlength("→ ")
+                for t, red in segs:
+                    f = fr if red else fe; d.text((x, ny), t, font=f, fill=(*RED, 255) if red else (25, 25, 40, 255), anchor="lm"); x += f.getlength(t)
+                y += bh + 26; continue
+            bh = 146 + 60 * (len(OL) + len(NL) - 2); d.rounded_rectangle([TX0, y, TX1, y + bh], radius=20, fill=(*PINK, 255))
+            oy = y + 44
+            for k, ln in enumerate(OL):
+                t1 = "".join(t for t, _ in ln); s0 = fe.getlength("– ") if k == 0 else 0
+                d.text((ox, oy), t1, font=fe, fill=(95, 95, 105, 255), anchor="lm")
+                d.line([ox + s0, oy + 3, ox + fe.getlength(t1.rstrip()), oy + 3], fill=(95, 95, 105, 255), width=3)  # 취소선
+                oy += 60
+            ny = oy
+            for ln in NL:
+                x = ox
+                for t, red in ln:
+                    f = fr if red else fe; d.text((x, ny), t, font=f, fill=(*RED, 255) if red else (25, 25, 40, 255), anchor="lm"); x += f.getlength(t)
+                ny += 60
             y += bh + 26
         y += 12; section_icon(d, TX0, y, "word"); d.text((TX0 + 58, y + 20), "새로 배운 표현", font=fl, fill=(25, 25, 40, 255), anchor="lm"); y += 70
         for en, ko in words:
@@ -193,8 +237,14 @@ def card_img():
 
 
 def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "output", "RealtimeCorrection_노트저장_모션_시안_1080x1920.mp4")
-    dur = float(sys.argv[2]) if len(sys.argv) > 2 else DUR  # 길이를 바꾸면 모든 동작이 같은 비율로 빨라짐/느려짐
+    global TITLE
+    if len(sys.argv) > 1 and sys.argv[1].endswith(".json"):  # 2편~: 편 설정에서 제목·오늘 노트·출력 파일을 읽음
+        ep = json.load(open(sys.argv[1], encoding="utf-8")); ns = ep["note_save"]; TITLE = ep["title"]
+        d0, fx, wd = ns["today"]; NOTE[-1] = (d0, [(o, [tuple(x) for x in sg]) for o, sg in fx], [tuple(x) for x in wd])
+        out = os.path.join(HERE, ns["video"]); dur = float(sys.argv[2]) if len(sys.argv) > 2 else 5.5
+    else:
+        out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "output", "RealtimeCorrection_노트저장_모션_시안_1080x1920.mp4")
+        dur = float(sys.argv[2]) if len(sys.argv) > 2 else DUR  # 길이를 바꾸면 모든 동작이 같은 비율로 빨라짐/느려짐
     k = DUR / dur
     global FULL, CONTENT_H
     FULL, CONTENT_H = build_content()

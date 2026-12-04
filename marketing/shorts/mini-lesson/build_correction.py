@@ -72,7 +72,7 @@ def note_state(note, sched, t):
     return n, cur, (t - last) < 0.45
 
 
-def draw_note(note, n, cur=None, caret=True, base=None, panel_only=False):
+def draw_note(note, n, cur=None, caret=True, base=None, panel_only=False, off=0):
     """노트 화면(그림 전체 1080x1920 중 note.top~bottom). n = 줄마다 보이는 글자 수"""
     im = base.copy() if base else Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(im); top, bot = note["top"], note["bottom"]
@@ -86,7 +86,10 @@ def draw_note(note, n, cur=None, caret=True, base=None, panel_only=False):
         d.text((hx + 30, top + 21), note.get("header", "Class Notes – Google Docs"), font=arial(False, 24), fill=(95, 99, 104, 255), anchor="lm")
         if panel_only:
             return im
-        d.text((note["x"] + note.get("dx", 0), note["date_top"]), note["date"], font=arial(True, note.get("date_size", 40)), fill=(0, 0, 0, 255), anchor="lt")
+        if not note.get("wrap"):  # 줄바꿈 노트(2편~)는 날짜도 글과 같이 스크롤되므로 draw_note_wrap 에서 그림
+            d.text((note["x"] + note.get("dx", 0), note["date_top"]), note["date"], font=arial(True, note.get("date_size", 40)), fill=(0, 0, 0, 255), anchor="lt")
+    if note.get("wrap"):
+        return draw_note_wrap(note, n, cur, caret, im, off)
     size = note.get("size", 56); chars = note_chars(note); fr, fb = arial(False, size), arial(True, size)
     caret_xy = None
     asc = fr.getmetrics()[0]
@@ -106,11 +109,108 @@ def draw_note(note, n, cur=None, caret=True, base=None, panel_only=False):
     return im
 
 
+# ---------- 줄바꿈·스크롤 노트 (2편~: 문장이 길어 실제 Google Docs 처럼 자동 줄바꿈, 아래로 넘치면 위로 스크롤) ----------
+def run_width(chars, size):
+    """(글자, 색) 목록의 폭: 색 조각마다 문자열로 잼 (그릴 때와 같게)"""
+    fr, fb = arial(False, size), arial(True, size); w = 0; k = 0
+    while k < len(chars):
+        j = k
+        while j < len(chars) and chars[j][1] == chars[k][1]:
+            j += 1
+        w += (fb if chars[k][1] == "red" else fr).getlength("".join(c for c, _ in chars[k:j])); k = j
+    return w
+
+
+def wrap_line(chars, size, maxw):
+    """낱말 단위 줄바꿈 (전체 문장 기준으로 미리 정해 둠 → 치는 동안 낱말이 튀지 않음). [(시작, 끝)]"""
+    out = []; st = 0; k = 0; last_sp = -1
+    while k < len(chars):
+        if chars[k][0] == " ":
+            last_sp = k
+        if run_width(chars[st:k + 1], size) > maxw and last_sp > st:
+            out.append((st, last_sp + 1)); st = last_sp + 1; last_sp = -1; k = st; continue
+        k += 1
+    out.append((st, len(chars)))
+    return out
+
+
+def note_layout(note):
+    """화면 줄 목록 [(문장 번호, 시작, 끝, y)] (스크롤 0 기준)"""
+    size = note.get("size", 56); maxw = note["wrap"] - note["x"]; vis = []; vi = 0
+    for li, ch in enumerate(note_chars(note)):
+        for a, b in wrap_line(ch, size, maxw):
+            vis.append((li, a, b, note["date_top"] + note.get("date_gap", 78) + vi * note.get("line_gap", 80))); vi += 1
+    return vis
+
+
+def note_scroll(note, n):
+    """보이는 글의 마지막 줄이 노트 아래 끝 안에 들어오도록 위로 올릴 양"""
+    size = note.get("size", 56); bottom = 0
+    for li, a, b, y in note_layout(note):
+        if n[li] > a:
+            bottom = y + size * 1.15
+    return max(0, int(round(bottom - (note["bottom"] - note.get("pad_bottom", 14)))))
+
+
+def draw_note_wrap(note, n, cur, caret, im, off):
+    top, bot = note["top"], note["bottom"]; clip_top = top + 44
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay); dx = note.get("dx", 0)
+    d.text((note["x"] + dx, note["date_top"] - off), note["date"], font=arial(True, note.get("date_size", 40)), fill=(0, 0, 0, 255), anchor="lt")
+    size = note.get("size", 56); fr, fb = arial(False, size), arial(True, size); asc = fr.getmetrics()[0]
+    chars = note_chars(note); caret_xy = None
+    for li, a, b, y in note_layout(note):
+        y -= off; x = note["x"] + dx; e = min(b, n[li])
+        k = a
+        while k < e:
+            j = k
+            while j < e and chars[li][j][1] == chars[li][k][1]:
+                j += 1
+            part = "".join(c for c, _ in chars[li][k:j]); red = chars[li][k][1] == "red"; f = fb if red else fr
+            d.text((x, y + asc), part, font=f, fill=(*DOC_RED, 255) if red else (0, 0, 0, 255), anchor="ls"); x += f.getlength(part); k = j
+        if cur and cur[0] == li and (a < cur[1] <= b or cur[1] == a == 0):
+            caret_xy = (x + 2, y)
+    if caret and caret_xy:
+        x, y = caret_xy; d.rectangle([x, y - 4, x + 2, y + int(size * 1.08)], fill=(0, 0, 0, 255))
+    clip = Image.new("L", (W, H), 0); ImageDraw.Draw(clip).rectangle([0, clip_top, W, bot], fill=255)
+    lay.putalpha(Image.composite(lay.split()[3], Image.new("L", (W, H), 0), clip))
+    im.alpha_composite(lay)
+    return im
+
+
+def scroll_track(note, sched, nfr):
+    """프레임마다 스크롤 양: 새 줄로 넘어가면 0.3초 동안 부드럽게 올라감"""
+    out = []; cur = 0.0; frm = 0.0; tgt = 0; t0 = -9
+    for i in range(nfr):
+        t = i / FPS; n = note_state(note, sched, t)[0]; nt = note_scroll(note, n)
+        if nt != tgt:
+            frm = cur; tgt = nt; t0 = t
+        p = min(1, (t - t0) / 0.3); cur = frm + (tgt - frm) * (0.5 - 0.5 * __import__("math").cos(__import__("math").pi * p))
+        out.append(int(round(cur)))
+    return out
+
+
+def typing_clicks(note, sched, path, total, intro):
+    """원본에 타이핑 소리가 없을 때만 쓰는 아주 작은 키보드 소리 (글자마다 짧은 '톡', 띄어쓰기는 조금 낮게)"""
+    import numpy as np
+    sr = 48000; vol = note["typing_sound"]; a = np.zeros(int((total + 1) * sr), np.float32); rnd = np.random.default_rng(3)
+    chars = note_chars(note)
+    for ts, ln, k in sched:
+        L = int(0.012 * sr); env = np.exp(-np.arange(L) / (0.0022 * sr))
+        nz = rnd.standard_normal(L).astype(np.float32); nz = np.diff(nz, prepend=0)  # 높은 소리 쪽 (딸깍)
+        g = vol * rnd.uniform(0.7, 1.0) * (0.7 if chars[ln][k - 1][0] == " " else 1.0)
+        s0 = int((intro + ts) * sr); a[s0:s0 + L] += (nz * env * g / 3).astype(np.float32)[:len(a) - s0]
+    pcm = (np.clip(a, -1, 1) * 32767).astype("<i2")
+    import wave
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(pcm.tobytes())
+
+
 def note_frames(ep, scene_len, path, draft):
     """노트 부분만 영상(무손실)으로: 글자가 하나씩 쳐지고 커서가 깜빡임"""
     note = ep["note"]; sched = typing_schedule(note); top, bot = note["top"], note["bottom"]
-    base = draw_note(note, [0] * len(note["lines"]), caret=False)
+    base = draw_note(note, [0] * len(note["lines"]), caret=False, panel_only=bool(note.get("wrap")))
     nfr = int(scene_len * FPS) + 2
+    offs = scroll_track(note, sched, nfr) if note.get("wrap") else [0] * nfr
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{bot - top}", "-r", str(FPS), "-i", "-",
                           "-c:v", "ffv1", path], stdin=subprocess.PIPE)
     cache = {}
@@ -120,10 +220,10 @@ def note_frames(ep, scene_len, path, draft):
         if not any(n):
             cur = (0, 0)
         on = busy or (int(t / 0.53) % 2 == 0)  # 입력 중엔 커서 계속, 쉬는 동안 0.53초 깜빡
-        key = (tuple(n), cur, on)
+        key = (tuple(n), cur, on, offs[i])
         if key not in cache:
             cache.clear()
-            cache[key] = draw_note(note, n, cur, on, base).crop((0, top, W, bot)).convert("RGB").tobytes()
+            cache[key] = draw_note(note, n, cur, on, base, off=offs[i]).crop((0, top, W, bot)).convert("RGB").tobytes()
         p.stdin.write(cache[key])
     p.stdin.close(); p.wait()
     return sched
@@ -251,6 +351,8 @@ def main():
     ms = int(INTRO * 1000)
     fc.append(f"{ca}afade=in:d=0.02,adelay={ms}|{ms},apad=whole_dur={total:.3f}[main]")
     vo = [(s["file"], INTRO + s["at"], s.get("volume", 1.0)) for s in ep["students"]] + [(C["voice"], cta_at, C.get("volume", 1.0))]
+    if ep["note"].get("typing_sound"):  # 아주 작은 타이핑 소리 (시각은 파일 안에 들어 있음)
+        tk = f"{lay}/typing.wav"; typing_clicks(ep["note"], sched, tk, total, INTRO); vo.append((os.path.abspath(tk), 0, 1.0))
     mix = ["[main]", "[chime]"]
     for k, (f, at, vol) in enumerate(vo):
         inputs += ["-i", os.path.join(base, f)]; d_ = int(at * 1000)
