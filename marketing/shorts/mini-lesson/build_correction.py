@@ -186,7 +186,7 @@ def draw_note_wrap(note, n, cur, caret, im, off, hl=0):
         if KO.get("pos", "side") == "side":
             kx = note["x"] + dx + run_width(chars[li][a:b], size) + KO.get("gap", 14); ky = y + asc - 2
         else:
-            kx = note["x"] + dx + run_width(chars[li][a:KO["from"]], size); ky = y + note.get("line_gap", 80) + KO.get("size", 28) * 0.55
+            kx = note["x"] + dx + run_width(chars[li][a:KO["from"]], size); ky = y + note.get("line_gap", 80) + KO.get("size", 28) * 0.55 + KO.get("dy", 0)
         d.text((kx, ky), KO["text"], font=fk, fill=tuple(KO.get("color", (95, 99, 104))) + (255,), anchor="ls")
     if caret and caret_xy:
         x, y = caret_xy; d.rectangle([x, y - 4, x + 2, y + int(size * 1.08)], fill=(0, 0, 0, 255))
