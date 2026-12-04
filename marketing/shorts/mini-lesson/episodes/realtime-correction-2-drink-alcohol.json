@@ -380,7 +380,7 @@
   }
  },
  "cta": {
-  "voice": "audio/emma-03/cta-realtime-correction.mp3",
+  "voice": "audio/emma-03/cta-realtime-correction_1.5배.mp3",
   "volume": 1.0,
   "button": "무료 영어 레벨테스트",
   "hold": 0.4,
@@ -443,8 +443,8 @@
  "promo_top": 251,
  "promo_size": 36,
  "note_save": {
-  "video": "output/RealtimeCorrection2_DrinkAlcohol_노트저장_모션_5.5초_1080x1920.mp4",
-  "voice_at": 1.0,
+  "video": "output/RealtimeCorrection2_DrinkAlcohol_노트저장_모션_3.7초_1080x1920.mp4",
+  "voice_at": 0.3,
   "today": [
    "Fri, 12/4/2026",
    [
