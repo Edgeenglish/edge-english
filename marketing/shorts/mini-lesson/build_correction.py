@@ -72,7 +72,7 @@ def note_state(note, sched, t):
     return n, cur, (t - last) < 0.45
 
 
-def draw_note(note, n, cur=None, caret=True, base=None, panel_only=False, off=0):
+def draw_note(note, n, cur=None, caret=True, base=None, panel_only=False, off=0, hl=0):
     """노트 화면(그림 전체 1080x1920 중 note.top~bottom). n = 줄마다 보이는 글자 수"""
     im = base.copy() if base else Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(im); top, bot = note["top"], note["bottom"]
@@ -89,7 +89,7 @@ def draw_note(note, n, cur=None, caret=True, base=None, panel_only=False, off=0)
         if not note.get("wrap"):  # 줄바꿈 노트(2편~)는 날짜도 글과 같이 스크롤되므로 draw_note_wrap 에서 그림
             d.text((note["x"] + note.get("dx", 0), note["date_top"]), note["date"], font=arial(True, note.get("date_size", 40)), fill=(0, 0, 0, 255), anchor="lt")
     if note.get("wrap"):
-        return draw_note_wrap(note, n, cur, caret, im, off)
+        return draw_note_wrap(note, n, cur, caret, im, off, hl)
     size = note.get("size", 56); chars = note_chars(note); fr, fb = arial(False, size), arial(True, size)
     caret_xy = None
     asc = fr.getmetrics()[0]
@@ -152,14 +152,23 @@ def note_scroll(note, n):
     return max(0, int(round(bottom - (note["bottom"] - note.get("pad_bottom", 14)))))
 
 
-def draw_note_wrap(note, n, cur, caret, im, off):
+def draw_note_wrap(note, n, cur, caret, im, off, hl=0):
     top, bot = note["top"], note["bottom"]; clip_top = top + 44
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay); dx = note.get("dx", 0)
     d.text((note["x"] + dx, note["date_top"] - off), note["date"], font=arial(True, note.get("date_size", 40)), fill=(0, 0, 0, 255), anchor="lt")
     size = note.get("size", 56); fr, fb = arial(False, size), arial(True, size); asc = fr.getmetrics()[0]
     chars = note_chars(note); caret_xy = None
+    HL = note.get("highlight")  # Google Docs 노란 형광펜: {"line", "from", "to", "start", "end"} — start~end 동안 왼쪽부터 칠해짐
     for li, a, b, y in note_layout(note):
-        y -= off; x = note["x"] + dx; e = min(b, n[li])
+        y -= off; x0 = x = note["x"] + dx; e = min(b, n[li])
+        if HL and hl > 0 and HL["line"] == li and n[li] >= HL["to"]:
+            ha, hb = max(a, HL["from"]), min(b, HL["to"])
+            if ha < hb:
+                hx0 = x0 + run_width(chars[li][a:ha], size); hx1 = x0 + run_width(chars[li][a:hb], size)
+                tot = run_width(chars[li][HL["from"]:HL["to"]], size); done = run_width(chars[li][HL["from"]:ha], size)
+                w = min(hx1 - hx0, max(0, hl * tot - done))
+                if w > 0:
+                    d.rectangle([hx0, y - 2, hx0 + w, y + int(size * 1.12)], fill=(255, 255, 0, 255))
         k = a
         while k < e:
             j = k
@@ -220,10 +229,11 @@ def note_frames(ep, scene_len, path, draft):
         if not any(n):
             cur = (0, 0)
         on = busy or (int(t / 0.53) % 2 == 0)  # 입력 중엔 커서 계속, 쉬는 동안 0.53초 깜빡
-        key = (tuple(n), cur, on, offs[i])
+        H_ = note.get("highlight"); hl = min(1, max(0, (t - H_["start"]) / (H_["end"] - H_["start"]))) if H_ else 0
+        key = (tuple(n), cur, on, offs[i], round(hl, 3))
         if key not in cache:
             cache.clear()
-            cache[key] = draw_note(note, n, cur, on, base, off=offs[i]).crop((0, top, W, bot)).convert("RGB").tobytes()
+            cache[key] = draw_note(note, n, cur, on, base, off=offs[i], hl=hl).crop((0, top, W, bot)).convert("RGB").tobytes()
         p.stdin.write(cache[key])
     p.stdin.close(); p.wait()
     return sched
