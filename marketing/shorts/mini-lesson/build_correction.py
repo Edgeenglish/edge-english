@@ -178,6 +178,16 @@ def draw_note_wrap(note, n, cur, caret, im, off, hl=0):
             d.text((x, y + asc), part, font=f, fill=(*DOC_RED, 255) if red else (0, 0, 0, 255), anchor="ls"); x += f.getlength(part); k = j
         if cur and cur[0] == li and (a < cur[1] <= b or cur[1] == a == 0):
             caret_xy = (x + 2, y)
+    KO = note.get("ko_note")  # 형광펜 옆(또는 아래)에 작은 한국어 뜻: {"line", "from", "text", "size", "pos": side|below} — 형광펜이 다 칠해지면 나타남
+    if KO and HL and hl >= 1:
+        vrow = [v for v in note_layout(note) if v[0] == KO["line"]]
+        li, a, b, y = vrow[-1] if KO.get("pos", "side") == "side" else next(v for v in vrow if v[1] <= KO["from"] < v[2])
+        fk = M.font("SemiBold", KO.get("size", 28)); y -= off
+        if KO.get("pos", "side") == "side":
+            kx = note["x"] + dx + run_width(chars[li][a:b], size) + KO.get("gap", 14); ky = y + asc - 2
+        else:
+            kx = note["x"] + dx + run_width(chars[li][a:KO["from"]], size); ky = y + note.get("line_gap", 80) + KO.get("size", 28) * 0.55
+        d.text((kx, ky), KO["text"], font=fk, fill=tuple(KO.get("color", (95, 99, 104))) + (255,), anchor="ls")
     if caret and caret_xy:
         x, y = caret_xy; d.rectangle([x, y - 4, x + 2, y + int(size * 1.08)], fill=(0, 0, 0, 255))
     clip = Image.new("L", (W, H), 0); ImageDraw.Draw(clip).rectangle([0, clip_top, W, bot], fill=255)
