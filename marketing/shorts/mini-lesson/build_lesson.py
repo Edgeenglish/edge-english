@@ -66,6 +66,11 @@ def ui_layer(ep):
     f = fit_size(ep["title"], "Black", ep.get("title_size", 96), W - 100); lh = int(f.size * ep.get("title_lh", 1.22)); y = ep.get("title_top", (BAND - lh * len(ep["title"])) // 2 + 4)  # title_top: 검수·편집 화면에서 옮긴 위치
     for segs in ep["title"]:
         seg_line(d, segs, f, W / 2 + ep.get("title_dx", 0), y, 0); y += lh
+    if ep.get("title_sub"):  # 제목 아래 작은 한 줄 (2편~, 예: '(drink alcohol 말고!)' — 색은 '#RRGGBB')
+        fs = font("Bold", ep.get("title_sub_size", 60)); y += ep.get("title_sub_gap", 0)
+        segs = ep["title_sub"]; x = W / 2 + ep.get("title_dx", 0) - sum(fs.getlength(t) for t, _ in segs) / 2
+        for t, col in segs:
+            d.text((x, y), t, font=fs, fill=tuple(int(col.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)) + (255,)); x += fs.getlength(t)
     # 고정 이름표 (왼쪽 위): 이름 흰색 크게 + 'AI 엣지강사' 노랑 작게, 반투명 검은 칸
     t1 = ep.get("teacher", "Emma"); t2 = ep.get("tag_suffix", "AI 엣지강사")
     f1 = font("Bold", 42); f2 = font("SemiBold", 26); gap = 14
