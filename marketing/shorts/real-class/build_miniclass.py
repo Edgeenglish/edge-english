@@ -247,7 +247,7 @@ def note_lines(item, y, big=False):
 
 # ---------- 실시간 타이핑 노트 (12/5 대표: 진짜 적는 느낌, 종류 줄이기) ----------
 LIB = "/usr/share/fonts/truetype/liberation/LiberationSans-{}.ttf"  # Arial 과 같은 폭 (Google Docs 기본)
-DOC_FS, DOC_LH = 32, 44
+DOC_FS, DOC_LH = 36, 48
 DOC_X0, DOC_X1 = 66, 900  # 900 = 인스타 오른쪽 버튼(913) 안쪽
 DOC_Y0, DOC_Y1 = NOTE_TOP + 92, NOTE_BOT - 22
 TYPE_CPS = 20
@@ -263,8 +263,9 @@ def build_doc(ep, tl):
     """노트 글자 하나하나에 (모양·위치·나타날 시각)을 정한다. 줄바꿈은 낱말 단위."""
     D = ep["doc"]
     items = [{"text": D["date"], "bold": D["date"], "t": -1, "date": True}] + \
-            [{"text": it["en"] + (" = " + it["ko"] if it.get("ko") else ""), "bold": it["bold"], "t": tl.T(it["at_src"])} for it in D["items"]]
+            [{"text": it["en"], "bold": it["bold"], "t": tl.T(it["at_src"]), "ko": it.get("ko", "")} for it in D["items"]]
     chars, y = [], 0
+    pills = []
     for it in items:
         txt = it["text"]; b0 = txt.find(it["bold"]); b1 = b0 + len(it["bold"])
         cs = [(c, b0 <= i < b1, (217, 26, 26) if (b0 <= i < b1 and not it.get("date")) else INK) for i, c in enumerate(txt)]
@@ -284,11 +285,26 @@ def build_doc(ep, tl):
                 f = doc_font(c, b)
                 chars.append({"c": c, "f": f, "col": col, "x": x, "y": y, "t": it["t"] + k / TYPE_CPS})
                 x += f.getlength(c); k += 1
+        if it.get("ko"):  # 한국어 뜻 = 편집 자막처럼 노트 옆에 붙는 노란 꼬리표 (강사가 적은 글 아님)
+            pills.append({"text": it["ko"], "x": x + 18, "y": y, "t": it["t"] + k / TYPE_CPS + 0.15})
         y += DOC_LH + (6 if it.get("date") else 0)
-    return chars
+    return {"chars": chars, "pills": pills}
 
 
-def draw_doc(frame, chars, t):
+PILL_F = None
+
+
+def pill_img(text):
+    f = font("Bold", 27)
+    w = int(f.getlength(text)) + 28
+    im = Image.new("RGBA", (w, 40), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle([0, 0, w - 1, 39], 12, fill=(255, 212, 1, 255))
+    d.text((14, 4), text, font=f, fill=(20, 20, 20))
+    return im
+
+
+def draw_doc(frame, doc, t):
+    chars = doc["chars"]
     vis = [c for c in chars if c["t"] <= t]
     if not vis:
         return
@@ -314,6 +330,15 @@ def draw_doc(frame, chars, t):
     if typing or int(t * 2) % 2 == 0:
         cx = last["x"] + last["f"].getlength(last["c"]); cy = last["y"] - off
         d.rectangle([cx + 2, cy + 2, cx + 4, cy + DOC_FS + 4], fill=INK)
+    for p in doc["pills"]:
+        if p["t"] <= t:
+            yy = p["y"] - off
+            if -DOC_LH < yy < area:
+                a = ease((t - p["t"]) / 0.25)
+                im = p.setdefault("img", pill_img(p["text"]))
+                if a < 1:
+                    im = im.copy(); im.putalpha(im.getchannel("A").point(lambda v: int(v * a)))
+                layer.alpha_composite(im, (int(p["x"]), int(yy + (DOC_LH - 40) / 2 - 2 + (1 - a) * 8)))
     frame.alpha_composite(layer, (0, DOC_Y0))
 
 
@@ -498,7 +523,7 @@ def main():
         if ep.get("doc"):
             f.write(ep["doc"]["date"] + "\n")
             for it in ep["doc"]["items"]:
-                f.write(f"{it['en']} = {it['ko']}    (적기 시작: 편집본 {tl.T(it['at_src']):.1f}초)\n")
+                f.write(f"{it['en']}   [자막] {it.get('ko', '')}    (적기 시작: 편집본 {tl.T(it['at_src']):.1f}초)\n")
     print("pieces → edit:")
     for a, b, t0 in tl.p:
         print(f"  원본 {a:.2f}~{b:.2f}  →  편집 {t0:.2f}~{t0 + b - a:.2f}")

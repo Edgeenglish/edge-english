@@ -192,45 +192,45 @@
   "items": [
    {
     "at_src": 19.1,
-    "en": "Topic: Christmas in July",
-    "ko": "7월의 크리스마스",
-    "bold": "Christmas in July"
+    "en": "Christmas in July = winter Xmas",
+    "bold": "Christmas in July",
+    "ko": "7월의 크리스마스"
    },
    {
     "at_src": 22.75,
-    "en": "I don't know if you've heard of that.",
-    "ko": "들어보셨는지 모르겠네요",
-    "bold": "heard of that"
+    "en": "heard of ~ = know about",
+    "bold": "heard of ~",
+    "ko": "~를 들어보다"
    },
    {
     "at_src": 36.9,
-    "en": "Some people celebrate Christmas in July.",
-    "ko": "어떤 사람들은 7월에도 크리스마스를 기념해요",
-    "bold": "Some people celebrate"
+    "en": "some people ~ (not everyone)",
+    "bold": "some people ~",
+    "ko": "어떤 사람들은 ~"
    },
    {
     "at_src": 46.3,
-    "en": "in most parts of Australia",
-    "ko": "호주 대부분 지역에서",
-    "bold": "in most parts of"
+    "en": "in most parts of ~",
+    "bold": "in most parts of ~",
+    "ko": "~ 대부분 지역에서"
    },
    {
     "at_src": 51.8,
-    "en": "once or twice a year",
-    "ko": "1년에 한두 번",
-    "bold": "once or twice a year"
+    "en": "once or twice a year = rarely",
+    "bold": "once or twice a year",
+    "ko": "1년에 한두 번"
    },
    {
     "at_src": 55.55,
-    "en": "I didn't know that.",
-    "ko": "몰랐어요",
-    "bold": "I didn't know that."
+    "en": "I didn't know that!",
+    "bold": "I didn't know that!",
+    "ko": "몰랐어요!"
    },
    {
     "at_src": 60.9,
-    "en": "It's still, like, 12 degrees.",
-    "ko": "그래도 12도쯤이에요",
-    "bold": "12 degrees"
+    "en": "still, like, 12°C",
+    "bold": "12°C",
+    "ko": "그래도 12도쯤"
    }
   ]
  }
