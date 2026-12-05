@@ -237,21 +237,30 @@
  ],
  "cta": {
   "src": 64.8,
-  "lines": [
-   "보는 영어에서,",
-   "직접 대화하는 영어로."
-  ],
-  "button": [
-   "베니 강사님 수업 신청은",
-   "프로필 링크에서 확인해 주세요"
-  ],
   "screen": 2.6,
-  "top_text": "나만의 실시간 수업 노트를 받는 곳, 엣지영어"
+  "lines": [
+   "영상 속 베니강사님과 수업은",
+   "프로필에서 신청해주세요💗"
+  ]
  },
  "outro": {
   "motion": "output/_work/christmas_note_save.mp4",
-  "voice": "../mini-lesson/audio/emma-03/cta-realtime-correction_1.5배.mp3",
+  "voice": "audio/cta-live-class-notes_1.5배.mp3",
   "voice_at": 0.3,
-  "volume": 1.0
+  "volume": 1.0,
+  "title": [
+   [
+    [
+     "나만의 실시간 수업 노트를 받는 곳,",
+     "white"
+    ]
+   ],
+   [
+    [
+     "엣지영어",
+     "yellow"
+    ]
+   ]
+  ]
  }
 }

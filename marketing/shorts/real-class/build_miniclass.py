@@ -96,8 +96,13 @@ def draw_segs(d, im, segs, f, cx, y, stroke=0):
 def base_layer(ep):
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
+    draw_title(im, d, ep["title"])
+    # Class Notes 패널
+    return panel_layer(im, d, ep)
+
+
+def draw_title(im, d, lines):
     d.rectangle([0, 0, W, TITLE_H], fill=(0, 0, 0, 255))
-    lines = ep["title"]
     f = font("Black", 84)
     while max(seg_width(l, f) for l in lines) > 900:
         f = font("Black", f.size - 2)
@@ -106,7 +111,9 @@ def base_layer(ep):
     for l in lines:
         draw_segs(d, im, l, f, W / 2, y)
         y += lh
-    # Class Notes 패널
+
+
+def panel_layer(im, d, ep):
     d.rectangle([0, NOTE_TOP, W, NOTE_BOT], fill=(241, 243, 244, 255))
     d.rounded_rectangle([28, NOTE_TOP + 14, W - 28, NOTE_BOT - 10], 18, fill=(255, 255, 255, 255))
     fh = font("Bold", 30)
@@ -269,25 +276,24 @@ def draw_notes(frame, cards, t):
 # ---------- 마지막 홍보 ----------
 
 def cta_img(ep):
+    """마지막 화면: 어두운 바탕 위에 멘트만 (12/5 대표)."""
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.rectangle([0, 0, W, H], fill=(12, 12, 14, 232))
-    lg = logo_img(110)
-    if ep["cta"].get("top_text"):
-        ft = font("SemiBold", 40); tt = ep["cta"]["top_text"]
-        d.text(((W - ft.getlength(tt)) / 2, 470), tt, font=ft, fill=WHITE)
-    im.alpha_composite(lg, ((W - lg.width) // 2, 560))
-    f = font("Black", 76)
-    l1, l2 = ep["cta"]["lines"]
-    d.text(((W - f.getlength(l1)) / 2, 790), l1, font=f, fill=WHITE)
-    d.text(((W - f.getlength(l2)) / 2, 890), l2, font=f, fill=YEL)
-    fb = font("ExtraBold", 44)
-    b1, b2 = ep["cta"]["button"]
-    bw = max(fb.getlength(b1), fb.getlength(b2)) + 90
-    bx = (W - bw) / 2
-    d.rounded_rectangle([bx, 1060, bx + bw, 1060 + 150], 75, fill=YEL + (255,))
-    d.text(((W - fb.getlength(b1)) / 2, 1082), b1, font=fb, fill=(20, 20, 20))
-    d.text(((W - fb.getlength(b2)) / 2, 1138), b2, font=fb, fill=(20, 20, 20))
+    d.rectangle([0, 0, W, H], fill=(12, 12, 14, 255))
+    lines = ep["cta"]["lines"]
+    f = font("ExtraBold", 66)
+    while max(seg_width([[l, ""]], f) for l in lines) > 900:
+        f = font("ExtraBold", f.size - 2)
+    lh = int(f.size * 1.4)
+    y = (H - lh * len(lines)) / 2 - 40
+    for l in lines:
+        x = (W - seg_width([[l, ""]], f)) / 2
+        for k, part in S.split_emoji(l):
+            if k == "emoji":
+                S.paste_emoji(d, part, x + f.size * 0.05, y + f.size * 0.12, int(f.size * 0.95)); x += f.size * 1.05
+            else:
+                d.text((x, y), part, font=f, fill=WHITE); x += f.getlength(part)
+        y += lh
     return im
 
 
@@ -349,7 +355,8 @@ def main():
     mdec = None
     if OUT:
         mdec = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-i", mot, "-vf", f"fps={fps}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
-        band = Image.new("RGBA", (W, 560), (0, 0, 0, 255)); band.alpha_composite(base.crop((0, 0, W, TITLE_H)))
+        band = Image.new("RGBA", (W, 560), (0, 0, 0, 255))
+        draw_title(band, ImageDraw.Draw(band), OUT.get("title", ep["title"]))
     out = os.path.join(outdir, f"{ep['name']}_Final.mp4")
     enc = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
                             "-i", mix, "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-profile:v", "high",
