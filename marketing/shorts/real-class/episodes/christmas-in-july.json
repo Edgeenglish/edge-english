@@ -1,0 +1,254 @@
+{
+ "name": "Edge_Christmas_in_July",
+ "fps": 30,
+ "title": [
+  [
+   [
+    "호주는",
+    "white"
+   ]
+  ],
+  [
+   [
+    "크리스마스를 두 번 보낸다고?",
+    "yellow"
+   ],
+   [
+    "👀",
+    "white"
+   ]
+  ]
+ ],
+ "tiles": [
+  {
+   "crop": [
+    1330,
+    362,
+    430,
+    175
+   ],
+   "label": "Benny",
+   "role": "원어민 강사"
+  },
+  {
+   "crop": [
+    1365,
+    684,
+    430,
+    175
+   ],
+   "label": "학생",
+   "role": ""
+  }
+ ],
+ "pieces": [
+  {
+   "start": 18.8,
+   "end": 20.4
+  },
+  {
+   "start": 22.6,
+   "end": 24.2
+  },
+  {
+   "start": 25.8,
+   "end": 34.05
+  },
+  {
+   "start": 35.0,
+   "end": 54.7
+  },
+  {
+   "start": 55.3,
+   "end": 56.8
+  },
+  {
+   "start": 57.95,
+   "end": 64.8
+  },
+  {
+   "start": 64.8,
+   "end": 67.4,
+   "mute": true
+  }
+ ],
+ "subs": [
+  {
+   "s": 18.8,
+   "e": 20.4,
+   "en": "We do [Christmas in July].",
+   "ko": "저흰 '[7월의 크리스마스]'를 보내요."
+  },
+  {
+   "s": 22.6,
+   "e": 24.2,
+   "en": "I don't know if you've heard of that.",
+   "ko": "들어보셨는지 모르겠네요."
+  },
+  {
+   "s": 25.9,
+   "e": 29.6,
+   "en": "I think, and not specifically July,",
+   "ko": "음… 꼭 7월은 아니지만,"
+  },
+  {
+   "s": 30.1,
+   "e": 33.2,
+   "en": "but I know that you guys have Christmas in summer.",
+   "ko": "호주는 여름에 크리스마스를 보내는 건 알아요."
+  },
+  {
+   "s": 33.6,
+   "e": 36.7,
+   "en": "Yeah. Well, that's why we do,",
+   "ko": "맞아요. 그래서 저희는,"
+  },
+  {
+   "s": 36.75,
+   "e": 40.1,
+   "en": "some people do, like, a [Christmas in July] celebration",
+   "ko": "어떤 사람들은 [7월에 크리스마스]를 기념해요."
+  },
+  {
+   "s": 40.3,
+   "e": 41.6,
+   "en": "because then it's cold.",
+   "ko": "그땐 춥거든요."
+  },
+  {
+   "s": 42.2,
+   "e": 44.8,
+   "en": "So you can have, like, the cold Christmas,",
+   "ko": "그래서 추운 크리스마스를 보낼 수 있죠."
+  },
+  {
+   "s": 44.95,
+   "e": 49.3,
+   "en": "but it's still, like, [in most parts of Australia] that doesn't snow.",
+   "ko": "그래도 [호주 대부분 지역]에선 눈이 안 와요."
+  },
+  {
+   "s": 49.7,
+   "e": 53.05,
+   "en": "And even where I live, it snows like [once or twice a year].",
+   "ko": "제가 사는 곳도 눈이 [1년에 한두 번] 와요."
+  },
+  {
+   "s": 53.05,
+   "e": 54.7,
+   "en": "Maybe this much.",
+   "ko": "이만큼 정도?"
+  },
+  {
+   "s": 55.4,
+   "e": 56.8,
+   "en": "I didn't know that. Wow.",
+   "ko": "몰랐어요. 와!"
+  },
+  {
+   "s": 58.0,
+   "e": 59.1,
+   "en": "Yeah, I don't know.",
+   "ko": "네, 그러니까…"
+  },
+  {
+   "s": 59.15,
+   "e": 62.3,
+   "en": "It's [Christmas in July], but it's still, like, [12 degrees].",
+   "ko": "[7월의 크리스마스]인데도 그래도 [12도]쯤이에요."
+  },
+  {
+   "s": 64.0,
+   "e": 64.8,
+   "en": "Really?",
+   "ko": "정말요?"
+  }
+ ],
+ "notes": [
+  {
+   "src": 19.1,
+   "end_src": 34.05,
+   "end_edit": 5.0,
+   "items": [
+    {
+     "num": "①",
+     "label": "Today's Topic",
+     "en": "Christmas in July",
+     "hl": "Christmas in July",
+     "ko": "= 7월의 크리스마스"
+    },
+    {
+     "num": "②",
+     "label": "Useful Expressions",
+     "en": "I don't know if you've heard of that.",
+     "hl": "heard of that",
+     "ko": "= 들어보셨는지 모르겠네요.",
+     "at_src": 22.75
+    }
+   ]
+  },
+  {
+   "src": 36.75,
+   "dur": 4.0,
+   "items": [
+    {
+     "num": "③",
+     "label": "Natural Expressions",
+     "en": "Some people celebrate Christmas in July.",
+     "hl": "Some people",
+     "ko": "= 어떤 사람들은 7월에도 크리스마스를 기념해요."
+    }
+   ]
+  },
+  {
+   "src": 46.25,
+   "dur": 3.6,
+   "items": [
+    {
+     "num": "④",
+     "label": "Useful Vocabulary",
+     "en": "in most parts of Australia",
+     "hl": "in most parts of",
+     "ko": "= 호주 대부분 지역에서"
+    }
+   ]
+  },
+  {
+   "src": 51.7,
+   "dur": 3.4,
+   "items": [
+    {
+     "num": "⑤",
+     "label": "Frequency",
+     "en": "once or twice a year",
+     "hl": "once or twice",
+     "ko": "= 1년에 한두 번"
+    }
+   ]
+  },
+  {
+   "src": 60.85,
+   "dur": 3.9,
+   "items": [
+    {
+     "num": "⑥",
+     "label": "Speaking Point",
+     "en": "It's still, like, 12 degrees.",
+     "hl": "12 degrees",
+     "ko": "= 그래도 12도쯤이에요."
+    }
+   ]
+  }
+ ],
+ "cta": {
+  "src": 64.8,
+  "lines": [
+   "보는 영어에서,",
+   "직접 대화하는 영어로."
+  ],
+  "button": [
+   "베니 강사님 수업 신청은",
+   "프로필 링크에서 확인해 주세요"
+  ]
+ }
+}
