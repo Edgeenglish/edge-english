@@ -389,7 +389,7 @@ def main():
         else:
             fr = prev.copy()
         if t >= cta_t:
-            a = ease((t - cta_t) / 0.4)
+            a = ease((t - cta_t) / 0.2)
             img = cta.copy(); img.putalpha(img.getchannel("A").point(lambda v: int(v * a)))
             fr.alpha_composite(img)
         enc.stdin.write(fr.tobytes())
