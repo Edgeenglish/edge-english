@@ -86,7 +86,8 @@ def build_content():
         if di:
             y += 30; d.line([TX0, y, TX1, y], fill=(232, 230, 242, 255), width=2); y += 34
         d.text((TX0, y), date, font=fd, fill=(110, 110, 125, 255), anchor="lt"); y += 62
-        section_icon(d, TX0, y, "fix"); d.text((TX0 + 58, y + 20), "교정된 문장", font=fl, fill=(25, 25, 40, 255), anchor="lm"); y += 66
+        if fixes:  # 교정 없는 수업(대화 편)은 '새로 배운 표현'만
+            section_icon(d, TX0, y, "fix"); d.text((TX0 + 58, y + 20), "교정된 문장", font=fl, fill=(25, 25, 40, 255), anchor="lm"); y += 66
         for orig, segs in fixes:
             ox = TX0 + 30; maxw = TX1 - 30 - ox
             OL = wrap_runs([("– " + orig, 0)], maxw, fe, fe)  # 문장이 길면 낱말 단위로 다음 줄 (2편~)
@@ -114,7 +115,7 @@ def build_content():
                     f = fr if red else fe; d.text((x, ny), t, font=f, fill=(*RED, 255) if red else (25, 25, 40, 255), anchor="lm"); x += f.getlength(t)
                 ny += 60
             y += bh + 26
-        y += 12; section_icon(d, TX0, y, "word"); d.text((TX0 + 58, y + 20), "새로 배운 표현", font=fl, fill=(25, 25, 40, 255), anchor="lm"); y += 70
+        y += 12 if fixes else 0; section_icon(d, TX0, y, "word"); d.text((TX0 + 58, y + 20), "새로 배운 표현", font=fl, fill=(25, 25, 40, 255), anchor="lm"); y += 70
         for en, ko in words:
             d.ellipse([TX0 + 14, y + 15, TX0 + 28, y + 29], fill=(*PURPLE, 255))
             x = TX0 + 48; d.text((x, y + 22), en, font=fv, fill=(25, 25, 40, 255), anchor="lm"); x += fv.getlength(en)

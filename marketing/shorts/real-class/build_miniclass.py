@@ -322,38 +322,69 @@ def main():
         im = sub_img(s["en"], s["ko"])
         subs.append({"t0": tl.T(s["s"]), "t1": tl.T(s["e"]), "img": im, "y": VID_BOT - 6 - im.height})
     cards = build_notes(ep, tl)
-    cta = cta_img(ep); cta_t = tl.T(ep["cta"]["src"])
-    total = tl.total
+    cta = cta_img(ep)
+    scene_end = tl.total
+    OUT = ep.get("outro")
+    if OUT:  # 대화 뒤: '수업 노트 저장' 모션(+홍보 음성) → 홍보 화면
+        mot = os.path.join(HERE, OUT["motion"])
+        mot_len = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", mot], capture_output=True, text=True).stdout)
+        cta_t = scene_end + mot_len
+        total = cta_t + ep["cta"].get("screen", 2.6)
+    else:
+        cta_t = tl.T(ep["cta"]["src"]); total = scene_end
     nfr = int(round(total * fps))
+    # 소리: 대화 + (홍보 음성)
+    mix = os.path.join(work, "mix.wav")
+    ain = ["-i", mid]; flt = f"[0:a]apad=whole_dur={total:.3f}[s]"; last = "[s]"
+    if OUT:
+        ain += ["-i", os.path.join(HERE, OUT["voice"])]
+        d_ms = int((scene_end + OUT.get("voice_at", 0.3)) * 1000)
+        flt += f";[1:a]aresample=48000,volume={OUT.get('volume', 1.0)},adelay={d_ms}|{d_ms}[v];[s][v]amix=inputs=2:normalize=0:duration=first[m]"; last = "[m]"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *ain, "-filter_complex", flt, "-map", last, "-ar", "48000", "-ac", "2", mix], check=True)
     # 3) 프레임 합성
     dec = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-i", mid, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
+    mdec = None
+    if OUT:
+        mdec = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-i", mot, "-vf", f"fps={fps}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
+        band = Image.new("RGBA", (W, 560), (0, 0, 0, 255)); band.alpha_composite(base.crop((0, 0, W, TITLE_H)))
     out = os.path.join(outdir, f"{ep['name']}_Final.mp4")
     enc = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
-                            "-i", mid, "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-profile:v", "high",
+                            "-i", mix, "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-profile:v", "high",
                             "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "-shortest", out], stdin=subprocess.PIPE)
     fsz = W * 2 * TILE_H * 3
+    prev = None
     for n in range(nfr):
-        raw = dec.stdout.read(fsz)
-        if len(raw) < fsz:
-            break
         t = n / fps
-        fr = Image.new("RGBA", (W, H), (0, 0, 0, 255))
-        fr.paste(Image.frombytes("RGB", (W, 2 * TILE_H), raw), (0, VID_TOP))
-        fr.alpha_composite(base)
-        for s in subs:
-            if s["t0"] <= t < s["t1"]:
-                a = min(1, (t - s["t0"]) / 0.1, (s["t1"] - t) / 0.1)
-                img = s["img"]
-                if a < 1:
-                    img = img.copy(); img.putalpha(img.getchannel("A").point(lambda v: int(v * a)))
-                fr.alpha_composite(img, (0, s["y"]))
-        draw_notes(fr, cards, t)
+        if t < scene_end:
+            raw = dec.stdout.read(fsz)
+            if len(raw) == fsz:
+                fr = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+                fr.paste(Image.frombytes("RGB", (W, 2 * TILE_H), raw), (0, VID_TOP))
+                fr.alpha_composite(base)
+                for s in subs:
+                    if s["t0"] <= t < s["t1"]:
+                        a = min(1, (t - s["t0"]) / 0.1, (s["t1"] - t) / 0.1)
+                        img = s["img"]
+                        if a < 1:
+                            img = img.copy(); img.putalpha(img.getchannel("A").point(lambda v: int(v * a)))
+                        fr.alpha_composite(img, (0, s["y"]))
+                draw_notes(fr, cards, t)
+                prev = fr
+            fr = prev.copy()
+        elif mdec and t < cta_t:
+            raw = mdec.stdout.read(W * H * 3)
+            if len(raw) == W * H * 3:
+                fr = Image.frombytes("RGB", (W, H), raw).convert("RGBA"); fr.alpha_composite(band); prev = fr
+            fr = prev.copy()
+        else:
+            fr = prev.copy()
         if t >= cta_t:
             a = ease((t - cta_t) / 0.4)
             img = cta.copy(); img.putalpha(img.getchannel("A").point(lambda v: int(v * a)))
             fr.alpha_composite(img)
         enc.stdin.write(fr.tobytes())
-    enc.stdin.close(); enc.wait(); dec.wait()
+    enc.stdin.close(); enc.wait(); dec.kill()
+    if mdec: mdec.kill()
     # 4) SRT · 노트 TXT
     def ts(x):
         ms = int(round(x * 1000)); return f"{ms // 3600000:02}:{ms // 60000 % 60:02}:{ms // 1000 % 60:02},{ms % 1000:03}"
