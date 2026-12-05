@@ -17,10 +17,10 @@ LOGO_SVG = os.path.join(HERE, "..", "..", "..", "public", "images", "brand", "ed
 
 W, H = 1080, 1920
 TITLE_H = 380
-TILE_H = 440
+TILE_H = 400
 VID_TOP = TITLE_H
 VID_BOT = VID_TOP + 2 * TILE_H          # 1300
-NOTE_TOP, NOTE_BOT = VID_BOT, 1650
+NOTE_TOP, NOTE_BOT = VID_BOT, 1690
 YEL = (255, 212, 1)
 WHITE = (255, 255, 255)
 INK = (32, 33, 36)
@@ -101,11 +101,24 @@ def base_layer(ep):
     return panel_layer(im, d, ep)
 
 
+def title_font(size):
+    """제목 글꼴: SB 어그로 Bold (12/5 대표). 없으면 npm(@noonnu/sb-aggro-b)에서 내려받아 fonts/ 에 둔다 (저장소에는 안 올림)."""
+    d = os.path.join(HERE, "fonts"); path = os.path.join(d, "SBAggro-Bold.woff")
+    if not os.path.exists(path):
+        os.makedirs(d, exist_ok=True)
+        subprocess.run(["npm", "pack", "@noonnu/sb-aggro-b"], cwd=d, check=True, capture_output=True)
+        tgz = [x for x in os.listdir(d) if x.endswith(".tgz")][0]
+        subprocess.run(["tar", "xzf", os.path.join(d, tgz), "-C", d], check=True)
+        os.rename(os.path.join(d, "package", "fonts", "sbaggrob-normal.woff"), path)
+        subprocess.run(["rm", "-rf", os.path.join(d, "package"), os.path.join(d, tgz)])
+    return ImageFont.truetype(path, size)
+
+
 def draw_title(im, d, lines):
     d.rectangle([0, 0, W, TITLE_H], fill=(0, 0, 0, 255))
-    f = font("Black", 84)
+    f = title_font(84)
     while max(seg_width(l, f) for l in lines) > 900:
-        f = font("Black", f.size - 2)
+        f = title_font(f.size - 2)
     lh = int(f.size * 1.22)
     y = 196 + (TITLE_H - 196 - lh * len(lines)) // 2 - 6
     for l in lines:
@@ -232,6 +245,78 @@ def note_lines(item, y, big=False):
     return out, y
 
 
+# ---------- 실시간 타이핑 노트 (12/5 대표: 진짜 적는 느낌, 종류 줄이기) ----------
+LIB = "/usr/share/fonts/truetype/liberation/LiberationSans-{}.ttf"  # Arial 과 같은 폭 (Google Docs 기본)
+DOC_FS, DOC_LH = 32, 44
+DOC_X0, DOC_X1 = 66, 900  # 900 = 인스타 오른쪽 버튼(913) 안쪽
+DOC_Y0, DOC_Y1 = NOTE_TOP + 92, NOTE_BOT - 22
+TYPE_CPS = 20
+
+
+def doc_font(ch, bold):
+    if "\uac00" <= ch <= "\ud7a3" or "\u3130" <= ch <= "\u318f":
+        return font("Bold" if bold else "Medium", DOC_FS)
+    return ImageFont.truetype(LIB.format("Bold" if bold else "Regular"), DOC_FS)
+
+
+def build_doc(ep, tl):
+    """노트 글자 하나하나에 (모양·위치·나타날 시각)을 정한다. 줄바꿈은 낱말 단위."""
+    D = ep["doc"]
+    items = [{"text": D["date"], "bold": D["date"], "t": -1, "date": True}] + \
+            [{"text": it["en"] + (" = " + it["ko"] if it.get("ko") else ""), "bold": it["bold"], "t": tl.T(it["at_src"])} for it in D["items"]]
+    chars, y = [], 0
+    for it in items:
+        txt = it["text"]; b0 = txt.find(it["bold"]); b1 = b0 + len(it["bold"])
+        cs = [(c, b0 <= i < b1, (217, 26, 26) if (b0 <= i < b1 and not it.get("date")) else INK) for i, c in enumerate(txt)]
+        # 낱말 단위 줄바꿈
+        words, cur = [], []
+        for c in cs:
+            cur.append(c)
+            if c[0] == " ":
+                words.append(cur); cur = []
+        if cur: words.append(cur)
+        x = DOC_X0; k = 0
+        for w in words:
+            ww = sum(doc_font(c, b).getlength(c) for c, b, _ in w if c != " ")
+            if x > DOC_X0 and x + ww > DOC_X1:
+                x = DOC_X0; y += DOC_LH
+            for c, b, col in w:
+                f = doc_font(c, b)
+                chars.append({"c": c, "f": f, "col": col, "x": x, "y": y, "t": it["t"] + k / TYPE_CPS})
+                x += f.getlength(c); k += 1
+        y += DOC_LH + (6 if it.get("date") else 0)
+    return chars
+
+
+def draw_doc(frame, chars, t):
+    vis = [c for c in chars if c["t"] <= t]
+    if not vis:
+        return
+    last = vis[-1]
+    bottom = last["y"] + DOC_LH
+    area = DOC_Y1 - DOC_Y0
+    # 넘치면 위로 밀어 올림 (0.3초 부드럽게)
+    need = max(0, bottom - area)
+    prev_need = 0
+    for c in vis:
+        if c["t"] <= t - 0.3:
+            prev_need = max(prev_need, c["y"] + DOC_LH - area)
+    off = prev_need + (need - prev_need) * ease(min(1, (t - last["t"]) / 0.3)) if need > prev_need else need
+    off = max(0, off)
+    layer = Image.new("RGBA", (W, area + 10), (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
+    for c in vis:
+        yy = c["y"] - off
+        if yy < -DOC_LH or yy > area:
+            continue
+        d.text((c["x"], yy), c["c"], font=c["f"], fill=c["col"])
+    # 커서 (타이핑 중엔 켜짐, 쉬면 깜빡임)
+    typing = t - last["t"] < 0.4
+    if typing or int(t * 2) % 2 == 0:
+        cx = last["x"] + last["f"].getlength(last["c"]); cy = last["y"] - off
+        d.rectangle([cx + 2, cy + 2, cx + 4, cy + DOC_FS + 4], fill=INK)
+    frame.alpha_composite(layer, (0, DOC_Y0))
+
+
 def build_notes(ep, tl):
     cards = []
     for n in ep["notes"]:
@@ -330,7 +415,8 @@ def main():
     for s in ep["subs"]:
         im = sub_img(s["en"], s["ko"])
         subs.append({"t0": tl.T(s["s"]), "t1": tl.T(s["e"]), "img": im, "y": VID_BOT - 6 - im.height})
-    cards = build_notes(ep, tl)
+    cards = build_notes(ep, tl) if ep.get("notes") else []
+    doc_chars = build_doc(ep, tl) if ep.get("doc") else []
     cta = cta_img(ep)
     scene_end = tl.total
     OUT = ep.get("outro")
@@ -379,6 +465,7 @@ def main():
                             img = img.copy(); img.putalpha(img.getchannel("A").point(lambda v: int(v * a)))
                         fr.alpha_composite(img, (0, s["y"]))
                 draw_notes(fr, cards, t)
+                if doc_chars: draw_doc(fr, doc_chars, t)
                 prev = fr
             fr = prev.copy()
         elif mdec and t < cta_t:
@@ -405,12 +492,13 @@ def main():
             f.write(f"{i + 1}\n{ts(s['t0'])} --> {ts(s['t1'])}\n{clean(e['en'])}\n{clean(e['ko'])}\n\n")
     with open(os.path.join(outdir, f"{ep['name']}_ClassNotes.txt"), "w") as f:
         f.write("Class Notes (실제 대화에서 뽑은 학습 포인트 · 편집용 정리)\n\n")
-        for c, n in zip(cards, ep["notes"]):
+        for c, n in zip(cards, ep.get("notes", [])):
             for it in n["items"]:
                 f.write(f"{it['num']} {it['label']}\n{it['en']}\n{it['ko']}\n\n")
-        f.write("노트 등장 시각(편집본 기준)\n")
-        for c, n in zip(cards, ep["notes"]):
-            f.write(f"{' '.join(i['num'] for i in n['items'])}  {c['t0']:.1f}초 ~ {c['t1']:.1f}초\n")
+        if ep.get("doc"):
+            f.write(ep["doc"]["date"] + "\n")
+            for it in ep["doc"]["items"]:
+                f.write(f"{it['en']} = {it['ko']}    (적기 시작: 편집본 {tl.T(it['at_src']):.1f}초)\n")
     print("pieces → edit:")
     for a, b, t0 in tl.p:
         print(f"  원본 {a:.2f}~{b:.2f}  →  편집 {t0:.2f}~{t0 + b - a:.2f}")

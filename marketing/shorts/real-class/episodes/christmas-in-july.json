@@ -23,9 +23,9 @@
   {
    "crop": [
     1330,
-    362,
+    365,
     430,
-    175
+    159
    ],
    "label": "Benny",
    "role": "원어민 강사"
@@ -35,7 +35,7 @@
     1365,
     684,
     430,
-    175
+    159
    ],
    "label": "학생",
    "role": ""
@@ -159,82 +159,6 @@
    "ko": "정말요?"
   }
  ],
- "notes": [
-  {
-   "src": 19.1,
-   "end_src": 34.05,
-   "end_edit": 5.0,
-   "items": [
-    {
-     "num": "①",
-     "label": "Today's Topic",
-     "en": "Christmas in July",
-     "hl": "Christmas in July",
-     "ko": "= 7월의 크리스마스"
-    },
-    {
-     "num": "②",
-     "label": "Useful Expressions",
-     "en": "I don't know if you've heard of that.",
-     "hl": "heard of that",
-     "ko": "= 들어보셨는지 모르겠네요.",
-     "at_src": 22.75
-    }
-   ]
-  },
-  {
-   "src": 36.75,
-   "dur": 4.0,
-   "items": [
-    {
-     "num": "③",
-     "label": "Natural Expressions",
-     "en": "Some people celebrate Christmas in July.",
-     "hl": "Some people",
-     "ko": "= 어떤 사람들은 7월에도 크리스마스를 기념해요."
-    }
-   ]
-  },
-  {
-   "src": 46.25,
-   "dur": 3.6,
-   "items": [
-    {
-     "num": "④",
-     "label": "Useful Vocabulary",
-     "en": "in most parts of Australia",
-     "hl": "in most parts of",
-     "ko": "= 호주 대부분 지역에서"
-    }
-   ]
-  },
-  {
-   "src": 51.7,
-   "dur": 3.4,
-   "items": [
-    {
-     "num": "⑤",
-     "label": "Frequency",
-     "en": "once or twice a year",
-     "hl": "once or twice",
-     "ko": "= 1년에 한두 번"
-    }
-   ]
-  },
-  {
-   "src": 60.85,
-   "dur": 3.9,
-   "items": [
-    {
-     "num": "⑥",
-     "label": "Speaking Point",
-     "en": "It's still, like, 12 degrees.",
-     "hl": "12 degrees",
-     "ko": "= 그래도 12도쯤이에요."
-    }
-   ]
-  }
- ],
  "cta": {
   "src": 64.8,
   "screen": 2.6,
@@ -261,6 +185,53 @@
      "yellow"
     ]
    ]
+  ]
+ },
+ "doc": {
+  "date": "Wed, 12/2/2026",
+  "items": [
+   {
+    "at_src": 19.1,
+    "en": "Topic: Christmas in July",
+    "ko": "7월의 크리스마스",
+    "bold": "Christmas in July"
+   },
+   {
+    "at_src": 22.75,
+    "en": "I don't know if you've heard of that.",
+    "ko": "들어보셨는지 모르겠네요",
+    "bold": "heard of that"
+   },
+   {
+    "at_src": 36.9,
+    "en": "Some people celebrate Christmas in July.",
+    "ko": "어떤 사람들은 7월에도 크리스마스를 기념해요",
+    "bold": "Some people celebrate"
+   },
+   {
+    "at_src": 46.3,
+    "en": "in most parts of Australia",
+    "ko": "호주 대부분 지역에서",
+    "bold": "in most parts of"
+   },
+   {
+    "at_src": 51.8,
+    "en": "once or twice a year",
+    "ko": "1년에 한두 번",
+    "bold": "once or twice a year"
+   },
+   {
+    "at_src": 55.55,
+    "en": "I didn't know that.",
+    "ko": "몰랐어요",
+    "bold": "I didn't know that."
+   },
+   {
+    "at_src": 60.9,
+    "en": "It's still, like, 12 degrees.",
+    "ko": "그래도 12도쯤이에요",
+    "bold": "12 degrees"
+   }
   ]
  }
 }
