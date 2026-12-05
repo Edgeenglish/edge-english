@@ -245,7 +245,8 @@
    "베니 강사님 수업 신청은",
    "프로필 링크에서 확인해 주세요"
   ],
-  "screen": 2.6
+  "screen": 2.6,
+  "top_text": "나만의 실시간 수업 노트를 받는 곳, 엣지영어"
  },
  "outro": {
   "motion": "output/_work/christmas_note_save.mp4",

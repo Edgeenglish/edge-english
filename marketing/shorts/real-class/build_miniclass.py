@@ -273,6 +273,9 @@ def cta_img(ep):
     d = ImageDraw.Draw(im)
     d.rectangle([0, 0, W, H], fill=(12, 12, 14, 232))
     lg = logo_img(110)
+    if ep["cta"].get("top_text"):
+        ft = font("SemiBold", 40); tt = ep["cta"]["top_text"]
+        d.text(((W - ft.getlength(tt)) / 2, 470), tt, font=ft, fill=WHITE)
     im.alpha_composite(lg, ((W - lg.width) // 2, 560))
     f = font("Black", 76)
     l1, l2 = ep["cta"]["lines"]
